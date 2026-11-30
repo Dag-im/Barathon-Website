@@ -4,8 +4,8 @@ import { ADMIN_EMAIL, loginAsAdmin } from "./helpers";
 test.describe("admin sign in", () => {
   test("a wrong password shows a generic error and stays on the login page", async ({ page }) => {
     await page.goto("/admin/login");
-    await page.getByLabel(/email|username|identifier/i).fill(ADMIN_EMAIL);
-    await page.getByLabel(/password/i).fill("Wrong-Password-12345");
+    await page.locator('input[name="identifier"], input[name="email"]').first().fill(ADMIN_EMAIL);
+    await page.locator('input[name="password"]').fill("Wrong-Password-12345");
     await page.getByRole("button", { name: /sign in|log in|login/i }).click();
     await expect(page.getByRole("alert")).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/login/);
@@ -18,7 +18,7 @@ test.describe("admin sign in", () => {
 
   test("the forgot password page always shows the same generic message", async ({ page }) => {
     await page.goto("/admin/forgot-password");
-    await page.getByLabel(/email|username|identifier/i).fill("nobody@example.invalid");
+    await page.locator("#identifier").fill("nobody@example.invalid");
     await page.getByRole("button", { name: /reset|continue|send|submit/i }).click();
     await expect(page.getByText(/if the account exists/i)).toBeVisible();
   });

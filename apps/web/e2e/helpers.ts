@@ -15,8 +15,8 @@ export async function firstProductSlug(request: APIRequestContext): Promise<stri
 /** Signs in through the admin login form. */
 export async function loginAsAdmin(page: Page, email = ADMIN_EMAIL, password = ADMIN_PASSWORD): Promise<void> {
   await page.goto("/admin/login");
-  await page.getByLabel(/email|username|identifier/i).fill(email);
-  await page.getByLabel(/password/i).fill(password);
+  await page.locator('input[name="identifier"], input[name="email"]').first().fill(email);
+  await page.locator('input[name="password"]').fill(password);
   await page.getByRole("button", { name: /sign in|log in|login/i }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/admin/login"), { timeout: 20_000 });
 }

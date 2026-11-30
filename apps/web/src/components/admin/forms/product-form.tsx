@@ -26,7 +26,7 @@ type Option = { id: string; name: string };
 type FormValues = {
   title: string; slug: string; shortDescription: string; tagline: string; brandId: string; categoryId: string;
   countryCode: string; countryName: string; originCity: string; partNumber: string; isFeatured: boolean; inquiryEnabled: boolean; sortOrder: number;
-  contentHtml: string; specs: { groupName: string; label: string; value: string; unit: string }[];
+  contentHtml: string; features: string; specs: { groupName: string; label: string; value: string; unit: string }[];
   documents: { title: string; language: "EN" | "AM"; media: MediaValue | null }[];
   seo: SeoValues;
 };
@@ -50,6 +50,7 @@ export function ProductForm({ row, onClose, onSaved }: { row: AdminRow | null; o
       brandId: r?.brandId ?? "", categoryId: r?.categoryId ?? "", countryCode: r?.countryCode ?? "", countryName: r?.countryName ?? "",
       originCity: r?.originCity ?? "", partNumber: r?.partNumber ?? "", isFeatured: Boolean(r?.isFeatured), inquiryEnabled: r ? Boolean(r.inquiryEnabled) : true,
       sortOrder: r?.sortOrder ?? 0, contentHtml: r?.contentHtml ?? "",
+      features: ((r?.features as string[] | undefined) ?? []).join("\n"),
       specs: ((r?.specs as any[]) ?? []).map((s) => ({ groupName: s.groupName ?? "", label: s.label, value: s.value, unit: s.unit ?? "" })),
       documents: ((r?.documents as any[]) ?? []).map((d) => ({ title: d.title, language: d.language ?? "EN", media: toMedia(d.media) })),
       seo: seoDefaults(r?.seo),
@@ -74,6 +75,7 @@ export function ProductForm({ row, onClose, onSaved }: { row: AdminRow | null; o
         inquiryEnabled: v.inquiryEnabled,
         sortOrder: Number(v.sortOrder) || 0,
         contentHtml: v.contentHtml,
+        features: v.features.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 10).map((x) => x.slice(0, 140)),
         heroImageMediaId: hero?.id ?? null,
         images: gallery.map((g) => ({ mediaId: g.media.id, caption: nn(g.caption), altOverride: null })),
         specs: v.specs.filter((s) => s.label.trim() && s.value.trim()).map((s) => ({ groupName: nn(s.groupName), label: s.label.trim(), value: s.value.trim(), unit: nn(s.unit) })),
@@ -160,6 +162,7 @@ export function ProductForm({ row, onClose, onSaved }: { row: AdminRow | null; o
 
           <fieldset className="grid gap-3">
             <legend className="mb-2 text-sm font-semibold text-[#111827]">Overview</legend>
+            <TextAreaInput id="features" label="Key features (one per line, up to 10)" rows={4} {...register("features")} help="Shown as a bullet list on the product page. Each line up to 140 characters." />
             <Controller control={control} name="contentHtml" render={({ field }) => <RichTextField label="Overview" value={field.value} onChange={field.onChange} help="Use the toolbar to format. Embed videos from the Videos module with the [video:ID] shortcode." />} />
           </fieldset>
 

@@ -7,13 +7,14 @@ test.describe("admin product editing", () => {
     await loginAsAdmin(page);
     await page.goto("/admin/products");
     await page.getByRole("button", { name: /new product/i }).click();
-    await page.getByLabel("Title", { exact: true }).fill(title);
+    await page.getByLabel(/^Title/).fill(title);
     await page.getByLabel(/short description/i).fill("An end-to-end test product. Safe to delete.");
     await page.getByRole("button", { name: /save product/i }).click();
     await expect(page.getByText(/product saved/i)).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole("cell", { name: title })).toBeVisible();
+    await expect(page.getByRole("cell", { name: title }).first()).toBeVisible();
     await page.getByRole("button", { name: `Delete ${title}` }).click();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(page.getByRole("cell", { name: title })).toHaveCount(0, { timeout: 20_000 });
+
   });
 });

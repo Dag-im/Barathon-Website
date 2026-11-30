@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { adminApi } from "@/lib/api/admin";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, rateLimitMessage } from "@/lib/api/errors";
 
 /** Only in-app admin paths are accepted after login (open-redirect safe, plan 9.4). */
 export function safeNext(next: string | null | undefined): string {
@@ -33,7 +33,7 @@ export function LoginForm({ next }: { next: string | null }) {
     } catch (e) {
       setBusy(false);
       if (e instanceof ApiError && e.status === 423) setError("Too many attempts. Try again later.");
-      else if (e instanceof ApiError && e.status === 429) setError("Too many attempts. Try again in a few minutes.");
+      else if (e instanceof ApiError && e.status === 429) setError(rateLimitMessage(e, "Too many sign-in attempts."));
       else setError("Invalid email or password.");
     }
   };

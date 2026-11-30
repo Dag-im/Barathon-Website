@@ -22,6 +22,7 @@ import { RichTextField } from "@/components/admin/rich-text-field";
 import { apiFieldMessages } from "@/components/admin/forms/form-kit";
 import { cn } from "@/lib/utils";
 import { SeoPanel, seoBody, seoDefaults, type SeoValues } from "@/components/admin/seo-panel";
+import { RESTORABLE, RevisionsButton } from "@/components/admin/revisions-drawer";
 
 export interface FieldDef {
   key: string;
@@ -127,6 +128,7 @@ export function ResourceScreen({
                         </Button>
                       ) : null}
                       <Button variant="ghost" size="icon-sm" aria-label={`Edit ${nameOf(r)}`} onClick={() => setEditing(r)}><Pencil aria-hidden className="size-4" /></Button>
+                      {(RESTORABLE as readonly string[]).includes(resource) ? <RevisionsButton resource={resource} id={r.id} name={nameOf(r)} /> : null}
                       {canDelete ? <Button variant="ghost" size="icon-sm" aria-label={`Delete ${nameOf(r)}`} onClick={() => setConfirmDelete(r)}><Trash2 aria-hidden className="size-4 text-[#B91C1C]" /></Button> : null}
                     </div>
                     {r.warnings?.length ? (

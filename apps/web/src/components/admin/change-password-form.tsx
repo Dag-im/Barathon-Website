@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { adminApi } from "@/lib/api/admin";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, rateLimitMessage } from "@/lib/api/errors";
 
 type Values = { currentPassword: string; newPassword: string; confirm: string };
 
@@ -28,7 +28,11 @@ export function ChangePasswordForm({ forced = false }: { forced?: boolean }) {
       router.refresh();
     } catch (e) {
       setBusy(false);
-      if (e instanceof ApiError && e.status === 422) {
+      if (e instanceof ApiError && e.code === "PASSWORD_IS_DEFAULT") {
+        setError("newPassword", { message: "Choose a password different from the default password" });
+      } else if (e instanceof ApiError && e.status === 429) {
+        toast.error(rateLimitMessage(e, "Too many attempts."));
+      } else if (e instanceof ApiError && e.status === 422) {
         // Show the API's own reason (for example "must differ from the default password"), not the generic "Validation failed".
         const detail = e.details.find((d) => d.message && (d.field === "newPassword" || d.field === "body" || !d.field));
         setError("newPassword", { message: detail?.message || e.message });

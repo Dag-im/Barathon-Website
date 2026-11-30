@@ -43,7 +43,7 @@ export async function submitContactAction(input: ContactInput & { captchaToken?:
   } catch (e) {
     if (e instanceof ApiError) {
       if (e.status === 422) return { ok: false, message: "Please correct the highlighted fields.", fieldErrors: e.fieldErrors() };
-      if (e.status === 429) return { ok: false, message: "Too many attempts. Please try again later." };
+      if (e.status === 429) return { ok: false, message: e.retryAfter ? `Too many attempts. Please try again in ${e.retryAfter} seconds.` : "Too many attempts. Please try again later." };
     }
     return { ok: false, message: "We could not send your message. Your details are kept; please try again or call us." };
   }

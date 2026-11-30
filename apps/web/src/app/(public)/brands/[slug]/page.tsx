@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getBrand, getSlugs } from "@/lib/api/public";
+import { getSite, getBrand, getSlugs } from "@/lib/api/public";
 import { ApiError } from "@/lib/api/errors";
 import { toMetadata } from "@/lib/seo/metadata";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -34,10 +34,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BrandPage({ params }: Props) {
   const { slug } = await params;
-  const b = await getBrand(slug).catch((e) => {
-    if (e instanceof ApiError && e.status === 404) return null;
-    throw e;
-  });
+  const [b, site] = await Promise.all([
+    getBrand(slug).catch((e: unknown) => {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }),
+    getSite().catch(() => null),
+  ]);
+  void site;
   if (!b) notFound();
   const videoNodes = b.videos.map((v) => videoObject(v, absoluteUrl(`/brands/${b.slug}`))).filter(Boolean) as Record<string, unknown>[];
   return (

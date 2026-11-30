@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPost, getSlugs } from "@/lib/api/public";
+import { getSite, getPost, getSlugs } from "@/lib/api/public";
 import { ApiError } from "@/lib/api/errors";
 import { toMetadata } from "@/lib/seo/metadata";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -31,10 +31,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PostPage({ params }: Props) {
   const { slug } = await params;
-  const p = await getPost(slug).catch((e) => {
-    if (e instanceof ApiError && e.status === 404) return null;
-    throw e;
-  });
+  const [p, site] = await Promise.all([
+    getPost(slug).catch((e: unknown) => {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }),
+    getSite().catch(() => null),
+  ]);
+  void site;
   if (!p) notFound();
   return (
     <>
