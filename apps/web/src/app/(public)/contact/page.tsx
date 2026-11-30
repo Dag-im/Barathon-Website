@@ -54,7 +54,7 @@ export default async function ContactPage({ searchParams }: { searchParams: SP }
     <>
       <PageHeader eyebrow="Contact" title="Contact Us" intro="Fill out the form or contact us through these channels." crumbs={[{ label: "Contact Us" }]} />
       <section className="section-md bg-[#F8F9FA]">
-        <div className="container-site grid overflow-hidden border border-[#E5E7EB] bg-white shadow-sm md:grid-cols-12">
+        <div className="mx-4 grid max-w-[1280px] overflow-hidden sm:mx-8 lg:mx-auto border border-[#E5E7EB] bg-white shadow-sm md:grid-cols-12">
           <aside className="section-navy order-2 bg-[#111827] p-8 text-white md:order-1 md:col-span-5 lg:p-12" aria-labelledby="info-h">
             <h2 id="info-h" className="t-h3 text-white">Contact Information</h2>
             <p className="mt-2 text-[#D1D5DB]">We reply within one business day.</p>

@@ -114,9 +114,9 @@ export default async function ProductPage({ params }: Props) {
               </div>
               {phone || email ? (
                 <p className="flex flex-wrap items-center gap-2 text-sm text-[#4B5563]">
-                  <Phone aria-hidden className="size-4" />Questions?
-                  {phone ? <>Call <a href={phone.href} className="font-medium text-[#0D5380]">{phone.displayValue}</a></> : null}
-                  {phone && email ? "or" : null}
+                  <Phone aria-hidden className="size-4" /><span>Questions?</span>
+                  {phone ? <><span>Call</span> <a href={phone.href} className="font-medium text-[#0D5380]">{phone.displayValue}</a></> : null}
+                  {phone && email ? <span>or</span> : null}
                   {email ? <a href={email.href} className="font-medium text-[#0D5380]">{email.displayValue}</a> : null}
                 </p>
               ) : null}

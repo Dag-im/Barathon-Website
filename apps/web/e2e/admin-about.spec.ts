@@ -10,8 +10,8 @@ test.describe("admin about content", () => {
     const name = `E2E Leader ${Date.now()}`;
     await page.getByRole("button", { name: /new leader message/i }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Name", { exact: true }).fill(name);
-    await dialog.getByLabel("Job title", { exact: true }).fill("Chief Executive");
+    await dialog.getByRole("textbox", { name: "Name", exact: true }).fill(name);
+    await dialog.getByRole("textbox", { name: "Job title", exact: true }).fill("Chief Executive");
     await dialog.locator(".ProseMirror").first().click();
     await page.keyboard.type("Since our founding we have worked with customers across Ethiopia.");
     await dialog.getByRole("button", { name: /^save/i }).click();

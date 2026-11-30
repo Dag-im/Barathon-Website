@@ -16,12 +16,12 @@ export default function AboutAdminPage() {
         <p className="text-[13px] text-[#4B5563]">Edit the page layout, the CEO message, the history timeline, the mission and the values.</p>
       </div>
       <Tabs defaultValue="blocks" className="space-y-6">
-        <TabsList className="h-auto flex-wrap justify-start gap-1 bg-transparent p-0">
-          <TabsTrigger value="blocks" className="min-h-11 flex-none px-3">Page blocks</TabsTrigger>
-          <TabsTrigger value="ceo" className="min-h-11 flex-none px-3">CEO message</TabsTrigger>
-          <TabsTrigger value="timeline" className="min-h-11 flex-none px-3">Timeline</TabsTrigger>
-          <TabsTrigger value="mission" className="min-h-11 flex-none px-3">Mission</TabsTrigger>
-          <TabsTrigger value="values" className="min-h-11 flex-none px-3">Values</TabsTrigger>
+        <TabsList className="!h-auto w-full flex-wrap justify-start gap-1 rounded-none border-b border-[#E5E7EB] bg-transparent p-0">
+          <TabsTrigger value="blocks" className="min-h-11 flex-none rounded-none border-b-2 border-transparent px-3 data-[state=active]:border-[#2F447D] data-[state=active]:bg-transparent data-[state=active]:shadow-none">Page blocks</TabsTrigger>
+          <TabsTrigger value="ceo" className="min-h-11 flex-none rounded-none border-b-2 border-transparent px-3 data-[state=active]:border-[#2F447D] data-[state=active]:bg-transparent data-[state=active]:shadow-none">CEO message</TabsTrigger>
+          <TabsTrigger value="timeline" className="min-h-11 flex-none rounded-none border-b-2 border-transparent px-3 data-[state=active]:border-[#2F447D] data-[state=active]:bg-transparent data-[state=active]:shadow-none">Timeline</TabsTrigger>
+          <TabsTrigger value="mission" className="min-h-11 flex-none rounded-none border-b-2 border-transparent px-3 data-[state=active]:border-[#2F447D] data-[state=active]:bg-transparent data-[state=active]:shadow-none">Mission</TabsTrigger>
+          <TabsTrigger value="values" className="min-h-11 flex-none rounded-none border-b-2 border-transparent px-3 data-[state=active]:border-[#2F447D] data-[state=active]:bg-transparent data-[state=active]:shadow-none">Values</TabsTrigger>
         </TabsList>
         <TabsContent value="blocks"><BlocksEditor pageKey="about" title="Page blocks" titleAs="h2" /></TabsContent>
         <TabsContent value="ceo"><LeaderMessagesScreen /></TabsContent>

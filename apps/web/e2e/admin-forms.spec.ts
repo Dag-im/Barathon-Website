@@ -23,39 +23,39 @@ test.describe("admin creates without a slug (defects N4, D5, D7)", () => {
   test("a product category is created with the slug left empty", async ({ page }) => {
     const name = tag();
     const dialog = await openNew(page, "/admin/product-categories", /new category/i);
-    await dialog.getByLabel("Name", { exact: true }).fill(name);
+    await dialog.getByRole("textbox", { name: "Name", exact: true }).fill(name);
     await saveAndExpectSaved(page);
-    await expect(page.getByRole("cell", { name })).toBeVisible();
+    await expect(page.getByRole("cell", { name, exact: true })).toBeVisible();
   });
 
   test("a brand is created with the slug left empty", async ({ page }) => {
     const name = tag();
     const dialog = await openNew(page, "/admin/brands", /new brand/i);
-    await dialog.getByLabel("Name", { exact: true }).fill(name);
-    await dialog.getByLabel("Type", { exact: true }).selectOption("PARTNER");
+    await dialog.getByRole("textbox", { name: "Name", exact: true }).fill(name);
+    await dialog.getByRole("combobox", { name: "Type", exact: true }).selectOption("PARTNER");
     await dialog.getByLabel(/short description/i).fill("A test brand created by the end-to-end suite.");
     await saveAndExpectSaved(page);
-    await expect(page.getByRole("cell", { name })).toBeVisible();
+    await expect(page.getByRole("cell", { name, exact: true })).toBeVisible();
   });
 
   test("a service is created with the slug left empty", async ({ page }) => {
     const title = tag();
     const dialog = await openNew(page, "/admin/services", /new service/i);
-    await dialog.getByLabel("Title", { exact: true }).fill(title);
+    await dialog.getByRole("textbox", { name: "Title", exact: true }).fill(title);
     await dialog.getByLabel(/short description/i).fill("A test service created by the end-to-end suite.");
     await saveAndExpectSaved(page);
-    await expect(page.getByRole("cell", { name: title })).toBeVisible();
+    await expect(page.getByRole("cell", { name: title, exact: true })).toBeVisible();
   });
 
   test("a news article is created with the slug left empty", async ({ page }) => {
     const title = tag();
     const dialog = await openNew(page, "/admin/news", /new article/i);
-    await dialog.getByLabel("Title", { exact: true }).fill(title);
+    await dialog.getByRole("textbox", { name: "Title", exact: true }).fill(title);
     await dialog.getByLabel(/summary/i).fill("Summary written by the end-to-end suite.");
     await dialog.locator(".ProseMirror").first().click();
     await page.keyboard.type("Body text written by the end-to-end suite.");
     await saveAndExpectSaved(page);
-    await expect(page.getByRole("cell", { name: title })).toBeVisible();
+    await expect(page.getByRole("cell", { name: title, exact: true })).toBeVisible();
   });
 });
 
@@ -64,12 +64,13 @@ test.describe("FAQ groups publish (defects D7, N5)", () => {
     await loginAsAdmin(page);
     const title = tag();
     const dialog = await openNew(page, "/admin/faq", /new faq group/i);
-    await dialog.getByLabel("Group title", { exact: true }).fill(title);
+    await dialog.getByRole("textbox", { name: "Group title", exact: true }).fill(title);
     await saveAndExpectSaved(page);
     const row = page.getByRole("row", { name: new RegExp(title) });
     await row.getByRole("button", { name: `Publish ${title}` }).click();
-    await expect(page.getByText(/^published$/i).first()).toBeVisible({ timeout: 20_000 });
-    await expect(row.getByText(/published/i)).toBeVisible();
+    // The row's status badge changes to "published" and its button becomes "Unpublish".
+    await expect(row.getByText("published", { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(row.getByRole("button", { name: `Unpublish ${title}` })).toBeVisible();
   });
 });
 

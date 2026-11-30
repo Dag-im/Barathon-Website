@@ -19,7 +19,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function FaqPage() {
-  const { data } = await getFaqs();
+  const { data: all } = await getFaqs();
+  // A group without questions is not shown: a heading with nothing under it reads as an error (defect N19 area).
+  const data = all.filter((g) => g.items.length > 0);
   const items = data.flatMap((g) => g.items.map((i) => ({ question: i.question, answer: stripTags(i.answerHtml) })));
   return (
     <>

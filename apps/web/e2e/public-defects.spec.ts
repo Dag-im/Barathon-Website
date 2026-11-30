@@ -1,15 +1,19 @@
 import { test, expect } from "@playwright/test";
 
+/** All JSON-LD nodes on the page, with the @graph wrappers flattened. */
 const jsonLdNodes = async (page: import("@playwright/test").Page) => {
   const texts = await page.locator('script[type="application/ld+json"]').allTextContents();
-  return texts.flatMap((t) => {
+  const out: Record<string, unknown>[] = [];
+  for (const t of texts) {
     try {
-      const v = JSON.parse(t) as Record<string, unknown> | Record<string, unknown>[];
-      return Array.isArray(v) ? v : [v];
+      const v = JSON.parse(t) as Record<string, unknown>;
+      const items = Array.isArray(v["@graph"]) ? (v["@graph"] as Record<string, unknown>[]) : [v];
+      out.push(...items);
     } catch {
-      return [];
+      /* ignore unparsable blocks: they fail the specific checks below */
     }
-  });
+  }
+  return out;
 };
 
 test.describe("footer", () => {
@@ -72,11 +76,15 @@ test.describe("structured data and social image", () => {
     });
   }
 
-  test("the per-product social image is a 1200 by 630 PNG", async ({ request }) => {
+  test("the per-product social image is a 1200 by 630 PNG", async ({ request, page }) => {
     const list = await request.get("/api/v1/public/products?pageSize=1");
     const slug = ((await list.json()) as { data: { slug: string }[] }).data[0]?.slug;
     test.skip(!slug, "no products");
-    const res = await request.get(`/products/${slug}/opengraph-image`);
+    // Next names the metadata route with a build hash, so the URL is read from the page itself.
+    await page.goto(`/products/${slug}`);
+    const og = await page.locator('meta[property="og:image"]').getAttribute("content");
+    expect(og).toBeTruthy();
+    const res = await request.get(new URL(og!).pathname);
     expect(res.status()).toBe(200);
     expect(res.headers()["content-type"]).toMatch(/image\/png/);
     const bytes = await res.body();
@@ -105,8 +113,9 @@ test.describe("contact and product links", () => {
     const product = ((await list.json()) as { data: { slug: string; title: string }[] }).data[0];
     test.skip(!product, "no products");
     await page.goto(`/contact?product=${product!.slug}`);
-    await expect(page.getByText(/inquiry about/i)).toBeVisible();
-    await expect(page.getByText(product!.title, { exact: true })).toBeVisible();
+    const chip = page.getByText(/inquiry about/i).locator("..");
+    await expect(chip).toBeVisible();
+    await expect(chip.getByText(product!.title, { exact: true })).toBeVisible();
   });
 
   test("/About/ redirects once to /about", async ({ request }) => {

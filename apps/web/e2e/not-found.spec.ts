@@ -15,7 +15,8 @@ test.describe("unknown routes", () => {
     test(`${path} returns HTTP 404`, async ({ request }) => {
       const res = await request.get(path, { maxRedirects: 0 });
       expect(res.status(), path).toBe(404);
-      expect(res.headers()["x-robots-tag"] ?? "", path).toMatch(/noindex/);
+      // The not-found page signals noindex in its robots meta tag.
+      expect(await res.text(), path).toMatch(/<meta name="robots" content="[^"]*noindex/);
     });
   }
 

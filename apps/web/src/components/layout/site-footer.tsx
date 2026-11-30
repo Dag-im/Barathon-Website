@@ -26,7 +26,7 @@ export function SiteFooter({ site }: { site: SiteDto }) {
       <div className="container-site pt-12 pb-10 lg:pt-[72px]">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-6">
           <div className="lg:col-span-4">
-            <Logo variant="full" tone="white" className="h-10" />
+            <Logo variant="full" tone="white" className="h-11" />
             {site.footer.blurb ? <p className="mt-5 max-w-[36ch] text-sm leading-[22px] text-[#D1D5DB]">{site.footer.blurb}</p> : null}
             {socials.length ? (
               <ul className="mt-6 flex gap-2">

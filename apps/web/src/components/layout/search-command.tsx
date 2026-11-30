@@ -61,7 +61,7 @@ export function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenCha
   const empty = q.trim().length >= 2 && hits !== null && searchCount(hits) === 0;
 
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title="Search" description="Search products, brands, services and news" className="sm:max-w-[640px] rounded-md">
+    <CommandDialog shouldFilter={false} open={open} onOpenChange={onOpenChange} title="Search" description="Search products, brands, services and news" className="sm:max-w-[640px] rounded-md">
       <CommandInput placeholder="Search products, brands, services..." value={q} onValueChange={setQ} onKeyDown={(e) => e.key === "Enter" && !e.defaultPrevented && submitAll()} />
       <CommandList className="max-h-[420px]">
         {q.trim().length < 2 && recent.length > 0 ? (

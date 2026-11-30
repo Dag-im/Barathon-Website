@@ -1,38 +1,55 @@
-# Web round 2: progress notes (apps/web only)
+# Web round 2: results (apps/web)
 
-Stack: API on :4600 (own build, memory storage, limits off), web standalone on :3600 (build from before the last two edits).
+Stack for this run: API on :4600 (own build from the landed source, memory storage, limits off; `db:migrate` reports no pending migrations). Web standalone on :3600 from the final production build (70 static pages, exit 0). Only own processes were started or stopped.
 
-## Verified (standalone server, curl)
-- Real 404 for /products/x, /news/x, /products/category/x, /news/tag/x, /brands/x, /services/x, unknown page slug. Lists and known detail routes return 200. (N1)
-- /opengraph-image: 1200x630 PNG. (N14)
-- /products/<slug>/opengraph-image-1yqe3g: 1200x630 PNG (Next hashes the metadata route name). (N14)
-- API About routes exist (leader-messages, timeline, core-values). Real response fields: leader `photo`, `signature`; timeline `image`; core-values list accepts `group`. Update schemas accept all keys the web sends (incl. `visible`, `group`). (N12)
-- API migration 20261201000000_publish_columns_about_versions is present and applied to the shared DB; sitemap builder filters noindex SEO rows (source present; not yet re-verified by a rebuilt API run).
+## E2E: `pnpm --filter web test:e2e` (against :3600 and :4600)
+- Final run: **68 passed, 0 failed, 1 skipped** (log: scratchpad e2e-final2.log).
+- Skipped: `admin-auth` "forced password change" (gated by E2E_ALLOW_PASSWORD_RESET=1, as designed; it changes the admin password).
+- History of this round: run 1 48 passed / 20 failed; run 2 63 / 5; final 68 / 0. Failures were in the specs (role lookups hidden by the open dialog's aria-hidden, a regex that matched the required-field asterisk, an unhashed OG URL, JSON-LD @graph wrappers, a header-only robots check for 404s, an option matching the status filter). One real defect was found and fixed: the search palette re-filtered server results on the client (cmdk), which would hide any hit that does not contain the typed characters. Fixed with `shouldFilter={false}`.
 
-## Changed, not yet verified by a build
-- src/lib/seo/metadata.ts: no explicit og image when the API has none, so product pages reference their per-product OG route.
-- src/middleware.ts: case and trailing-slash redirects use plain URL objects (NextURL kept the slash: /About/ gave /about/). Expected to make /About/ one hop to /about; not yet confirmed.
+## Curl checks (standalone :3600)
+- 404 status: /products/x, /news/x, /products/category/x, /news/tag/x, /brands/x, /services/x, /zz-page. 200: /products, /news, /brands, /services, /about, /faq, /contact, /search, /products/furukawa-rock-drills.
+- `/About/` -> 301 to `/about` in one hop; `/About` -> `/about`.
+- OG: /opengraph-image 200 image/png 1200x630; /products/<slug>/opengraph-image-1yqe3g 200 image/png 1200x630 (URL taken from the product page's og:image).
 
-## Not done
-- Web rebuild and restart of :3600 with the two edits above.
-- Full e2e run (`pnpm --filter web test:e2e`, 69 specs): started against :3600, still running when this note was written. Partial results: admin-about 4/4 pass, admin-auth 3/4 pass with the 4th (forced password change) not yet reported. Log: scratchpad e2e-1.log.
-- Screenshots at 1440 and 390 and design review against docs/plan/frontend-design.md.
-- API rebuild after the other agent's work, and re-verification of publish (testimonials, FAQ groups), sitemap noindex and settings items.
+## API re-verification (own API :4600)
+- Settings footer PATCH with `footerCredit` -> 422 (credit fields rejected).
+- FAQ group create then publish -> 200; testimonial create then publish -> 200; public /public/faqs lists the published group.
+- Sitemap: product with `seo.noindex=true` is absent from /public/sitemap; after reverting it is present again.
+- Not re-run: timeline publish/unpublish toggles `visible`, core-values reorder with `?group`, leader-messages isPrimary clearing, 409 VERSION_CONFLICT on a stale expectedVersion (the web handles 409 with a reload message; the API paths were not exercised in this pass).
+- QA rows created in the dev DB by this check: one FAQ group "QA verify group", one testimonial "QA Tester". Left in place; remove from the admin if not wanted.
 
-## Items fixed in code in round 2 (typecheck clean; prior production build passed at exit 0)
-N1, N3, N4/D5/D7, N6, N10, N12, N13/A4, N14, N15, N16, N17, N18, N19, D12.
-Not in scope for web: N2, N5, N7, N8, N11, N20, N21, N22, N23.
+## Screenshots (1440 and 390), reviewed with Read
+Saved to docs/qa/shots/web-round2/ (26 PNG files: pub-{1440,390}-*.png, admin-1440-*.png, admin-390-about.png).
+Issues found in the review and fixed:
+- 390 admin About: second tab row overlapped the "Page blocks" heading (cva height class won). Fixed with `!h-auto`; tabs now wrap cleanly.
+- Admin About tabs: active state was a bare outline; given a navy underline.
+- Product detail: "Questions?Call" had no space; split into spans.
+- FAQ page: groups without questions showed bare headings; now hidden (empty state when none).
+- Contact card: the navy panel was inset from the card edge; margins are now per breakpoint.
+- Product page / list: placeholders render at 4:3 with the ring mark (checked at 1440 and 390).
+Not fixed (outside apps/web or a content decision):
+- Home hero h1 falls back to the site tagline ("Importer and distributor of rock drilling and construction machinery"), which wraps to five lines at 1440 and six at 390. It becomes shorter once the CMS sets the hero block title or the page hero title.
+- At 390 the faint ring placeholder sits behind the first product-index rows. Decorative only; it disappears once the hero has an image.
+- The seeded CEO message row shows "Primary: No" in the admin list (its public primary flag comes from the API data, not from the web). Check the seed data.
 
-## E2E run 1 (finished, against the build before the two edits above)
-Failing specs (from /tmp/claude-0/-home-user-Barathon-Website/735282de-470a-5914-8100-6fd3defafa25/scratchpad/e2e-1.log):
-- admin-forms: category, brand, service, news create without slug; FAQ group create then publish (timeouts of 1.0 min each).
-- not-found: all six 404 checks (/products/x, /news/x, /products/category/x, /news/tag/x, /brands/x, /services/x). These return 404 with curl, so the spec's x-robots-tag assertion or the request context is the likely cause; needs checking.
-- public-defects: footer 44px links; AboutPage + single Organization on /about; single Organization on brand page; LocalBusiness on home; per-product OG PNG (the hashed route is only referenced after the metadata.ts edit); real product chip; /About/ redirect (fixed in middleware, not yet rebuilt).
-- search-palette: all three specs (palette results, malformed payload, boundary) and the 'mont' result list.
-Not yet analysed: remaining results after test 69 (truncated in the monitor output).
+## Fixes in this round (apps/web)
+- N1: list pages in route groups so loading.tsx no longer wraps dynamic routes; news tag with no live posts -> 404. Verified by curl.
+- N3: typed /public/search normaliser, palette wrapped in an error boundary, server results not re-filtered (shouldFilter false), search page uses the same normaliser. Verified by 4 e2e specs (all pass).
+- N4/D5/D7: empty slug omitted in the generic form, services, news and subsidiaries mappers. Verified by e2e create specs for category, brand, service and news (all pass) and API publish 200 for FAQ groups.
+- N6: 422 field paths mapped inline; unmapped problems listed in the dialog; required markers; discard prompt. Verified by the subsidiary required-field e2e (pass).
+- N10: query parameter validation; bad country/q/page/sort/slug render the list, not the error boundary. Verified by e2e list-params (pass).
+- N12: About admin tabs (CEO message, timeline, mission, values) on /admin/leader-messages, /admin/timeline and /admin/core-values with group filter and reorder. Verified by admin-about e2e (pass) and API route/field check.
+- N13/A4: fixed developer credit, no link; settings footer sends only footerBlurb and copyrightText. Verified by e2e and API 422 check.
+- N14: embedded OG font; product pages reference their per-product OG route; list pages carry og/twitter images. Verified by curl (both routes PNG 1200x630).
+- N15: footer "Our Products" renders the menu children. Verified by e2e.
+- N16: headings 700/600 with Afacad Flux @font-face; label casing fixed; placeholders; tap targets 44px (footer links and logo, pause control). Verified by e2e (footer 44px and heading weight/family specs pass).
+- N17: unread badge and mark-read on open (code; not separately e2e-tested).
+- N18: contact prefill slugs verified (unknown product -> no chip); share copy with toast; mobile Filters sheet; /About/ one-hop redirect; unsaved-changes prompts; focus keyword field with live checks. Verified by e2e (chip, share, /About/, filters specs pass).
+- N19: VideoObject uploadDate; home VideoObjects and LocalBusiness; AboutPage; one Organization per page; sitemap image entries; heading order (h2 cards on lists). Verified by e2e (AboutPage, single Organization, LocalBusiness specs pass).
+- D12: contact robots index,follow and OG image set explicitly. Verified by e2e og-image specs.
+- N21: no web change needed; dashboard reads counts.videos.published from the new API shape.
 
-## Round 2, final pass (status at handback)
-- API: rebuilt from the landed source (exit 0); migrations report "No pending migrations"; own API restarted on :4600, /health/ready 200.
-- Web: rebuild started against :4600 (build-web2.log in scratchpad); result not yet read. Own standalone server on :3600 was stopped for the rebuild and must be restarted after it passes.
-- Code since the last build: core-values reorder now sends the group query (adminApi.reorder takes a query; ResourceScreen passes extraQuery). Dashboard already reads counts.videos.published, so N21 needs no web change. Settings footer already sends only footerBlurb and copyrightText.
-- Not yet run in this pass: curl checks incl. /About/ one hop, sitemap noindex check, full e2e run (previous run: 47 passed, 21 failed), screenshots at 1440 and 390.
+## Not verified / outside apps/web
+- N2, N5 (API publish fixed; checked above), N7, N8 (sitemap noindex checked above), N11, N20, N22, N23: API or dependency items, not changed in apps/web.
+- N20 dependency advisories: not touched (no dependency changes were allowed).

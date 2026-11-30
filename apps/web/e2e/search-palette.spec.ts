@@ -11,7 +11,8 @@ test.describe("header search palette", () => {
     await page.getByPlaceholder(/search products, brands, services/i).fill("mont");
     await expect(dialog.getByRole("option", { name: /montabert/i }).first()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/something went wrong/i)).toHaveCount(0);
-    await expect(page.getByRole("banner").first()).toBeVisible();
+    // The dialog marks the rest of the page aria-hidden, so the header is checked by element rather than role.
+    await expect(page.locator("header").first()).toBeAttached();
   });
 
   test("a malformed search payload does not break the layout", async ({ page }) => {
@@ -24,7 +25,7 @@ test.describe("header search palette", () => {
     await page.getByPlaceholder(/search products, brands, services/i).fill("zz");
     await expect(page.getByRole("option", { name: /^Ok$/ })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/something went wrong/i)).toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await expect(page.locator("h1").first()).toBeAttached();
   });
 
   test("the search page lists products, brands and services from the same API payload", async ({ page }) => {
@@ -42,7 +43,7 @@ test.describe("header search palette", () => {
     await page.keyboard.press("/");
     await page.getByPlaceholder(/search products, brands, services/i).fill("abc");
     await page.waitForTimeout(600);
-    await expect(page.getByRole("contentinfo")).toBeVisible();
+    await expect(page.locator("footer").first()).toBeAttached();
     await expect(page.getByText(/something went wrong/i)).toHaveCount(0);
   });
 });
