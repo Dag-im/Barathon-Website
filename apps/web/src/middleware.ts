@@ -80,15 +80,12 @@ export async function middleware(req: NextRequest) {
       url.search = targetQuery ? `?${targetQuery}` : "";
       return NextResponse.redirect(url, STATUS[hit.type] ?? 308);
     }
-    if (lower !== pathname && lower !== "/" ) {
-      const url = req.nextUrl.clone();
-      url.pathname = lower;
-      return NextResponse.redirect(url, 301);
+    // Plain URL objects: NextURL would keep the trailing slash of the request (/About/ must go to /about, one hop).
+    if (lower !== pathname && lower !== "/") {
+      return NextResponse.redirect(new URL(`${lower}${search}`, req.url), 301);
     }
     if (pathname.length > 1 && pathname.endsWith("/")) {
-      const url = req.nextUrl.clone();
-      url.pathname = lower;
-      return NextResponse.redirect(url, 301);
+      return NextResponse.redirect(new URL(`${lower}${search}`, req.url), 301);
     }
   }
 

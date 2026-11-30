@@ -11,8 +11,10 @@ import { absoluteUrl } from "./urls";
 export function toMetadata(seo: SeoDto): Metadata {
   const indexable = !seo.robots.includes("noindex") && env.enableIndexing;
   const og = seo.openGraph;
-  const imageUrl = og.image?.url ?? absoluteUrl("/opengraph-image");
-  const images = [{ url: imageUrl, width: og.image?.width ?? 1200, height: og.image?.height ?? 630, alt: og.image?.alt ?? og.title }];
+  // With no image from the API, the image is left to Next: the nearest opengraph-image route (the per-product
+  // card on product pages, the site default elsewhere) is then referenced automatically (defect N14).
+  const imageUrl = og.image?.url;
+  const images = imageUrl ? [{ url: imageUrl, width: og.image?.width ?? 1200, height: og.image?.height ?? 630, alt: og.image?.alt ?? og.title }] : undefined;
   return {
     title: { absolute: seo.title },
     ...(seo.description ? { description: seo.description } : {}),
@@ -27,13 +29,13 @@ export function toMetadata(seo: SeoDto): Metadata {
       siteName: og.siteName,
       locale: og.locale,
       type: og.type === "product" ? "website" : og.type,
-      images,
+      ...(images ? { images } : {}),
     },
     twitter: {
       card: seo.twitter.card,
       title: seo.twitter.title,
       ...(seo.twitter.description || seo.description ? { description: seo.twitter.description ?? seo.description ?? undefined } : {}),
-      images: [imageUrl],
+      ...(imageUrl ? { images: [imageUrl] } : {}),
     },
   };
 }
