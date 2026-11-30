@@ -350,8 +350,10 @@ export class AuthService {
     const emailLocal = user.email.split('@')[0];
     this.passwords.assertPolicy(dto.newPassword, emailLocal);
 
-    if (restricted && dto.newPassword === this.config.env.ADMIN_RESET_PASSWORD) {
-      throw ApiError.validation([{ field: 'newPassword', message: 'Choose a password different from the default', code: 'default_password' }]);
+    if (dto.newPassword === this.config.env.ADMIN_RESET_PASSWORD) {
+      throw new ApiError(422, 'PASSWORD_IS_DEFAULT', 'Choose a password different from the default password', [
+        { field: 'newPassword', message: 'Choose a password different from the default password', code: 'default_password' },
+      ]);
     }
     if (!restricted && dto.newPassword === dto.currentPassword) {
       throw ApiError.validation([{ field: 'newPassword', message: 'New password must differ from the current one', code: 'same' }]);

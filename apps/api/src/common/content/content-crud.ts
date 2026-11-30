@@ -8,10 +8,21 @@ import { SeoService, SeoInput } from '../../seo/seo.service';
 import { MediaRefService } from '../../media/media.refs';
 import { RequestContext } from '../../auth/auth.types';
 import { TagSet } from '../constants/revalidation-map';
-import { EntityType } from '@prisma/client';
+import { EntityType, Prisma } from '@prisma/client';
 import { RedirectsService } from '../../redirects/redirects.service';
 
 export type Action = 'publish' | 'unpublish' | 'schedule' | 'archive';
+
+/** Number of revision snapshots kept per record (backend-plan 6.4, revisions). */
+export const REVISION_LIMIT = 20;
+
+/** Scalar and enum columns per Prisma delegate name (e.g. "product"), used to validate `sort`. */
+const SCALAR_FIELDS = new Map<string, Set<string>>(
+  Prisma.dmmf.datamodel.models.map((m) => [
+    m.name.charAt(0).toLowerCase() + m.name.slice(1),
+    new Set(m.fields.filter((f) => f.kind === 'scalar' || f.kind === 'enum').map((f) => f.name)),
+  ]),
+);
 
 export interface ListOptions {
   q?: string;
@@ -121,10 +132,20 @@ export abstract class PublishableCrud<Row extends BaseRow = BaseRow> {
     return { ...where, ...(opts.extra ?? {}) };
   }
 
+  /** Default list order when the request names no `sort`. Override for other natural orders. */
+  protected defaultOrder(): unknown {
+    return this.ordered ? [{ sortOrder: 'asc' }, { createdAt: 'asc' }] : [{ createdAt: 'desc' }];
+  }
+
+  /** Builds the Prisma orderBy for `sort=field` or `sort=-field`. Unknown fields are a 422, never a 500. */
   protected orderBy(sort?: string): unknown {
-    if (!sort) return this.ordered ? [{ sortOrder: 'asc' }, { createdAt: 'asc' }] : [{ createdAt: 'desc' }];
+    if (!sort) return this.defaultOrder();
     const desc = sort.startsWith('-');
     const field = desc ? sort.slice(1) : sort;
+    const known = SCALAR_FIELDS.get(this.delegate);
+    if (!field || !known?.has(field)) {
+      throw ApiError.validation([{ field: 'sort', message: `Cannot sort ${this.entityName} by "${field}"` }]);
+    }
     return [{ [field]: desc ? 'desc' : 'asc' }, { id: 'asc' }];
   }
 
@@ -277,6 +298,7 @@ export abstract class PublishableCrud<Row extends BaseRow = BaseRow> {
   }
 
   async reorder(ids: string[], ctx: CrudContext): Promise<void> {
+    if (!this.ordered) throw new ApiError(422, 'NOT_ORDERABLE', `${this.entityName} does not support manual ordering`);
     const live = (await this.db.findMany({ select: { id: true } })) as Array<{ id: string }>;
     const liveSet = new Set(live.map((r) => r.id));
     const requested = new Set(ids);
@@ -289,12 +311,31 @@ export abstract class PublishableCrud<Row extends BaseRow = BaseRow> {
     this.revalidation.enqueue(set.tags, set.paths);
   }
 
+  /**
+   * Converts a stored revision snapshot (the admin DTO) into update input. Resources that support
+   * restore override this and return only writable fields; the default refuses restore.
+   */
+  protected snapshotToInput(_snapshot: Record<string, unknown>): Record<string, unknown> | null {
+    return null;
+  }
+
+  async restoreRevision(id: string, revisionId: string, ctx: CrudContext) {
+    await this.findOrFail(id);
+    const revision = await this.prisma.client.contentRevision.findFirst({
+      where: { id: revisionId, entityType: this.entityName, entityId: id },
+    });
+    if (!revision) throw ApiError.notFound('Revision');
+    const input = this.snapshotToInput((revision.snapshot ?? {}) as Record<string, unknown>);
+    if (!input) throw new ApiError(422, 'RESTORE_UNSUPPORTED', `${this.entityName} revisions cannot be restored`);
+    return this.update(id, input, ctx);
+  }
+
   async revisions(id: string) {
     await this.findOrFail(id, false);
     const rows = await this.prisma.client.contentRevision.findMany({
       where: { entityType: this.entityName, entityId: id },
       orderBy: { versionNo: 'desc' },
-      take: 50,
+      take: REVISION_LIMIT,
     });
     return {
       data: rows.map((r) => ({
@@ -326,7 +367,8 @@ export abstract class PublishableCrud<Row extends BaseRow = BaseRow> {
   }
 
   protected async revision(row: Row, ctx: CrudContext, note: string | null): Promise<void> {
-    const snapshot = await this.dto(row);
+    // Reload with the resource's includes so the snapshot carries relations (tags, categories, children).
+    const snapshot = await this.dto(await this.findOrFail(row.id, row.deletedAt != null));
     const last = await this.prisma.client.contentRevision.findFirst({
       where: { entityType: this.entityName, entityId: row.id },
       orderBy: { versionNo: 'desc' },
@@ -344,9 +386,9 @@ export abstract class PublishableCrud<Row extends BaseRow = BaseRow> {
         authorName: ctx.email,
       },
     });
-    if (versionNo > 50) {
+    if (versionNo > REVISION_LIMIT) {
       await this.prisma.client.contentRevision.deleteMany({
-        where: { entityType: this.entityName, entityId: row.id, versionNo: { lte: versionNo - 50 } },
+        where: { entityType: this.entityName, entityId: row.id, versionNo: { lte: versionNo - REVISION_LIMIT } },
       });
     }
   }

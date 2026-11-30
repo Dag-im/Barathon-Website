@@ -1,6 +1,7 @@
 import { Inject, Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import { AppConfig, APP_CONFIG } from '../config/config';
 import { MinioStorageDriver } from './minio.driver';
+import { MemoryStorageDriver } from './memory.driver';
 import type { StorageDriver } from './storage.driver';
 
 /** Facade over the configured object store. Tests swap the driver for an in-memory one. */
@@ -10,7 +11,8 @@ export class StorageService implements OnModuleInit {
   private driver: StorageDriver;
 
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {
-    this.driver = new MinioStorageDriver(config);
+    this.driver = config.env.STORAGE_DRIVER === 'memory' ? new MemoryStorageDriver() : new MinioStorageDriver(config);
+    if (config.env.STORAGE_DRIVER === 'memory') new Logger('Storage').warn('STORAGE_DRIVER=memory: objects are kept in process memory and lost on restart');
   }
 
   setDriver(driver: StorageDriver): void {

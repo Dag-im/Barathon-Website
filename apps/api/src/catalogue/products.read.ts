@@ -209,7 +209,7 @@ export class ProductsReadService {
     const card = this.card(row, media);
     const description = trimText(row.shortDescription, 160);
     const base = this.config.env.PUBLIC_SITE_URL.replace(/\/$/, '');
-    const seo = await buildSeo(this.prisma, {
+    const seo = await buildSeo(this.prisma, this.media, {
       seo: seoRow as any,
       fallbackTitle: row.title,
       fallbackDescription: description,
@@ -241,6 +241,7 @@ export class ProductsReadService {
       ...card,
       contentHtml: row.contentHtml,
       tagline: row.tagline,
+      features: row.features ?? [],
       partNumber: row.partNumber,
       inquiryEnabled: row.inquiryEnabled,
       gallery: row.images.map((i: any) => ({ id: i.id, media: mediaOf(media, i.mediaId), caption: i.caption ?? null })),

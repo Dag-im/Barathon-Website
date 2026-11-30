@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, Res, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { z } from 'zod';
@@ -94,14 +94,14 @@ export class RedirectsController {
     const rows = await this.prisma.client.redirect.findMany({ orderBy: { sourcePath: 'asc' } });
     const lines = ['source,target,type,match', ...rows.map((r: { sourcePath: string; targetPath: string; type: string; matchType: string }) => [r.sourcePath, r.targetPath, r.type, r.matchType].map(csvCell).join(','))];
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.send(`﻿${lines.join('\n')}\n`);
+    res.send(`\uFEFF${lines.join('\n')}\n`);
   }
 
   @Post('admin/redirects/import')
   @HttpCode(HttpStatus.OK)
   async importCsv(@Body() body: unknown, @Query('dryRun') dryRun?: string) {
     const { csv } = parse(z.object({ csv: z.string().max(200_000) }).strict(), body);
-    const lines = csv.replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim());
+    const lines = csv.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
     const rows = lines.slice(1, 1001).map((l) => l.split(',').map((c) => c.trim()));
     const results: Array<{ row: number; ok: boolean; error?: string }> = [];
     for (const [i, [source, target, type, match]] of rows.entries()) {

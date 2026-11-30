@@ -41,6 +41,8 @@ export function sanitizeRichText(html: string | null | undefined): string {
 export function plainText(value: string): string {
   return value
     .replace(/<[^>]*>/g, ' ')
+    // Strips control characters on purpose (they are never valid in stored text).
+    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .replace(/\s+/g, ' ')
     .trim();

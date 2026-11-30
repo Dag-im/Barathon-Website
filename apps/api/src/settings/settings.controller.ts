@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Param, Patch, Put, Query, Req, Res, Post, HttpCode, HttpStatus, Delete, Inject } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Put, Query, Req, HttpCode, HttpStatus, Delete } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import type { Request, Response } from 'express';
+import type { Request } from 'express';
 import { Public } from '../common/decorators/access.decorators';
 import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { parse, crudContext } from '../common/content/crud.controller';
@@ -9,7 +9,6 @@ import { SettingsService, UiStringService } from './settings.service';
 import { GROUP_NAMES, GroupName } from './settings.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { ApiError } from '../common/utils/errors';
-import { paged, skipTake } from '../common/utils/pagination';
 import { UI_STRING_DEFAULTS } from './defaults';
 
 const uiStringsBody = z.object({ items: z.array(z.object({ key: z.string().min(1).max(120), value: z.string().max(2000), locale: z.string().max(5).optional() }).strict()).min(1).max(200) }).strict();
@@ -59,7 +58,7 @@ export class UiStringsAdminController {
     const defaults = UI_STRING_DEFAULTS.filter((d) => (!group || d.group === group) && (!q || d.key.includes(q) || d.value.toLowerCase().includes(q.toLowerCase())));
     const overrides = await this.prisma.client.uiString.findMany({ where: { locale: 'en' } });
     const byKey = new Map(overrides.map((o) => [o.key, o]));
-    const data = defaults.map((d) => ({ key: d.key, group: d.group, value: byKey.get(d.key)?.value ?? d.value, overridden: byKey.has(d.key), defaultValue: d.value, locale: 'en' }));
+    const data = defaults.map((d) => ({ id: byKey.get(d.key)?.id ?? null, key: d.key, group: d.group, value: byKey.get(d.key)?.value ?? d.value, overridden: byKey.has(d.key), defaultValue: d.value, locale: 'en' }));
     return { data };
   }
 

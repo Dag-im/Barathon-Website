@@ -1,10 +1,8 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { Request } from 'express';
 import { z } from 'zod';
 import { Public } from '../common/decorators/access.decorators';
-import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
-import { CrudAdminController, parse, crudContext, reorderSchema } from '../common/content/crud.controller';
+import { CrudAdminController, parse, reorderSchema } from '../common/content/crud.controller';
 import { ApiError } from '../common/utils/errors';
 import { PagesService, pageInput, pageUpdate, blockBody } from './pages.service';
 

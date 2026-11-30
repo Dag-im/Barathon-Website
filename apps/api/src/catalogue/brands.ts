@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Injectable, Param, Query } from '@nestjs/common';
+import { Controller, Get, Injectable, Param, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { BrandKind, EntityType } from '@prisma/client';
@@ -174,7 +174,7 @@ export class BrandsService extends PublishableCrud<any> {
     const brandVideos = await videos.forBrand(row.id);
     const brandProducts = await products.cardsForBrand(row.id);
     const card = this.card(row, media);
-    const seo = await buildSeo(this.prisma, {
+    const seo = await buildSeo(this.prisma, this.media, {
       seo: seoRow,
       fallbackTitle: row.name,
       fallbackDescription: trimText(row.shortDescription, 160),

@@ -10,6 +10,7 @@ import { CrudAdminController, parse, crudContext } from '../common/content/crud.
 import { PublishableCrud, CrudContext } from '../common/content/content-crud';
 import { assertLive, assertMedia } from '../common/content/refs';
 import { plainText } from '../common/utils/sanitize';
+import { sendObject } from '../storage/object-response';
 import { ApiError } from '../common/utils/errors';
 import { TagSet } from '../common/constants/revalidation-map';
 
@@ -190,34 +191,14 @@ export class VideosService extends PublishableCrud<any> {
   async stream(videoId: string, range: string | undefined, res: Response): Promise<void> {
     const target = await this.reads.uploadedMediaKey(videoId);
     if (!target) throw ApiError.notFound('Video');
-    const stat = await this.storage.raw.stat(target.bucket, target.key);
-    if (!stat) throw ApiError.notFound('Video');
-    const total = stat.size;
-    res.setHeader('Accept-Ranges', 'bytes');
-    res.setHeader('Content-Type', target.mime);
-    res.setHeader('Cache-Control', 'public, max-age=86400');
-    let start = 0;
-    let end = total - 1;
-    const m = range?.match(/^bytes=(\d*)-(\d*)$/);
-    if (m && (m[1] !== '' || m[2] !== '')) {
-      if (m[1] === '') {
-        const suffix = Number(m[2]);
-        start = Math.max(0, total - suffix);
-      } else {
-        start = Number(m[1]);
-        end = m[2] === '' ? total - 1 : Math.min(Number(m[2]), total - 1);
-      }
-      if (start > end || start >= total) {
-        res.setHeader('Content-Range', `bytes */${total}`);
-        res.status(416).end();
-        return;
-      }
-      res.status(206);
-      res.setHeader("Content-Range", `bytes ${start}-${end}/${total}`);
-    }
-    res.setHeader('Content-Length', String(end - start + 1));
-    const stream = await this.storage.raw.read(target.bucket, target.key, start, end);
-    stream.pipe(res);
+    const sent = await sendObject(this.storage.raw, res, {
+      bucket: target.bucket,
+      key: target.key,
+      fallbackContentType: target.mime,
+      cacheControl: 'public, max-age=86400',
+      range,
+    });
+    if (!sent) throw ApiError.notFound('Video');
   }
 }
 

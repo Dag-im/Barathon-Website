@@ -83,7 +83,7 @@ export class MessagesAdminController {
     const lines = [header.join(','), ...rows.map((r: any) => [r.reference, r.createdAt.toISOString(), r.status, r.name, r.email, r.phone, r.productTitleSnapshot, r.message].map(csvCell).join(','))];
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="messages.csv"');
-    res.send(`﻿${lines.join('\r\n')}\r\n`);
+    res.send(`\uFEFF${lines.join('\r\n')}\r\n`);
   }
 
   @Get()

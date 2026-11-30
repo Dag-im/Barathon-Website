@@ -11,6 +11,8 @@ import { AuditService } from '../audit/audit.service';
 import { SettingsService } from '../settings/settings.service';
 import { randomBytes } from 'crypto';
 
+// Control characters are rejected on purpose in contact form input.
+// eslint-disable-next-line no-control-regex
 const control = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 const PHONE = /^[+0-9 ()\-.]{6,40}$/;
 const DISPOSABLE = new Set(['mailinator.com', 'tempmail.com', '10minutemail.com', 'guerrillamail.com', 'yopmail.com']);

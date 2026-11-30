@@ -60,7 +60,7 @@ export class SubsidiariesService extends PublishableCrud<any> {
     super(prisma, audit, revalidation, seo, refs, redirects);
   }
 
-  protected tags(row: any): TagSet {
+  protected tags(_row: any): TagSet {
     return { tags: ['subsidiaries', 'pages', 'sitemap'], paths: ['/about'] };
   }
 

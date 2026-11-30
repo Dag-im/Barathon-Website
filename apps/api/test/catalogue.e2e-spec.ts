@@ -181,7 +181,7 @@ describe('Catalogue, media, contact and public read models (e2e)', () => {
   it('serves the site bootstrap, sitemap and robots from settings and content', async () => {
     const site = await request(app.getHttpServer()).get(`${API}/public/site`);
     expect(site.status).toBe(200);
-    expect(site.body.siteName).toBe('Barathon Trading');
+    expect(site.body.siteName).toBe('Baraton Group Co.');
     expect(site.body.footer.copyright).toContain(String(new Date().getUTCFullYear()));
     expect(site.body.menus).toHaveProperty('HEADER');
     const robots = await request(app.getHttpServer()).get(`${API}/public/robots.txt`);

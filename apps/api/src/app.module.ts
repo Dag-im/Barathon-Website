@@ -25,6 +25,7 @@ import { SiteModule } from './site/site.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { HealthModule } from './health/health.module';
 import { JobsModule } from './jobs/jobs.module';
+import { SystemModule } from './system/system.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { AppThrottlerGuard } from './common/guards/throttle.guard';
 import { requestIdMiddleware } from './common/utils/request-id';
@@ -62,6 +63,7 @@ import { requestIdMiddleware } from './common/utils/request-id';
     DashboardModule,
     HealthModule,
     JobsModule,
+    SystemModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

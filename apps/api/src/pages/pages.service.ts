@@ -16,11 +16,6 @@ import { MediaRefService } from '../media/media.refs';
 import { RedirectsService } from '../redirects/redirects.service';
 import { MediaService } from '../media/media.service';
 import { mediaOf } from '../catalogue/shared';
-import { BrandsService } from '../catalogue/brands';
-import { ProductsReadService } from '../catalogue/products.read';
-import { VideosReadService } from '../catalogue/videos.read';
-import { ServicesService } from '../catalogue/services';
-import { SubsidiariesService } from '../catalogue/subsidiaries';
 import { blockDefaults, blockSchemas, BLOCK_TYPES } from './block-schemas';
 import { BlocksResolver } from './blocks.resolver';
 import { buildSeo } from '../catalogue/seo-public';
@@ -127,6 +122,19 @@ export class PagesService extends PublishableCrud<any> {
     if (i.slug !== undefined && !existing?.isSystem) data.slug = i.slug;
     if (!existing && i.slug) data.slug = i.slug;
     return data;
+  }
+
+  /** Writable fields of a revision snapshot, including the block list. Slug stays as it is. */
+  protected snapshotToInput(s: Record<string, any>): Record<string, unknown> {
+    return {
+      title: s.title,
+      template: s.template,
+      heroTitle: s.heroTitle ?? null,
+      heroSubtitle: s.heroSubtitle ?? null,
+      heroImageMediaId: s.heroImageMediaId ?? null,
+      showInSitemap: s.showInSitemap,
+      blocks: (s.blocks ?? []).map((b: any) => ({ type: b.type, data: b.data ?? {}, anchorId: b.anchorId ?? null, navLabel: b.navLabel ?? null, showInTabNav: b.showInTabNav, visible: b.visible, sortOrder: b.sortOrder })),
+    };
   }
 
   /** Blocks supplied on create are inserted in order; a RICH_TEXT block is the default for simple pages. */
@@ -293,10 +301,10 @@ export class PagesService extends PublishableCrud<any> {
     }
     const seoRow = await this.seo.forEntity(EntityType.PAGE, page.id);
     const media = await this.media.resolveMany([page.heroImageMediaId]);
-    const seo = await buildSeo(this.prisma, {
+    const seo = await buildSeo(this.prisma, this.media, {
       seo: seoRow as any,
       fallbackTitle: page.title,
-      fallbackDescription: page.heroSubtitle ?? null,
+      fallbackDescription: page.heroSubtitle ?? introOf(resolved),
       path: this.publicPath(page.slug),
       type: 'website',
       image: mediaOf(media, page.heroImageMediaId),
@@ -331,3 +339,12 @@ export class PagesService extends PublishableCrud<any> {
   }
 }
 
+/** First plain-text paragraph of the page's rich text or image-text blocks, used as the meta description fallback. */
+function introOf(resolved: unknown[]): string | null {
+  for (const block of resolved as Array<{ type?: string; html?: string; bodyHtml?: string }>) {
+    const html = block.type === 'RICH_TEXT' ? block.html : block.type === 'IMAGE_TEXT' ? block.bodyHtml : null;
+    const text = (html ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (text) return text.slice(0, 160);
+  }
+  return null;
+}

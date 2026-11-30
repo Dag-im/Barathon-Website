@@ -32,7 +32,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { MediaService, UploadInput } from './media.service';
 import { MediaRefService } from './media.refs';
 import { AppConfig, APP_CONFIG } from '../config/config';
-import { extensionOf } from './sniff';
 
 const listQuery = paginationSchema
   .extend({

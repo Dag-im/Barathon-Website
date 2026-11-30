@@ -287,7 +287,7 @@ model Media {
   visibility       MediaVisibility @default(PUBLIC)
   bucket           String          @db.VarChar(40)
   objectKey        String          @unique
-  originalName    String          @db.VarChar(255)
+  originalName     String          @db.VarChar(255)
   mimeType         String          @db.VarChar(100)
   sizeBytes        BigInt
   sha256           String          @db.VarChar(64)
@@ -371,34 +371,34 @@ model SeoMeta {
 }
 
 model SiteSettings {
-  id                     String   @id @default("singleton") @db.VarChar(20)
-  siteName               String   @db.VarChar(120)
-  legalName              String?  @db.VarChar(200)
-  tagline                String?  @db.VarChar(200)
-  logoLightMediaId       String?  @db.Uuid
-  logoDarkMediaId        String?  @db.Uuid
-  faviconMediaId         String?  @db.Uuid
-  appleTouchIconMediaId  String?  @db.Uuid
-  defaultOgImageMediaId  String?  @db.Uuid
-  brandColors            Json
-  headerCta              Json
-  search                 Json
-  footerBlurb            String?
-  copyrightText          String   @db.VarChar(300)
-  footerCredit           Json
-  seoDefaults            Json
-  analytics              Json
-  maintenance            Json
-  announcement           Json
-  contactForm            Json
-  robots                 Json
-  sitemap                Json
-  locales                String[] @default(["en"])
-  defaultLocale          String   @default("en") @db.VarChar(5)
-  version                Int      @default(1)
-  updatedById            String?  @db.Uuid
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
+  id                    String   @id @default("singleton") @db.VarChar(20)
+  siteName              String   @db.VarChar(120)
+  legalName             String?  @db.VarChar(200)
+  tagline               String?  @db.VarChar(200)
+  logoLightMediaId      String?  @db.Uuid
+  logoDarkMediaId       String?  @db.Uuid
+  faviconMediaId        String?  @db.Uuid
+  appleTouchIconMediaId String?  @db.Uuid
+  defaultOgImageMediaId String?  @db.Uuid
+  brandColors           Json
+  headerCta             Json
+  search                Json
+  footerBlurb           String?
+  copyrightText         String   @db.VarChar(300)
+  footerCredit          Json
+  seoDefaults           Json
+  analytics             Json
+  maintenance           Json
+  announcement          Json
+  contactForm           Json
+  robots                Json
+  sitemap               Json
+  locales               String[] @default(["en"])
+  defaultLocale         String   @default("en") @db.VarChar(5)
+  version               Int      @default(1)
+  updatedById           String?  @db.Uuid
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 
   @@map("site_settings")
 }
@@ -419,19 +419,19 @@ model UiString {
 // ---------------------------------------------------------------- contact info, navigation, redirects
 
 model ContactChannel {
-  id                String            @id @default(uuid(7)) @db.Uuid
+  id                String             @id @default(uuid(7)) @db.Uuid
   type              ContactChannelType
-  label             String?           @db.VarChar(60)
-  value             String            @db.VarChar(160)
-  displayValue      String?           @db.VarChar(160)
-  isPrimary         Boolean           @default(false)
-  showOnContactPage Boolean           @default(true)
-  showInFooter      Boolean           @default(true)
-  showInHeader      Boolean           @default(false)
-  sortOrder         Int               @default(0)
-  visible           Boolean           @default(true)
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
+  label             String?            @db.VarChar(60)
+  value             String             @db.VarChar(160)
+  displayValue      String?            @db.VarChar(160)
+  isPrimary         Boolean            @default(false)
+  showOnContactPage Boolean            @default(true)
+  showInFooter      Boolean            @default(true)
+  showInHeader      Boolean            @default(false)
+  sortOrder         Int                @default(0)
+  visible           Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
   @@map("contact_channels")
 }
@@ -514,18 +514,18 @@ model MenuItem {
 }
 
 model Redirect {
-  id          String        @id @default(uuid(7)) @db.Uuid
-  sourcePath  String        @db.VarChar(500)
-  matchType   RedirectMatch @default(EXACT)
-  targetPath  String        @db.VarChar(1000)
-  type        RedirectType  @default(MOVED_301)
-  auto        Boolean       @default(false)
-  enabled     Boolean       @default(true)
-  note        String?       @db.VarChar(200)
-  hitCount    Int           @default(0)
-  lastHitAt   DateTime?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  id         String        @id @default(uuid(7)) @db.Uuid
+  sourcePath String        @db.VarChar(500)
+  matchType  RedirectMatch @default(EXACT)
+  targetPath String        @db.VarChar(1000)
+  type       RedirectType  @default(MOVED_301)
+  auto       Boolean       @default(false)
+  enabled    Boolean       @default(true)
+  note       String?       @db.VarChar(200)
+  hitCount   Int           @default(0)
+  lastHitAt  DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
 
   @@unique([sourcePath, matchType])
   @@index([enabled])
@@ -535,25 +535,25 @@ model Redirect {
 // ---------------------------------------------------------------- pages and homepage composition
 
 model Page {
-  id              String        @id @default(uuid(7)) @db.Uuid
-  key             String?       @unique @db.VarChar(40)
-  slug            String        @unique @db.Citext
-  title           String        @db.VarChar(200)
-  isSystem        Boolean       @default(false)
-  template        String        @default("DEFAULT") @db.VarChar(30)
-  heroTitle       String?       @db.VarChar(200)
-  heroSubtitle    String?       @db.VarChar(500)
-  heroImageMediaId String?      @db.Uuid
-  status          ContentStatus @default(DRAFT)
-  publishedAt     DateTime?
-  scheduledAt     DateTime?
-  showInSitemap   Boolean       @default(true)
-  version         Int           @default(1)
-  createdById     String?       @db.Uuid
-  updatedById     String?       @db.Uuid
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  deletedAt       DateTime?
+  id               String        @id @default(uuid(7)) @db.Uuid
+  key              String?       @unique @db.VarChar(40)
+  slug             String        @unique @db.Citext
+  title            String        @db.VarChar(200)
+  isSystem         Boolean       @default(false)
+  template         String        @default("DEFAULT") @db.VarChar(30)
+  heroTitle        String?       @db.VarChar(200)
+  heroSubtitle     String?       @db.VarChar(500)
+  heroImageMediaId String?       @db.Uuid
+  status           ContentStatus @default(DRAFT)
+  publishedAt      DateTime?
+  scheduledAt      DateTime?
+  showInSitemap    Boolean       @default(true)
+  version          Int           @default(1)
+  createdById      String?       @db.Uuid
+  updatedById      String?       @db.Uuid
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  deletedAt        DateTime?
 
   blocks PageBlock[]
 
@@ -580,28 +580,28 @@ model PageBlock {
 }
 
 model HeroSlide {
-  id                String        @id @default(uuid(7)) @db.Uuid
-  eyebrow           String?       @db.VarChar(120)
-  heading           String        @db.VarChar(200)
-  subheading        String?       @db.VarChar(500)
-  imageMediaId      String        @db.Uuid
-  mobileImageMediaId String?      @db.Uuid
-  overlayOpacity    Int           @default(40) @db.SmallInt
-  button1Label      String?       @db.VarChar(60)
-  button1Href       String?       @db.VarChar(500)
-  button2Label      String?       @db.VarChar(60)
-  button2Href       String?       @db.VarChar(500)
-  productId         String?       @db.Uuid
-  brandId           String?       @db.Uuid
-  startsAt          DateTime?
-  endsAt            DateTime?
-  status            ContentStatus @default(PUBLISHED)
-  visible           Boolean       @default(true)
-  sortOrder         Int           @default(0)
-  version           Int           @default(1)
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
-  deletedAt         DateTime?
+  id                 String        @id @default(uuid(7)) @db.Uuid
+  eyebrow            String?       @db.VarChar(120)
+  heading            String        @db.VarChar(200)
+  subheading         String?       @db.VarChar(500)
+  imageMediaId       String        @db.Uuid
+  mobileImageMediaId String?       @db.Uuid
+  overlayOpacity     Int           @default(40) @db.SmallInt
+  button1Label       String?       @db.VarChar(60)
+  button1Href        String?       @db.VarChar(500)
+  button2Label       String?       @db.VarChar(60)
+  button2Href        String?       @db.VarChar(500)
+  productId          String?       @db.Uuid
+  brandId            String?       @db.Uuid
+  startsAt           DateTime?
+  endsAt             DateTime?
+  status             ContentStatus @default(PUBLISHED)
+  visible            Boolean       @default(true)
+  sortOrder          Int           @default(0)
+  version            Int           @default(1)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  deletedAt          DateTime?
 
   @@map("hero_slides")
 }
@@ -720,8 +720,9 @@ model Brand {
   updatedAt        DateTime      @updatedAt
   deletedAt        DateTime?
 
-  products Product[]
-  videos   Video[]
+  products        Product[]
+  serviceLinks    ServiceBrand[]
+  videos          Video[]
   subsidiaryLinks SubsidiaryBrand[]
 
   @@index([status, sortOrder])
@@ -729,20 +730,20 @@ model Brand {
 }
 
 model ProductCategory {
-  id          String        @id @default(uuid(7)) @db.Uuid
-  name        String        @db.VarChar(120)
-  slug        String        @unique @db.Citext
-  description String?
-  imageMediaId String?      @db.Uuid
-  parentId    String?       @db.Uuid
-  sortOrder   Int           @default(0)
-  status      ContentStatus @default(DRAFT)
-  publishedAt DateTime?
-  scheduledAt DateTime?
-  version     Int           @default(1)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  deletedAt   DateTime?
+  id           String        @id @default(uuid(7)) @db.Uuid
+  name         String        @db.VarChar(120)
+  slug         String        @unique @db.Citext
+  description  String?
+  imageMediaId String?       @db.Uuid
+  parentId     String?       @db.Uuid
+  sortOrder    Int           @default(0)
+  status       ContentStatus @default(DRAFT)
+  publishedAt  DateTime?
+  scheduledAt  DateTime?
+  version      Int           @default(1)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deletedAt    DateTime?
 
   parent   ProductCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
   children ProductCategory[] @relation("CategoryTree")
@@ -752,43 +753,45 @@ model ProductCategory {
 }
 
 model Product {
-  id               String        @id @default(uuid(7)) @db.Uuid
-  title            String        @db.VarChar(160)
-  slug             String        @unique @db.Citext
-  shortDescription String        @db.VarChar(600)
-  contentHtml      String        @default("")
-  heroImageMediaId String?       @db.Uuid
-  brandId          String?       @db.Uuid
-  categoryId       String?       @db.Uuid
-  extraCategoryIds String[]      @default([]) @db.Uuid
-  countryCode      String?       @db.VarChar(2)
-  countryName      String?       @db.VarChar(80)
-  originCity       String?       @db.VarChar(80)
-  isFeatured       Boolean       @default(false)
-  inquiryEnabled   Boolean       @default(true)
-  partNumber       String?       @db.VarChar(60)
-  tagline          String?       @db.VarChar(200)
-  legacyId         String?       @unique @db.VarChar(24)
+  id               String                   @id @default(uuid(7)) @db.Uuid
+  title            String                   @db.VarChar(160)
+  slug             String                   @unique @db.Citext
+  shortDescription String                   @db.VarChar(600)
+  contentHtml      String                   @default("")
+  heroImageMediaId String?                  @db.Uuid
+  brandId          String?                  @db.Uuid
+  categoryId       String?                  @db.Uuid
+  extraCategoryIds String[]                 @default([]) @db.Uuid
+  countryCode      String?                  @db.VarChar(2)
+  countryName      String?                  @db.VarChar(80)
+  originCity       String?                  @db.VarChar(80)
+  isFeatured       Boolean                  @default(false)
+  inquiryEnabled   Boolean                  @default(true)
+  partNumber       String?                  @db.VarChar(60)
+  tagline          String?                  @db.VarChar(200)
+  features         String[]                 @default([])
+  legacyId         String?                  @unique @db.VarChar(24)
   searchVector     Unsupported("tsvector")?
-  sortOrder        Int           @default(0)
-  status           ContentStatus @default(DRAFT)
+  sortOrder        Int                      @default(0)
+  status           ContentStatus            @default(DRAFT)
   publishedAt      DateTime?
   scheduledAt      DateTime?
-  version          Int           @default(1)
-  createdById      String?       @db.Uuid
-  updatedById      String?       @db.Uuid
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  version          Int                      @default(1)
+  createdById      String?                  @db.Uuid
+  updatedById      String?                  @db.Uuid
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
   deletedAt        DateTime?
 
-  brand    Brand?           @relation(fields: [brandId], references: [id], onDelete: SetNull)
-  category ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  images   ProductImage[]
-  specs    ProductSpec[]
-  documents ProductDocument[]
-  relatedFrom ProductRelated[] @relation("RelatedFrom")
-  relatedTo   ProductRelated[] @relation("RelatedTo")
-  videos   Video[]
+  brand        Brand?            @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  category     ProductCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  images       ProductImage[]
+  specs        ProductSpec[]
+  documents    ProductDocument[]
+  relatedFrom  ProductRelated[]  @relation("RelatedFrom")
+  relatedTo    ProductRelated[]  @relation("RelatedTo")
+  videos       Video[]
+  serviceLinks ServiceProduct[]
 
   @@index([status, sortOrder])
   @@index([brandId])
@@ -827,15 +830,15 @@ model ProductSpec {
 }
 
 model ProductDocument {
-  id            String            @id @default(uuid(7)) @db.Uuid
-  productId     String            @db.Uuid
-  title         String            @db.VarChar(160)
-  mediaId       String            @db.Uuid
-  language      DocumentLanguage  @default(EN)
-  visibility    MediaVisibility   @default(PUBLIC)
-  downloadCount Int               @default(0)
-  sortOrder     Int               @default(0)
-  createdAt     DateTime          @default(now())
+  id            String           @id @default(uuid(7)) @db.Uuid
+  productId     String           @db.Uuid
+  title         String           @db.VarChar(160)
+  mediaId       String           @db.Uuid
+  language      DocumentLanguage @default(EN)
+  visibility    MediaVisibility  @default(PUBLIC)
+  downloadCount Int              @default(0)
+  sortOrder     Int              @default(0)
+  createdAt     DateTime         @default(now())
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
@@ -865,6 +868,8 @@ model Service {
   iconName         String?       @db.VarChar(40)
   ctaLabel         String?       @db.VarChar(60)
   ctaHref          String?       @db.VarChar(300)
+  process          Json          @default("[]")
+  faqs             Json          @default("[]")
   legacyId         String?       @unique @db.VarChar(24)
   sortOrder        Int           @default(0)
   status           ContentStatus @default(DRAFT)
@@ -877,7 +882,9 @@ model Service {
   updatedAt        DateTime      @updatedAt
   deletedAt        DateTime?
 
-  features ServiceFeature[]
+  features     ServiceFeature[]
+  brandLinks   ServiceBrand[]
+  productLinks ServiceProduct[]
 
   @@index([status, sortOrder])
   @@map("services")
@@ -897,29 +904,29 @@ model ServiceFeature {
 }
 
 model Video {
-  id               String          @id @default(uuid(7)) @db.Uuid
-  title            String          @db.VarChar(200)
-  description      String?         @db.VarChar(600)
-  sourceType       VideoSourceType @default(YOUTUBE)
-  youtubeId        String?         @db.VarChar(11)
-  startSeconds     Int?
-  sourceUrl        String?         @db.VarChar(500)
-  mediaId          String?         @db.Uuid
-  posterMediaId    String?         @db.Uuid
-  mimeType         String?         @db.VarChar(100)
-  sizeBytes        BigInt?
-  durationSeconds  Int?
-  brandId          String?         @db.Uuid
-  productId        String?         @db.Uuid
-  isFeatured       Boolean         @default(false)
-  sortOrder        Int             @default(0)
-  status           ContentStatus   @default(DRAFT)
-  publishedAt      DateTime?
-  scheduledAt      DateTime?
-  version          Int             @default(1)
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
-  deletedAt        DateTime?
+  id              String          @id @default(uuid(7)) @db.Uuid
+  title           String          @db.VarChar(200)
+  description     String?         @db.VarChar(600)
+  sourceType      VideoSourceType @default(YOUTUBE)
+  youtubeId       String?         @db.VarChar(11)
+  startSeconds    Int?
+  sourceUrl       String?         @db.VarChar(500)
+  mediaId         String?         @db.Uuid
+  posterMediaId   String?         @db.Uuid
+  mimeType        String?         @db.VarChar(100)
+  sizeBytes       BigInt?
+  durationSeconds Int?
+  brandId         String?         @db.Uuid
+  productId       String?         @db.Uuid
+  isFeatured      Boolean         @default(false)
+  sortOrder       Int             @default(0)
+  status          ContentStatus   @default(DRAFT)
+  publishedAt     DateTime?
+  scheduledAt     DateTime?
+  version         Int             @default(1)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  deletedAt       DateTime?
 
   brand   Brand?   @relation(fields: [brandId], references: [id], onDelete: SetNull)
   product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
@@ -984,6 +991,7 @@ model Testimonial {
   photoMediaId String?       @db.Uuid
   rating       Int?          @db.SmallInt
   sortOrder    Int           @default(0)
+  version      Int           @default(1)
   status       ContentStatus @default(PUBLISHED)
   publishedAt  DateTime?
   createdAt    DateTime      @default(now())
@@ -998,6 +1006,7 @@ model FaqGroup {
   title     String        @db.VarChar(160)
   slug      String        @unique @db.Citext
   sortOrder Int           @default(0)
+  version   Int           @default(1)
   status    ContentStatus @default(PUBLISHED)
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
@@ -1126,13 +1135,13 @@ model ContactMessage {
 }
 
 model ContactMessageNote {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  messageId String   @db.Uuid
-  authorId  String?  @db.Uuid
-  authorName String? @db.VarChar(120)
-  body      String   @db.VarChar(2000)
-  kind      String   @default("NOTE") @db.VarChar(10)
-  createdAt DateTime @default(now())
+  id         String   @id @default(uuid(7)) @db.Uuid
+  messageId  String   @db.Uuid
+  authorId   String?  @db.Uuid
+  authorName String?  @db.VarChar(120)
+  body       String   @db.VarChar(2000)
+  kind       String   @default("NOTE") @db.VarChar(10)
+  createdAt  DateTime @default(now())
 
   message ContactMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
@@ -1158,18 +1167,18 @@ model ContentRevision {
 }
 
 model AuditLog {
-  id         BigInt       @id @default(autoincrement())
-  actorId    String?      @db.Uuid
-  actorEmail String?      @db.VarChar(255)
+  id         BigInt      @id @default(autoincrement())
+  actorId    String?     @db.Uuid
+  actorEmail String?     @db.VarChar(255)
   action     AuditAction
-  entityType String?      @db.VarChar(40)
-  entityId   String?      @db.VarChar(64)
-  summary    String       @db.VarChar(300)
+  entityType String?     @db.VarChar(40)
+  entityId   String?     @db.VarChar(64)
+  summary    String      @db.VarChar(300)
   diff       Json?
-  ip         String?      @db.VarChar(64)
-  userAgent  String?      @db.VarChar(400)
-  requestId  String?      @db.VarChar(40)
-  createdAt  DateTime     @default(now())
+  ip         String?     @db.VarChar(64)
+  userAgent  String?     @db.VarChar(400)
+  requestId  String?     @db.VarChar(40)
+  createdAt  DateTime    @default(now())
 
   @@index([createdAt(sort: Desc)])
   @@index([actorId])
@@ -1179,14 +1188,38 @@ model AuditLog {
 }
 
 model RevalidationLog {
-  id        BigInt   @id @default(autoincrement())
-  tags      String[]
-  paths     String[]
-  status    String   @db.VarChar(10)
+  id         BigInt   @id @default(autoincrement())
+  tags       String[]
+  paths      String[]
+  status     String   @db.VarChar(10)
   httpStatus Int?
-  attempts  Int
-  error     String?
-  createdAt DateTime @default(now())
+  attempts   Int
+  error      String?
+  createdAt  DateTime @default(now())
 
   @@map("revalidation_logs")
+}
+
+model ServiceBrand {
+  serviceId String @db.Uuid
+  brandId   String @db.Uuid
+  sortOrder Int    @default(0)
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  brand   Brand   @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@id([serviceId, brandId])
+  @@map("service_brands")
+}
+
+model ServiceProduct {
+  serviceId String @db.Uuid
+  productId String @db.Uuid
+  sortOrder Int    @default(0)
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([serviceId, productId])
+  @@map("service_products")
 }

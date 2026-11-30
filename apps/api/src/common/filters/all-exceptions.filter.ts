@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
+import { ThrottlerException } from '@nestjs/throttler';
 import { ApiError } from '../utils/errors';
 
 const STATUS_CODES: Record<number, string> = {
@@ -47,6 +48,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
       code = exception.code;
       message = exception.message;
       details = exception.details;
+    } else if (exception instanceof ThrottlerException) {
+      status = HttpStatus.TOO_MANY_REQUESTS;
+      code = 'RATE_LIMITED';
+      message = 'Too many requests. Try again later.';
     } else if (exception instanceof HttpException) {
       status = exception.getStatus();
       const body = exception.getResponse() as Record<string, unknown> | string;
@@ -72,6 +77,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
         status = 409;
         code = 'CONFLICT';
         message = 'A unique value already exists';
+      } else if (exception.code === 'P2023') {
+        // Malformed identifier in the path (for example a non-UUID id): nothing can match it.
+        status = 404;
+        code = 'NOT_FOUND';
+        message = 'Resource not found';
+      } else if (exception.code === 'P2003') {
+        status = 409;
+        code = 'CONFLICT';
+        message = 'The record is still referenced by other content';
       } else {
         this.logger.error({ requestId, err: exception.code }, 'database error');
       }
@@ -92,6 +106,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       details = undefined;
     } else if (status >= 500) {
       this.logger.warn({ requestId, code, path: req.url }, 'service unavailable');
+    }
+
+    if (status === 429) {
+      const seconds = exception instanceof ApiError && exception.retryAfterSeconds ? exception.retryAfterSeconds : 60;
+      if (!res.getHeader('Retry-After')) res.setHeader('Retry-After', String(Math.max(1, Math.ceil(seconds))));
     }
 
     res.status(status).json({

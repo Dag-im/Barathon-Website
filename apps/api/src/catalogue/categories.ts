@@ -56,7 +56,7 @@ export class CategoriesService extends PublishableCrud<any> {
     return `/products?category=${slug}`;
   }
 
-  protected tags(row: any): TagSet {
+  protected tags(_row: any): TagSet {
     return { tags: ['categories', 'products', 'sitemap'], paths: ['/products'] } as TagSet;
   }
 
@@ -130,7 +130,20 @@ export class CategoriesService extends PublishableCrud<any> {
     const seoRow = await this.seo.forEntity(EntityType.PRODUCT_CATEGORY, row.id);
     const media = await this.media.resolveMany([row.imageMediaId]);
     const productCount = await this.prisma.client.product.count({ where: { ...LIVE(), categoryId: row.id } });
-    const seo = await buildSeo(this.prisma, {
+    const childRows = await this.prisma.client.productCategory.findMany({ where: { ...LIVE(), parentId: row.id }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] });
+    const childMedia = await this.media.resolveMany(childRows.map((c) => c.imageMediaId));
+    const children = await Promise.all(
+      childRows.map(async (c) => ({
+        id: c.id,
+        slug: c.slug,
+        name: c.name,
+        description: c.description,
+        image: mediaOf(childMedia, c.imageMediaId),
+        parentSlug: row.slug,
+        productCount: await this.prisma.client.product.count({ where: { ...LIVE(), categoryId: c.id } }),
+      })),
+    );
+    const seo = await buildSeo(this.prisma, this.media, {
       seo: seoRow as any,
       fallbackTitle: row.name,
       fallbackDescription: row.description ? row.description.replace(/<[^>]+>/g, ' ').slice(0, 160) : null,
@@ -139,7 +152,7 @@ export class CategoriesService extends PublishableCrud<any> {
       image: mediaOf(media, row.imageMediaId),
       jsonLd: [],
     });
-    return { id: row.id, slug: row.slug, name: row.name, description: row.description, image: mediaOf(media, row.imageMediaId), parentSlug: null, productCount, seo };
+    return { id: row.id, slug: row.slug, name: row.name, description: row.description, image: mediaOf(media, row.imageMediaId), parentSlug: null, productCount, children, seo };
   }
 }
 

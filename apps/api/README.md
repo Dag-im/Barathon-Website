@@ -57,8 +57,10 @@ The full list with comments is in `.env.example`. The important ones:
 | `ADMIN_RESET_PASSWORD` | The constant that forgot-password resets to. At least 12 characters. See below. |
 | `ALLOWED_ORIGINS` | Exact origins allowed by CORS and by the CSRF origin check. |
 | `COOKIE_SECURE` | `true` in production. Enables the `__Host-bt_at` and `__Secure-` cookie prefixes. |
-| `MINIO_*`, `MINIO_BUCKET_PUBLIC`, `MINIO_BUCKET_PRIVATE` | Object storage. Buckets and the anonymous-read policy for `media/*` are created at boot. |
-| `PUBLIC_MEDIA_BASE_URL` | Public base for media URLs (the proxy maps `/media/*` to the public bucket). |
+| `STORAGE_DRIVER` | `minio` (default) or `memory`. `memory` keeps uploads in process memory, so the API runs without MinIO for local work. Uploads are lost on restart. Refused when `NODE_ENV=production`. `/health/ready` reports the store as up. |
+| `MINIO_*`, `MINIO_BUCKET_PUBLIC`, `MINIO_BUCKET_PRIVATE` | Object storage (used when `STORAGE_DRIVER=minio`). Buckets and the anonymous-read policy for `media/*` are created at boot. |
+| `PUBLIC_MEDIA_BASE_URL` | Public base for media URLs (the proxy maps `/media/*` to the public bucket, see "Media"). |
+| `MESSAGE_RETENTION_DAYS` | Contact messages and their notes older than this are purged once a day (default 365). Each purge writes one audit entry. |
 | `MAX_IMAGE_UPLOAD_MB`, `MAX_VIDEO_UPLOAD_MB` (200), `MAX_DOCUMENT_UPLOAD_MB` | Upload limits per kind. |
 | `FFMPEG_PATH` | Optional. Enables video duration and automatic poster frames. |
 | `WEB_REVALIDATE_URL`, `REVALIDATE_SECRET` | Revalidation webhook to the Next.js app. Empty values disable it. |
@@ -118,6 +120,21 @@ Every resource is documented in `docs/plan/backend-plan.md`. Summary:
   contact-channels,offices,social-links,audit-logs,dashboard,block-types}`. Publishable resources
   share the same routes: list, create, read, patch, soft delete, `restore`, `purge`, `publish`,
   `unpublish`, `archive`, `schedule`, `reorder`, `bulk` and `revisions`.
+- Revisions: every create and every change that alters the DTO stores a snapshot. The last 20 are
+  kept per record. `GET /admin/{resource}/:id/revisions` lists them and
+  `POST /admin/{resource}/:id/revisions/:revisionId/restore` writes a snapshot back as a new
+  revision. Restore is implemented for `posts`, `products` and `pages`; other resources answer
+  `422 RESTORE_UNSUPPORTED`.
+- Sorting: `?sort=field` or `?sort=-field` accepts scalar columns of the resource only. Any other
+  field is `422 VALIDATION_FAILED` with `details[0].field = "sort"`. `posts` have no manual order, so
+  `PATCH /admin/posts/reorder` answers `422 NOT_ORDERABLE`.
+- Public product detail includes `features: string[]` (empty when unset). Public service detail
+  includes `process` (`{ step, title, text }[]`), `faqs` (`{ question, answerHtml }[]`),
+  `relatedBrands` (brand cards) and `relatedProducts` (product cards). Every array key is always
+  present, as `[]` when there is nothing to show.
+- `GET /admin/system` returns an operational snapshot for administrators: database check and
+  migration count, storage driver and bucket names, last scheduler runs, retention settings,
+  upload limits and enabled features. It never returns connection strings or secrets.
 
 Errors use one envelope: `{ statusCode, code, message, details?, requestId, timestamp, path }`.
 Validation failures are 422 `VALIDATION_FAILED`. Every response carries `X-Request-Id`.
@@ -154,6 +171,43 @@ cap, timeout, 3 retries). It stores them through the media pipeline and records 
 
 ## Media
 
+Public media URLs are `${PUBLIC_MEDIA_BASE_URL}/<key without the media/ prefix>`, for example
+`https://example.com/media/2026/11/<id>/v1/w640.webp`.
+
+The production reverse proxy must map `/media/*` to the public bucket. Use one of these rules:
+
+- Caddy (the compose file's proxy). Only GET and HEAD are allowed, the `/media` prefix is stripped
+  and the bucket path is prepended. MinIO handles Range requests, so byte ranges pass through.
+  The immutable cache header is set on successful responses only:
+
+  ```
+  handle_path /media/* {
+    @write not method GET HEAD
+    respond @write 405
+    rewrite * /public-media/media{path}
+    reverse_proxy minio:9000
+    @ok status 200 206
+    header @ok Cache-Control "public, max-age=31536000, immutable"
+  }
+  ```
+
+- nginx:
+
+  ```
+  location /media/ {
+    limit_except GET HEAD { deny all; }
+    proxy_pass http://minio:9000/public-media/media/;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+  }
+  ```
+
+- No MinIO exposure: route `/media/*` to the API unchanged (no prefix stripping). The API serves the
+  same paths from the public bucket with Range (206/416), `Accept-Ranges`, `X-Content-Type-Options:
+  nosniff`, `Content-Disposition: inline` and `Cache-Control: public, max-age=31536000, immutable`.
+  Unknown or traversal paths answer 404. The route is outside the `/api/v1` prefix.
+
+Video files under `/public/videos/:id/stream` use the same range logic with a one-day cache.
+
 Uploads are validated by magic bytes, extension and size. Raster images are re-encoded (EXIF
 removed), and WebP and AVIF variants at 320, 640, 960, 1280 and 1920 px (never upscaled) are
 generated, along with a 400 px thumbnail, blurhash, dominant colour and LQIP. SVG files are
@@ -175,8 +229,25 @@ old. Failed deliveries are retried with backoff (2 s, 10 s, 30 s, 2 min, 10 min)
 
 An in-process scheduler runs every minute. It publishes rows whose `scheduledAt` has passed,
 using a guarded update so overlapping ticks publish a row once, and writes an audit entry as
-`SYSTEM`. Once a day it purges trash older than `TRASH_RETENTION_DAYS` and audit rows older than
-`AUDIT_RETENTION_DAYS`.
+`SYSTEM`. Once a day it purges trash older than `TRASH_RETENTION_DAYS`, audit rows older than
+`AUDIT_RETENTION_DAYS`, and contact messages older than `MESSAGE_RETENTION_DAYS` (one audit entry
+records the count). The last run times are shown on `GET /admin/system`.
+
+## Rate limits
+
+Throttled responses (`429 RATE_LIMITED`) always carry `Retry-After` in seconds. The header comes
+from the limiter when it knows the window, and is 60 otherwise.
+
+## Forced password change codes
+
+Choosing the reset constant as the new password returns `422 PASSWORD_IS_DEFAULT` with the message
+"Choose a password different from the default password". This applies to every password change.
+
+## Lint and types
+
+`pnpm --filter api lint` runs ESLint 9 with typescript-eslint (flat config in `eslint.config.mjs`,
+no type-aware rules). `pnpm --filter api typecheck` runs `tsc --noEmit`. `pnpm --filter api build`
+must stay clean.
 
 ## Tests
 
@@ -208,6 +279,8 @@ It runs as the non-root `node` user and applies migrations before starting, unle
   `deletedAt: undefined` to include trashed rows.
 - Uploads are buffered in memory (multer) before storage. The 200 MB video limit is therefore
   memory-bound.
-- Not implemented: email (by design), TOTP 2FA, Amharic, revision restore (revisions can be
-  listed), the CSV import/export of content bundles, the `/admin/system/*` endpoints, the message
-  retention job, the HIBP password check, and presigned uploads.
+- Service process steps and FAQ items are stored as JSON columns on `services`. Related brands and
+  products are join tables (`service_brands`, `service_products`).
+- Not implemented: email (by design), TOTP 2FA, Amharic, the CSV import/export of content bundles,
+  the HIBP password check, and presigned uploads. Revision restore covers posts, products and pages
+  only.

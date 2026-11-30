@@ -20,8 +20,13 @@ import { RedirectsService } from '../redirects/redirects.service';
 import { MediaService } from '../media/media.service';
 import { mediaOf, trimText } from './shared';
 import { buildSeo } from './seo-public';
+import { BrandsService } from './brands';
+import { ProductsReadService } from './products.read';
+import { assertLive } from '../common/content/refs';
 
 const feature = z.object({ title: z.string().min(1).max(200), description: z.string().max(500).nullable().optional() }).strict();
+const processStep = z.object({ title: z.string().trim().min(1).max(120), text: z.string().trim().min(1).max(500) }).strict();
+const serviceFaq = z.object({ question: z.string().trim().min(1).max(300), answerHtml: z.string().min(1).max(20_000) }).strict();
 export const serviceInput = z
   .object({
     title: z.string().trim().min(1).max(160),
@@ -34,6 +39,10 @@ export const serviceInput = z
     ctaHref: z.string().max(300).nullable().optional(),
     sortOrder: z.number().int().optional(),
     features: z.array(feature).max(50).optional(),
+    process: z.array(processStep).max(12).optional(),
+    faqs: z.array(serviceFaq).max(30).optional(),
+    relatedBrandIds: z.array(z.string().uuid()).max(12).optional(),
+    relatedProductIds: z.array(z.string().uuid()).max(12).optional(),
     seo: z.any().optional(),
   })
   .strict();
@@ -54,6 +63,8 @@ export class ServicesService extends PublishableCrud<any> {
     refs: MediaRefService,
     redirects: RedirectsService,
     private readonly media: MediaService,
+    private readonly brands: BrandsService,
+    private readonly productsRead: ProductsReadService,
   ) {
     super(prisma, audit, revalidation, seo, refs, redirects);
   }
@@ -79,17 +90,37 @@ export class ServicesService extends PublishableCrud<any> {
     if (i.shortDescription !== undefined) data.shortDescription = plainText(i.shortDescription);
     if (i.ctaLabel !== undefined) data.ctaLabel = i.ctaLabel ? plainText(i.ctaLabel) : null;
     if (i.bodyHtml !== undefined) data.bodyHtml = i.bodyHtml ? sanitizeRichText(i.bodyHtml) : null;
+    if (i.process !== undefined) data.process = (i.process as Array<{ title: string; text: string }>).map((s) => ({ title: plainText(s.title), text: plainText(s.text) }));
+    if (i.faqs !== undefined) data.faqs = (i.faqs as Array<{ question: string; answerHtml: string }>).map((f) => ({ question: plainText(f.question), answerHtml: sanitizeRichText(f.answerHtml) }));
+    for (const id of (i.relatedBrandIds ?? []) as string[]) await assertLive(this.prisma, 'brand', id, 'relatedBrandIds');
+    for (const id of (i.relatedProductIds ?? []) as string[]) await assertLive(this.prisma, 'product', id, 'relatedProductIds');
     return data;
   }
 
   protected async afterWrite(row: any, input: Record<string, unknown> | null): Promise<void> {
-    const features = (input as any)?.features;
-    if (features === undefined) return;
+    const i = (input ?? {}) as any;
     const db = this.prisma.client;
-    await db.$transaction([
-      db.serviceFeature.deleteMany({ where: { serviceId: row.id } }),
-      db.serviceFeature.createMany({ data: features.map((f: any, n: number) => ({ serviceId: row.id, title: plainText(f.title), description: f.description ? plainText(f.description) : null, sortOrder: n })) }),
-    ]);
+    if (i.features !== undefined) {
+      const features: any[] = i.features;
+      await db.$transaction([
+        db.serviceFeature.deleteMany({ where: { serviceId: row.id } }),
+        db.serviceFeature.createMany({ data: features.map((f: any, n: number) => ({ serviceId: row.id, title: plainText(f.title), description: f.description ? plainText(f.description) : null, sortOrder: n })) }),
+      ]);
+    }
+    if (i.relatedBrandIds !== undefined) {
+      const ids: string[] = [...new Set<string>(i.relatedBrandIds)];
+      await db.$transaction([
+        db.serviceBrand.deleteMany({ where: { serviceId: row.id } }),
+        db.serviceBrand.createMany({ data: ids.map((brandId, n) => ({ serviceId: row.id, brandId, sortOrder: n })) }),
+      ]);
+    }
+    if (i.relatedProductIds !== undefined) {
+      const ids: string[] = [...new Set<string>(i.relatedProductIds)];
+      await db.$transaction([
+        db.serviceProduct.deleteMany({ where: { serviceId: row.id } }),
+        db.serviceProduct.createMany({ data: ids.map((productId, n) => ({ serviceId: row.id, productId, sortOrder: n })) }),
+      ]);
+    }
   }
 
   protected async validatePublish(row: any): Promise<void> {
@@ -97,9 +128,11 @@ export class ServicesService extends PublishableCrud<any> {
   }
 
   protected async dto(row: any) {
-    const [features, seo] = await Promise.all([
+    const [features, seo, brandLinks, productLinks] = await Promise.all([
       this.prisma.client.serviceFeature.findMany({ where: { serviceId: row.id }, orderBy: { sortOrder: 'asc' } }),
       this.seo.forEntity(EntityType.SERVICE, row.id),
+      this.prisma.client.serviceBrand.findMany({ where: { serviceId: row.id }, orderBy: { sortOrder: 'asc' } }),
+      this.prisma.client.serviceProduct.findMany({ where: { serviceId: row.id }, orderBy: { sortOrder: 'asc' } }),
     ]);
     const media = await this.media.resolveMany([row.imageMediaId]);
     return {
@@ -119,6 +152,10 @@ export class ServicesService extends PublishableCrud<any> {
       scheduledAt: row.scheduledAt?.toISOString() ?? null,
       version: row.version,
       features: features.map((f) => ({ title: f.title, description: f.description })),
+      process: Array.isArray(row.process) ? (row.process as Array<{ title: string; text: string }>).map((s) => ({ title: s.title, text: s.text })) : [],
+      faqs: serviceFaqs(row.faqs),
+      relatedBrandIds: brandLinks.map((l) => l.brandId),
+      relatedProductIds: productLinks.map((l) => l.productId),
       seo: seo ?? null,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
@@ -162,9 +199,21 @@ export class ServicesService extends PublishableCrud<any> {
     const row = await this.prisma.client.service.findFirst({ where: { slug: slug.toLowerCase(), ...LIVE() } });
     if (!row) throw ApiError.notFound('Service');
     const features = await this.prisma.client.serviceFeature.findMany({ where: { serviceId: row.id }, orderBy: { sortOrder: 'asc' } });
-    const media = await this.media.resolveMany([row.imageMediaId]);
+    const [brandLinks, productLinks] = await Promise.all([
+      this.prisma.client.serviceBrand.findMany({ where: { serviceId: row.id, brand: LIVE() }, orderBy: { sortOrder: 'asc' }, include: { brand: true } }),
+      this.prisma.client.serviceProduct.findMany({
+        where: { serviceId: row.id, product: LIVE() },
+        orderBy: { sortOrder: 'asc' },
+        include: { product: { include: { brand: { select: { id: true, name: true, slug: true, logoMediaId: true } }, category: { select: { id: true, name: true, slug: true } } } } },
+      }),
+    ]);
+    const brandRows = brandLinks.map((l) => l.brand);
+    const productRows = productLinks.map((l) => l.product);
+    const media = await this.media.resolveMany([row.imageMediaId, ...brandRows.flatMap((b) => [b.logoMediaId, b.logoDarkMediaId]), ...productRows.map((p) => p.heroImageMediaId), ...productRows.map((p) => p.brand?.logoMediaId)]);
+    const relatedBrands = brandRows.map((b) => this.brands.card(b, media));
+    const relatedProducts = await this.productsRead.cards(productRows);
     const seoRow = await this.seo.forEntity(EntityType.SERVICE, row.id);
-    const seo = await buildSeo(this.prisma, {
+    const seo = await buildSeo(this.prisma, this.media, {
       seo: seoRow as any,
       fallbackTitle: row.title,
       fallbackDescription: trimText(row.shortDescription, 160),
@@ -173,9 +222,30 @@ export class ServicesService extends PublishableCrud<any> {
       image: mediaOf(media, row.imageMediaId),
       jsonLd: [{ '@context': 'https://schema.org', '@type': 'Service', name: row.title, description: row.shortDescription }],
     });
-    return { ...this.card(row, features, media), bodyHtml: row.bodyHtml, ctaLabel: row.ctaLabel, ctaHref: row.ctaHref, seo };
+    return {
+      ...this.card(row, features, media),
+      bodyHtml: row.bodyHtml,
+      ctaLabel: row.ctaLabel,
+      ctaHref: row.ctaHref,
+      process: processSteps(row.process),
+      faqs: serviceFaqs(row.faqs),
+      relatedBrands,
+      relatedProducts,
+      seo,
+    };
   }
 
+}
+
+/** Process steps are stored as { title, text }; the public shape adds a 1-based step number. */
+export function processSteps(raw: unknown): Array<{ step: number; title: string; text: string }> {
+  const list = Array.isArray(raw) ? (raw as Array<{ title: string; text: string }>) : [];
+  return list.map((s, n) => ({ step: n + 1, title: s.title, text: s.text }));
+}
+
+export function serviceFaqs(raw: unknown): Array<{ question: string; answerHtml: string }> {
+  const list = Array.isArray(raw) ? (raw as Array<{ question: string; answerHtml: string }>) : [];
+  return list.map((f) => ({ question: f.question, answerHtml: f.answerHtml }));
 }
 
 @ApiTags('admin-services')

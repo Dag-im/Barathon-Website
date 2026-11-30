@@ -30,6 +30,7 @@ export const productInput = z
     shortDescription: z.string().trim().min(1).max(600),
     contentHtml: z.string().max(200_000).optional(),
     tagline: z.string().max(200).nullable().optional(),
+    features: z.array(z.string().trim().min(1).max(140)).max(10).optional(),
     heroImageMediaId: id.nullable().optional(),
     brandId: id.nullable().optional(),
     categoryId: id.nullable().optional(),
@@ -108,6 +109,7 @@ export class ProductsService extends PublishableCrud<any> {
     if (i.title !== undefined) data.title = plainText(i.title);
     if (i.shortDescription !== undefined) data.shortDescription = plainText(i.shortDescription);
     if (i.contentHtml !== undefined) data.contentHtml = sanitizeRichText(i.contentHtml);
+    if (i.features !== undefined) data.features = (i.features as string[]).map((f) => plainText(f));
     if (i.countryCode !== undefined) data.countryCode = i.countryCode ? String(i.countryCode).toUpperCase() : null;
     return data;
   }
@@ -157,6 +159,31 @@ export class ProductsService extends PublishableCrud<any> {
     if (!row.title || !row.shortDescription) throw ApiError.validation([{ field: 'title', message: 'Title and short description are required to publish' }]);
   }
 
+  /** Writable fields of a revision snapshot. Slug and SEO keep their current values on restore. */
+  protected snapshotToInput(s: Record<string, any>): Record<string, unknown> {
+    return {
+      title: s.title,
+      shortDescription: s.shortDescription,
+      contentHtml: s.contentHtml ?? '',
+      tagline: s.tagline ?? null,
+      features: s.features ?? [],
+      heroImageMediaId: s.heroImageMediaId ?? null,
+      brandId: s.brandId ?? null,
+      categoryId: s.categoryId ?? null,
+      extraCategoryIds: s.extraCategoryIds ?? [],
+      countryCode: s.countryCode ?? null,
+      countryName: s.countryName ?? null,
+      originCity: s.originCity ?? null,
+      isFeatured: Boolean(s.isFeatured),
+      inquiryEnabled: s.inquiryEnabled ?? undefined,
+      partNumber: s.partNumber ?? null,
+      images: (s.images ?? []).map((i: any) => ({ mediaId: i.mediaId, caption: i.caption ?? null, altOverride: i.altOverride ?? null })),
+      specs: (s.specs ?? []).map((i: any) => ({ groupName: i.groupName ?? null, label: i.label, value: i.value, unit: i.unit ?? null })),
+      documents: (s.documents ?? []).map((i: any) => ({ title: i.title, mediaId: i.mediaId, language: i.language })),
+      relatedIds: s.relatedIds ?? [],
+    };
+  }
+
   protected async dto(row: any) {
     const db = this.prisma.client;
     const [images, specs, documents, related, seo] = await Promise.all([
@@ -174,6 +201,7 @@ export class ProductsService extends PublishableCrud<any> {
       shortDescription: row.shortDescription,
       contentHtml: row.contentHtml,
       tagline: row.tagline,
+      features: row.features ?? [],
       heroImageMediaId: row.heroImageMediaId,
       heroImage: mediaOf(media, row.heroImageMediaId),
       brandId: row.brandId,

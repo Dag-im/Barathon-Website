@@ -14,6 +14,8 @@ const MODELS = ['product', 'brand', 'service', 'post', 'page', 'video', 'product
 export class SchedulerService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('Scheduler');
   private timers: NodeJS.Timeout[] = [];
+  /** Timestamps of the most recent runs, shown on GET /admin/system. */
+  readonly lastRuns: { publish: Date | null; purge: Date | null; messagePurge: Date | null } = { publish: null, purge: null, messagePurge: null };
 
   constructor(
     private readonly prisma: PrismaService,
@@ -24,7 +26,7 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
   onModuleInit(): void {
     if (this.config.env.NODE_ENV === 'test') return;
     this.timers.push(setInterval(() => void this.publishDue(), 60_000));
-    this.timers.push(setInterval(() => void this.purgeTrash(), 86_400_000));
+    this.timers.push(setInterval(() => void this.dailyMaintenance(), 86_400_000));
     this.timers.forEach((t) => t.unref());
   }
 
@@ -32,8 +34,15 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
     this.timers.forEach((t) => clearInterval(t));
   }
 
+  /** Once a day: trash, audit and message retention. */
+  async dailyMaintenance(now = new Date()): Promise<void> {
+    await this.purgeTrash(now);
+    await this.purgeMessages(now);
+  }
+
   /** Publishes rows whose scheduledAt has passed. Returns the number of rows published. */
   async publishDue(now = new Date()): Promise<number> {
+    this.lastRuns.publish = now;
     let total = 0;
     const db = this.prisma.client as any;
     for (const model of MODELS) {
@@ -68,7 +77,25 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
       total += r.count;
     }
     const audit = await this.prisma.client.auditLog.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - this.config.env.AUDIT_RETENTION_DAYS * 86_400_000) } } });
+    this.lastRuns.purge = now;
     this.logger.log(`purged ${total} trashed rows and ${audit.count} audit rows`);
     return total;
+  }
+
+  /**
+   * Deletes contact messages received before the retention window (notes go with them). Each run
+   * writes one audit entry with the count, so the purge itself is traceable. Returns the count.
+   */
+  async purgeMessages(now = new Date()): Promise<number> {
+    const cutoff = new Date(now.getTime() - this.config.env.MESSAGE_RETENTION_DAYS * 86_400_000);
+    const removed = await this.prisma.client.contactMessage.deleteMany({ where: { createdAt: { lt: cutoff } } });
+    this.lastRuns.messagePurge = now;
+    if (removed.count) {
+      await this.prisma.client.auditLog.create({
+        data: { action: 'PURGE', entityType: 'contact-message', summary: `Purged ${removed.count} contact messages older than ${this.config.env.MESSAGE_RETENTION_DAYS} days`, actorEmail: 'SYSTEM' },
+      });
+    }
+    this.logger.log(`purged ${removed.count} contact messages`);
+    return removed.count;
   }
 }

@@ -5,7 +5,6 @@ import { ApiError } from '../common/utils/errors';
 import { createHmac, randomBytes } from 'crypto';
 
 // zxcvbn is CommonJS; loaded lazily so the module graph stays simple.
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const zxcvbn: (password: string, userInputs?: string[]) => { score: number } = require('zxcvbn');
 
 export const PASSWORD_MIN = 12;

@@ -28,7 +28,7 @@ export async function createTestApp(): Promise<{ app: INestApplication; storage:
     .useValue(fake)
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });
-  app.setGlobalPrefix('api/v1', { exclude: ['api/docs', 'api/docs-json', 'api/v1/openapi.json'] });
+  app.setGlobalPrefix('api/v1', { exclude: ['api/docs', 'api/docs-json', 'api/v1/openapi.json', 'media/*path'] });
   app.use(cookieParser());
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
   await app.init();

@@ -14,7 +14,7 @@ async function bootstrap(): Promise<void> {
   const config: AppConfig = loadConfig();
   const app = await NestFactory.create(AppModule, { bufferLogs: true, bodyParser: false });
   app.useLogger(app.get(Logger));
-  app.setGlobalPrefix('api/v1', { exclude: ['api/docs', 'api/docs-json', 'api/v1/openapi.json'] });
+  app.setGlobalPrefix('api/v1', { exclude: ['api/docs', 'api/docs-json', 'api/v1/openapi.json', 'media/*path'] });
 
   app.use(json({ limit: '1mb' }));
   app.use(urlencoded({ extended: false, limit: '64kb' }));

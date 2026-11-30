@@ -48,7 +48,6 @@ async function readPassword(args: Args): Promise<string> {
   return first;
 }
 
-const system = { userId: null, email: 'CLI', ip: null, userAgent: null, requestId: null };
 
 async function main(): Promise<void> {
   const [command, ...rest] = process.argv.slice(2);

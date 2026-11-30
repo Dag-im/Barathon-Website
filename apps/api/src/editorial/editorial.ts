@@ -1,17 +1,16 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Injectable, Param, Patch, Post, Put, Query, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Injectable, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { EntityType } from '@prisma/client';
-import type { Request } from 'express';
 import { Public } from '../common/decorators/access.decorators';
-import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
-import { CrudAdminController, parse, crudContext } from '../common/content/crud.controller';
+import { CrudAdminController, parse } from '../common/content/crud.controller';
 import { PublishableCrud } from '../common/content/content-crud';
 import { SimpleCrud } from '../common/content/simple-crud';
 import { assertMedia, LIVE } from '../common/content/refs';
 import { plainText, sanitizeRichText } from '../common/utils/sanitize';
 import { paged, skipTake } from '../common/utils/pagination';
 import { ApiError } from '../common/utils/errors';
+import { slugify, SLUG_PATTERN } from '../common/utils/slug';
 import { TagSet } from '../common/constants/revalidation-map';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -49,6 +48,7 @@ export class PostsService extends PublishableCrud<any> {
   protected readonly entityName = 'post';
   protected readonly seoType: EntityType = EntityType.POST;
   protected readonly searchFields = ['title', 'excerpt'];
+  protected readonly ordered = false;
 
   constructor(prisma: PrismaService, audit: AuditService, revalidation: RevalidationService, seo: SeoService, refs: MediaRefService, redirects: RedirectsService, private readonly media: MediaService) {
     super(prisma, audit, revalidation, seo, refs, redirects);
@@ -56,6 +56,26 @@ export class PostsService extends PublishableCrud<any> {
 
   protected include() {
     return { category: { select: { id: true, name: true, slug: true } }, tags: { include: { tag: true } } };
+  }
+
+  /** Newest publication first; posts have no manual sort column. */
+  protected defaultOrder() {
+    return [{ publishedAt: 'desc' as const }, { createdAt: 'desc' as const }];
+  }
+
+  /** Writable fields of a revision snapshot (slug and SEO keep their current values on restore). */
+  protected snapshotToInput(s: Record<string, any>): Record<string, unknown> {
+    return {
+      title: s.title,
+      excerpt: s.excerpt,
+      bodyHtml: s.bodyHtml,
+      coverMediaId: s.coverMediaId ?? null,
+      authorName: s.authorName ?? null,
+      categoryId: s.categoryId ?? null,
+      isFeatured: Boolean(s.isFeatured),
+      publishedAt: s.publishedAt ?? null,
+      tags: (s.tags ?? []).map((t: { name: string }) => t.name),
+    };
   }
 
   protected publicPath(slug: string): string {
@@ -158,7 +178,7 @@ export class PostsService extends PublishableCrud<any> {
     ]);
     const seoRow = await this.seo.forEntity(EntityType.POST, row.id);
     const media = await this.media.resolveMany([row.coverMediaId]);
-    const seo = await buildSeo(this.prisma, {
+    const seo = await buildSeo(this.prisma, this.media, {
       seo: seoRow as any,
       fallbackTitle: row.title,
       fallbackDescription: trimText(row.excerpt, 160),
@@ -230,20 +250,41 @@ export const postCategoryInput = z.object({ name: z.string().trim().min(1).max(8
 @Controller('admin/post-categories')
 export class PostCategoriesAdminController {
   private readonly crud: SimpleCrud;
-  constructor(prisma: PrismaService) {
+  constructor(private readonly prisma: PrismaService) {
     this.crud = new SimpleCrud(prisma, 'postCategory', postCategoryInput, postCategoryInput.partial());
   }
+
+  /** A slug is derived from the name when none is given, and suffixed until it is unique. */
+  private async slugFor(base: string, excludeId?: string): Promise<string> {
+    const root = slugify(base) || 'category';
+    let candidate = root;
+    for (let n = 2; ; n++) {
+      const clash = await this.prisma.client.postCategory.findFirst({ where: { slug: candidate, ...(excludeId ? { NOT: { id: excludeId } } : {}) }, select: { id: true } });
+      if (!clash) return candidate;
+      candidate = `${root}-${n}`;
+    }
+  }
+
   @Get()
   async list() {
     return { data: await this.crud.list() };
   }
   @Post()
-  create(@Body() body: unknown) {
-    return this.crud.create(body);
+  async create(@Body() body: unknown) {
+    const input = parse(postCategoryInput, body);
+    const slug = input.slug?.trim() ? input.slug.trim().toLowerCase() : await this.slugFor(input.name);
+    if (!SLUG_PATTERN.test(slug)) throw ApiError.validation([{ field: 'slug', message: 'Slug may contain lowercase letters, digits and hyphens only' }]);
+    return this.crud.create({ ...input, slug });
   }
   @Patch(':id')
-  update(@Param('id') id: string, @Body() body: unknown) {
-    return this.crud.update(id, body);
+  async update(@Param('id') id: string, @Body() body: unknown) {
+    const input = parse(postCategoryInput.partial(), body);
+    const data: Record<string, unknown> = { ...input };
+    if (input.slug !== undefined) {
+      if (!SLUG_PATTERN.test(input.slug.trim().toLowerCase())) throw ApiError.validation([{ field: 'slug', message: 'Slug may contain lowercase letters, digits and hyphens only' }]);
+      data.slug = input.slug.trim().toLowerCase();
+    }
+    return this.crud.update(id, data);
   }
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -396,33 +437,50 @@ export class FaqAdminController extends CrudAdminController {
   protected readonly createSchema = faqGroupInput;
   protected readonly updateSchema = faqGroupUpdate;
   private readonly items: SimpleCrud;
-  constructor(readonly crud: FaqService, prisma: PrismaService) {
+  constructor(readonly crud: FaqService, private readonly prisma: PrismaService) {
     super();
     this.items = new SimpleCrud(prisma, 'faq', faqInput, faqInput.partial(), [{ sortOrder: 'asc' }]);
   }
+
+  /** Loads an item that must belong to the group; anything else (including a malformed id) is a 404. */
+  private async itemOf(groupId: string, faqId: string) {
+    if (!z.string().uuid().safeParse(faqId).success) throw ApiError.notFound('FAQ');
+    const current = await this.prisma.client.faq.findFirst({ where: { id: faqId, groupId } });
+    if (!current) throw ApiError.notFound('FAQ');
+    return current;
+  }
+
   @Post(':id/faqs')
   async addItem(@Param('id') id: string, @Body() body: unknown) {
     await this.crud.findOrFail(id);
     return this.items.create(body, { groupId: id });
   }
+
+  /** Declared before the :faqId routes so that "reorder" is never read as an item id. */
+  @Patch(':id/faqs/reorder')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async reorderItems(@Param('id') id: string, @Body() body: unknown): Promise<void> {
+    const { ids } = parse(z.object({ ids: z.array(z.string().uuid()).min(1).max(200) }).strict(), body);
+    await this.crud.findOrFail(id);
+    const rows = await this.prisma.client.faq.findMany({ where: { groupId: id }, select: { id: true } });
+    const members = new Set(rows.map((r) => r.id));
+    if (ids.length !== members.size || new Set(ids).size !== ids.length || ids.some((x) => !members.has(x))) {
+      throw ApiError.validation([{ field: 'ids', message: 'ids must list every item of this group exactly once' }]);
+    }
+    await this.prisma.client.$transaction(ids.map((faqId, i) => this.prisma.client.faq.update({ where: { id: faqId }, data: { sortOrder: i } })));
+  }
+
   @Patch(':id/faqs/:faqId')
   async patchItem(@Param('id') id: string, @Param('faqId') faqId: string, @Body() body: unknown) {
-    const current = await this.items.get(faqId);
-    if (current.groupId !== id) throw ApiError.notFound('FAQ');
+    await this.itemOf(id, faqId);
     return this.items.update(faqId, body);
   }
+
   @Delete(':id/faqs/:faqId')
   @HttpCode(HttpStatus.NO_CONTENT)
   async removeItem(@Param('id') id: string, @Param('faqId') faqId: string): Promise<void> {
-    const current = await this.items.get(faqId);
-    if (current.groupId !== id) throw ApiError.notFound('FAQ');
+    await this.itemOf(id, faqId);
     await this.items.remove(faqId);
-  }
-  @Patch(':id/faqs/reorder')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async reorderItems(@Param('id') _id: string, @Body() body: unknown): Promise<void> {
-    const { ids } = parse(z.object({ ids: z.array(z.string().uuid()).min(1).max(200) }).strict(), body);
-    await this.items.reorder(ids);
   }
 }
 

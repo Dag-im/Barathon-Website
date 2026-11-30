@@ -32,6 +32,8 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   DATABASE_POOL_MAX: z.coerce.number().int().default(10),
 
+  /** minio: production object store. memory: process-local store for development without MinIO (refused in production). */
+  STORAGE_DRIVER: z.enum(['memory', 'minio']).default('minio'),
   MINIO_ENDPOINT: z.string().default('localhost'),
   MINIO_PORT: z.coerce.number().int().default(9000),
   MINIO_USE_SSL: bool(false),
@@ -69,6 +71,8 @@ const envSchema = z.object({
   SEED_ASSET_HOSTS: csv('res.cloudinary.com'),
   SEED_DOWNLOAD_TIMEOUT_MS: z.coerce.number().int().default(15000),
   MESSAGE_IP_TRUNCATE_DAYS: z.coerce.number().int().default(90),
+  /** Contact messages (and their notes) older than this are purged once a day. */
+  MESSAGE_RETENTION_DAYS: z.coerce.number().int().min(1).default(365),
   AUDIT_RETENTION_DAYS: z.coerce.number().int().default(365),
   TRASH_RETENTION_DAYS: z.coerce.number().int().default(30),
 });
@@ -107,6 +111,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     }
     if (!env.COOKIE_SECURE) problems.push('COOKIE_SECURE must be true in production');
     if (env.ALLOW_BEARER) problems.push('ALLOW_BEARER must be false in production');
+    if (env.STORAGE_DRIVER === 'memory') problems.push('STORAGE_DRIVER=memory is not allowed in production (uploads would be lost on restart)');
     if (problems.length) {
       throw new Error(`Unsafe production configuration:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
     }

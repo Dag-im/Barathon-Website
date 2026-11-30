@@ -9,6 +9,8 @@ import { NavigationService } from '../navigation/navigation.service';
 import { FaqService } from '../editorial/editorial';
 import { SiteService } from './site.controller';
 import { ProductsReadService } from '../catalogue/products.read';
+import { MediaService } from '../media/media.service';
+import { buildSeo } from '../catalogue/seo-public';
 
 /**
  * Aliases for the endpoint names used by the frontend plan (section 11.2). They return the same
@@ -24,6 +26,7 @@ export class PublicAliasesController {
     private readonly faqs: FaqService,
     private readonly products: ProductsReadService,
     private readonly prisma: PrismaService,
+    private readonly media: MediaService,
   ) {}
 
   @Public()
@@ -56,7 +59,8 @@ export class PublicAliasesController {
   async contact() {
     const site = await this.site.site();
     const form = await this.prisma.client.siteSettings.findUnique({ where: { id: 'singleton' } });
-    return { channels: site.channels, offices: site.offices, social: site.social, form: form?.contactForm ?? null };
+    const seo = await buildSeo(this.prisma, this.media, { seo: null, fallbackTitle: 'Contact', fallbackDescription: null, path: '/contact', type: 'website', image: null, jsonLd: [] });
+    return { channels: site.channels, offices: site.offices, social: site.social, form: form?.contactForm ?? null, seo };
   }
 
   @Public()

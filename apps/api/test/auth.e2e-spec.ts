@@ -182,6 +182,8 @@ describe('Authentication (e2e)', () => {
 
     const sameAsDefault = await request(app.getHttpServer()).post(`${API}/auth/change-password`).set('Origin', ORIGIN).set('X-CSRF-Token', csrf).set('Cookie', jar).send({ newPassword: DEFAULT_PASSWORD });
     expect(sameAsDefault.status).toBe(422);
+    expect(sameAsDefault.body.code).toBe('PASSWORD_IS_DEFAULT');
+    expect(sameAsDefault.body.message).toBe('Choose a password different from the default password');
 
     const weak = await request(app.getHttpServer()).post(`${API}/auth/change-password`).set('Origin', ORIGIN).set('X-CSRF-Token', csrf).set('Cookie', jar).send({ newPassword: 'short' });
     expect(weak.status).toBe(422);

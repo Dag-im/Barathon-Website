@@ -1,6 +1,6 @@
 /** Defaults for the singleton SiteSettings row and for UiString keys not overridden in the DB (backend-plan 3.13.3, 6.5). */
 export const SETTINGS_DEFAULTS = {
-  siteName: 'Barathon Trading',
+  siteName: 'Baraton Group Co.',
   legalName: 'Baraton Group Co.',
   tagline: 'Importer and distributor of rock drilling and construction machinery',
   brandColors: { primary: '#2F3E7E', accent: '#8B3A47', themeColor: '#ffffff' },
@@ -10,7 +10,7 @@ export const SETTINGS_DEFAULTS = {
     'Founded in 2007, Baraton Group started with importing Tata-Daewoo truck spare parts and has grown into a diversified importer and distributor.',
   copyrightText: '© {year} Baraton Group Co. All rights reserved.',
   footerCredit: { enabled: true, prefix: 'Developed by', name: 'Dagim Meseret', url: null },
-  seoDefaults: { titleTemplate: '%s | Barathon Trading', defaultTitle: 'Barathon Trading', defaultDescription: null, twitterHandle: null, siteNoindex: false },
+  seoDefaults: { titleTemplate: '%s | Baraton Group Co.', defaultTitle: 'Baraton Group Co.', defaultDescription: null, twitterHandle: null, siteNoindex: false },
   analytics: { ga4Id: null, gtmId: null, searchConsoleVerification: null },
   maintenance: { enabled: false, message: null },
   announcement: { enabled: false, text: '', linkLabel: null, href: null, variant: 'INFO', startsAt: null, endsAt: null },

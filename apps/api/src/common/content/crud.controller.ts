@@ -149,4 +149,9 @@ export abstract class CrudAdminController {
   revisions(@Param('id') id: string) {
     return this.crud.revisions(id);
   }
+
+  @Post(':id/revisions/:revisionId/restore')
+  restoreRevision(@Param('id') id: string, @Param('revisionId') revisionId: string, @CurrentUser() user: AuthUser, @Req() req: Request) {
+    return this.crud.restoreRevision(id, revisionId, crudContext(req, user));
+  }
 }
