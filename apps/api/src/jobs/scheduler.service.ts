@@ -3,7 +3,8 @@ import { AppConfig, APP_CONFIG } from '../config/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { RevalidationService } from '../revalidation/revalidation.service';
 
-const MODELS = ['product', 'brand', 'service', 'post', 'page', 'video', 'productCategory', 'subsidiary'] as const;
+/** Every model with a publish workflow: scheduled rows are published and trashed rows purged for each. */
+const MODELS = ['product', 'brand', 'service', 'post', 'page', 'video', 'productCategory', 'subsidiary', 'testimonial', 'faqGroup', 'leaderMessage', 'coreValue'] as const;
 
 /**
  * In-process scheduler (replaces pg-boss for v1; see README). Publishes scheduled rows every

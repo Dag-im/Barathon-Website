@@ -328,4 +328,3 @@ export class AboutPublicController {
   }
 }
 
-export { ABOUT_TAGS };

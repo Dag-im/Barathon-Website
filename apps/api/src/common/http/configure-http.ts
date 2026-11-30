@@ -39,10 +39,10 @@ export function configureHttp(app: INestApplication, config: AppConfig): void {
       hsts: config.isProduction,
     }),
   );
-  app.use((_req: Request, res: Response, next: NextFunction) => {
+  app.use((req: Request, res: Response, next: NextFunction) => {
     res.removeHeader('X-Powered-By');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    const cacheControl = cacheControlFor(_req.method, _req.path);
+    const cacheControl = cacheControlFor(req.method, req.path);
     if (cacheControl) res.setHeader('Cache-Control', cacheControl);
     next();
   });

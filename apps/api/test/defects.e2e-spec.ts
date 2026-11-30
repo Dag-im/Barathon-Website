@@ -5,6 +5,7 @@ import { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { createTestApp, resetDatabase, ADMIN_EMAIL, ADMIN_PASSWORD, ORIGIN, cookieValue } from './helpers';
 import { PasswordService } from '../src/auth/password.service';
+import { SchedulerService } from '../src/jobs/scheduler.service';
 
 const API = '/api/v1';
 const REVALIDATE_SECRET = 'defects-revalidate-secret-0123456789-abcdefgh';
@@ -112,6 +113,27 @@ describe('Retest defects (e2e)', () => {
     const back = await admin('post', `/admin/${path}/${id}/publish`, {});
     expect(back.status).toBe(200);
     expect(back.body.status).toBe('PUBLISHED');
+  });
+
+  it('the scheduler publishes a due testimonial and FAQ group, and they then appear publicly', async () => {
+    const scheduler = app.get(SchedulerService);
+    const testimonial = await create('testimonials', { quote: 'Scheduled quote text.', personName: 'Scheduled Person' });
+    const group = await create('faq-groups', { title: 'Scheduled group' });
+    const at = new Date(Date.now() + 120_000).toISOString();
+    expect((await admin('post', `/admin/testimonials/${testimonial.id}/schedule`, { scheduledAt: at })).status).toBe(200);
+    expect((await admin('post', `/admin/faq-groups/${group.id}/schedule`, { scheduledAt: at })).status).toBe(200);
+    expect((await pub('/public/testimonials')).body.data).toHaveLength(0);
+
+    await scheduler.publishDue(new Date(Date.now() + 180_000));
+    const t = await admin('get', `/admin/testimonials/${testimonial.id}`);
+    const g = await admin('get', `/admin/faq-groups/${group.id}`);
+    expect(t.body.status).toBe('PUBLISHED');
+    expect(g.body.status).toBe('PUBLISHED');
+    // The scheduler sets publishedAt to the scheduled time. Public reads show a row once that time has passed,
+    // so the clock is moved back here instead of waiting two minutes.
+    expect(t.body.publishedAt).toBe(at);
+    await db.testimonial.update({ where: { id: testimonial.id }, data: { publishedAt: new Date(Date.now() - 60_000) } });
+    expect((await pub('/public/testimonials')).body.data.map((x: { personName: string }) => x.personName)).toContain('Scheduled Person');
   });
 
   it('a schedule in the past is a 422 with a field path, not a 500', async () => {

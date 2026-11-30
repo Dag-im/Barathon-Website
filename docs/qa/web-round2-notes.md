@@ -22,3 +22,11 @@ Stack: API on :4600 (own build, memory storage, limits off), web standalone on :
 ## Items fixed in code in round 2 (typecheck clean; prior production build passed at exit 0)
 N1, N3, N4/D5/D7, N6, N10, N12, N13/A4, N14, N15, N16, N17, N18, N19, D12.
 Not in scope for web: N2, N5, N7, N8, N11, N20, N21, N22, N23.
+
+## E2E run 1 (finished, against the build before the two edits above)
+Failing specs (from /tmp/claude-0/-home-user-Barathon-Website/735282de-470a-5914-8100-6fd3defafa25/scratchpad/e2e-1.log):
+- admin-forms: category, brand, service, news create without slug; FAQ group create then publish (timeouts of 1.0 min each).
+- not-found: all six 404 checks (/products/x, /news/x, /products/category/x, /news/tag/x, /brands/x, /services/x). These return 404 with curl, so the spec's x-robots-tag assertion or the request context is the likely cause; needs checking.
+- public-defects: footer 44px links; AboutPage + single Organization on /about; single Organization on brand page; LocalBusiness on home; per-product OG PNG (the hashed route is only referenced after the metadata.ts edit); real product chip; /About/ redirect (fixed in middleware, not yet rebuilt).
+- search-palette: all three specs (palette results, malformed payload, boundary) and the 'mont' result list.
+Not yet analysed: remaining results after test 69 (truncated in the monitor output).
