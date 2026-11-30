@@ -7,10 +7,10 @@ const rep = (id, s, ev) => rec(id, s, ev);
   const a = new Client(); await a.login(); const stamp = Date.now().toString().slice(-6);
   // 1 settings: tagline
   let s = await a.call('GET', P + '/admin/settings'); const old = s.j.branding.tagline; const nt = 'QA tagline ' + stamp;
-  let r = await a.call('PATCH', P + '/admin/settings/branding', { expectedVersion: s.j.version, branding: { ...s.j.branding, tagline: nt } }); 
+  let r = await a.call('PATCH', P + '/admin/settings/branding', { expectedVersion: s.j.version, tagline: nt }); 
   if (r.s >= 300) { r = await a.call('PATCH', P + '/admin/settings/branding', { expectedVersion: s.j.version, tagline: nt }); }
   const t1 = await poll('/contact', (t) => t.includes(nt)); rep('REVAL.settings', t1 >= 0 ? 'PASS' : 'FAIL', `PATCH ${r.s}; tagline on /contact after ${t1}s`);
-  s = await a.call('GET', P + '/admin/settings'); await a.call('PATCH', P + '/admin/settings/branding', { expectedVersion: s.j.version, branding: { ...s.j.branding, tagline: old } });
+  s = await a.call('GET', P + '/admin/settings'); await a.call('PATCH', P + '/admin/settings/branding', { expectedVersion: s.j.version, tagline: old });
   // 2 product edit
   r = await a.call('POST', P + '/admin/products', { title: 'QA Reval Product ' + stamp, shortDescription: 'Reval product short description text.' }); const pid = r.j?.id, slug = r.j?.slug;
   await a.call('POST', P + `/admin/products/${pid}/publish`, {});
