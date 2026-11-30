@@ -1,16 +1,24 @@
 # Web round 2: progress notes (apps/web only)
 
-Stack used for verification: API on :4600 (own build, memory storage, limits off), web standalone on :3600.
+Stack: API on :4600 (own build, memory storage, limits off), web standalone on :3600 (build from before the last two edits).
 
-## Verified so far
-- Dynamic public routes return real 404 on the standalone server (curl -I): /products/x, /news/x, /products/category/x, /news/tag/x, /brands/x, /services/x, unknown page slug. Lists and known detail routes return 200.
-- Root OG route /opengraph-image returns a 1200x630 PNG from the standalone server.
-- Product OG route: /products/<slug>/opengraph-image-1yqe3g (Next hashes the metadata route name) returns a 1200x630 PNG.
-- Product pages now omit an explicit og:image when the API has none, so Next references the per-product route (fix in src/lib/seo/metadata.ts).
-- API admin routes leader-messages, timeline, core-values exist. Real admin field names: leader `photo`, `signature`; timeline `image`; core-values list accepts `group`. Update schemas accept every key the web sends (including `visible` and `group`).
+## Verified (standalone server, curl)
+- Real 404 for /products/x, /news/x, /products/category/x, /news/tag/x, /brands/x, /services/x, unknown page slug. Lists and known detail routes return 200. (N1)
+- /opengraph-image: 1200x630 PNG. (N14)
+- /products/<slug>/opengraph-image-1yqe3g: 1200x630 PNG (Next hashes the metadata route name). (N14)
+- API About routes exist (leader-messages, timeline, core-values). Real response fields: leader `photo`, `signature`; timeline `image`; core-values list accepts `group`. Update schemas accept all keys the web sends (incl. `visible`, `group`). (N12)
+- API migration 20261201000000_publish_columns_about_versions is present and applied to the shared DB; sitemap builder filters noindex SEO rows (source present; not yet re-verified by a rebuilt API run).
 
-## Fixed in this round
-- /About/ trailing-slash redirect: middleware now builds redirect targets with a plain URL (NextURL kept the slash). Verified after rebuild (see e2e results below).
+## Changed, not yet verified by a build
+- src/lib/seo/metadata.ts: no explicit og image when the API has none, so product pages reference their per-product OG route.
+- src/middleware.ts: case and trailing-slash redirects use plain URL objects (NextURL kept the slash: /About/ gave /about/). Expected to make /About/ one hop to /about; not yet confirmed.
 
-## Open
-- Full e2e run results recorded below once complete.
+## Not done
+- Web rebuild and restart of :3600 with the two edits above.
+- Full e2e run (`pnpm --filter web test:e2e`, 69 specs): started against :3600, still running when this note was written. Partial results: admin-about 4/4 pass, admin-auth 3/4 pass with the 4th (forced password change) not yet reported. Log: scratchpad e2e-1.log.
+- Screenshots at 1440 and 390 and design review against docs/plan/frontend-design.md.
+- API rebuild after the other agent's work, and re-verification of publish (testimonials, FAQ groups), sitemap noindex and settings items.
+
+## Items fixed in code in round 2 (typecheck clean; prior production build passed at exit 0)
+N1, N3, N4/D5/D7, N6, N10, N12, N13/A4, N14, N15, N16, N17, N18, N19, D12.
+Not in scope for web: N2, N5, N7, N8, N11, N20, N21, N22, N23.

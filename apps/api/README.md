@@ -56,6 +56,7 @@ The full list with comments is in `.env.example`. The important ones:
 | `JWT_ACCESS_SECRET`, `PASSWORD_PEPPER` | At least 32 characters. Rotating the pepper invalidates existing password hashes. |
 | `ADMIN_RESET_PASSWORD` | The constant that forgot-password resets to. At least 12 characters. See below. |
 | `ALLOWED_ORIGINS` | Exact origins allowed by CORS and by the CSRF origin check. |
+| `TRUST_PROXY` | Number of reverse proxies in front of the API (default 1). See "Production proxy requirements". |
 | `COOKIE_SECURE` | `true` in production. Enables the `__Host-bt_at` and `__Secure-` cookie prefixes. |
 | `STORAGE_DRIVER` | `minio` (default) or `memory`. `memory` keeps uploads in process memory, so the API runs without MinIO for local work. Uploads are lost on restart. Refused when `NODE_ENV=production`. `/health/ready` reports the store as up. |
 | `MINIO_*`, `MINIO_BUCKET_PUBLIC`, `MINIO_BUCKET_PRIVATE` | Object storage (used when `STORAGE_DRIVER=minio`). Buckets and the anonymous-read policy for `media/*` are created at boot. |
@@ -105,7 +106,8 @@ and `totpLastStep` columns exist so it can be added later without a migration.
 
 Every resource is documented in `docs/plan/backend-plan.md`. Summary:
 
-- Public: `/public/site`, `/public/ui-strings`, `/public/menus[/:location]`, `/public/pages[/:slug]`
+- Public: `/public/site`, `/public/ui-strings`, `/public/menus[/:location]`, `/public/pages[/:slug]`,
+  `/public/leadership` (primary leader message and team), `/public/timeline`
   (`home`, `about` and custom pages with resolved blocks and `tabNav`), `/public/products`
   (filters, facets, `/search`, `/:slug`, document download), `/public/product-categories`,
   `/public/brands`, `/public/services`, `/public/videos` (`/:id`, `/:id/stream`),
@@ -116,10 +118,29 @@ Every resource is documented in `docs/plan/backend-plan.md`. Summary:
   `/public/contact` (channels, offices and form settings), `/public/faq`, `/public/robots`,
   `/public/search/suggest`, `/public/contact-messages` (POST).
 - Admin: `/admin/{products,brands,product-categories,services,videos,pages,posts,subsidiaries,
-  testimonials,faq-groups,media,media-folders,settings,ui-strings,menus,redirects,messages,
-  contact-channels,offices,social-links,audit-logs,dashboard,block-types}`. Publishable resources
-  share the same routes: list, create, read, patch, soft delete, `restore`, `purge`, `publish`,
-  `unpublish`, `archive`, `schedule`, `reorder`, `bulk` and `revisions`.
+  testimonials,faq-groups,leader-messages,core-values,timeline,media,media-folders,settings,ui-strings,
+  menus,redirects,messages,contact-channels,offices,social-links,audit-logs,dashboard,block-types}`.
+  Publishable resources share the same routes: list, create, read, patch, soft delete, `restore`,
+  `purge`, `publish`, `unpublish`, `archive`, `schedule`, `reorder`, `bulk` and `revisions`. Each of
+  them, including testimonials, FAQ groups, leader messages and core values, answers the publish
+  actions with 200 and returns `status`, `publishedAt` and `scheduledAt`. Timeline entries are the one
+  exception (see "Known differences from the plan").
+- About page content (backend-plan 6.3.0 and 6.3.5):
+  - `leader-messages`: `{heading?, name?, jobTitle?, photoMediaId?, signatureMediaId?, messageHtml, isPrimary?}`.
+    Setting `isPrimary` clears the flag on the other messages. The primary one is `GET /public/leadership`.
+  - `core-values`: `{group: MISSION | VALUE, title, description?, icon?}`. Lists and reorders take
+    `?group=MISSION` or `?group=VALUE` (`PATCH /admin/core-values/reorder?group=MISSION` with the full
+    ordered `{ids}` of that group only).
+  - `timeline`: `{yearLabel, startYear?, title, description?, imageMediaId?, icon?, visible?}`. Entries are
+    shown when `visible` is true. `POST /admin/timeline/:id/publish` and `/unpublish` set that flag.
+  - Every write takes an optional `expectedVersion`; a stale value is `409 VERSION_CONFLICT`. Every About
+    write revalidates the `about` page (tag `page:about`, path `/about`).
+- Block writes (`/admin/pages/:id/blocks` POST, PATCH, DELETE, reorder, duplicate and PUT) queue
+  revalidation of the page like every other content write.
+- Slugs are optional on create and update for categories, brands, services, FAQ groups, posts,
+  post categories, products, pages and subsidiaries. A slug that is omitted, `null` or empty is
+  generated from the title or name and suffixed (`-2`, `-3`) on collision. A slug typed by hand that is
+  taken is `409 SLUG_TAKEN`.
 - Revisions: every create and every change that alters the DTO stores a snapshot. The last 20 are
   kept per record. `GET /admin/{resource}/:id/revisions` lists them and
   `POST /admin/{resource}/:id/revisions/:revisionId/restore` writes a snapshot back as a new
@@ -132,12 +153,29 @@ Every resource is documented in `docs/plan/backend-plan.md`. Summary:
   includes `process` (`{ step, title, text }[]`), `faqs` (`{ question, answerHtml }[]`),
   `relatedBrands` (brand cards) and `relatedProducts` (product cards). Every array key is always
   present, as `[]` when there is nothing to show.
+- Footer credit: the footer credit is fixed by the owner's amendment A4 ("Developed by Dagim
+  Meseret"). It is not stored, not in the admin settings and not editable. `GET /public/site` returns
+  `footer.credit = { enabled: true, prefix: "Developed by", name: "Dagim Meseret", url: null }`. A PATCH
+  that includes `footerCredit` is `422` (unknown key). The old column is removed by the migration
+  `20261201000000_publish_columns_about_versions`.
+- Sitemap: entries whose SEO panel is `noindex` are left out of `/public/sitemap` and
+  `/public/sitemap.xml`, for products, brands, services, posts, categories, custom pages and the home
+  and about pages.
 - `GET /admin/system` returns an operational snapshot for administrators: database check and
   migration count, storage driver and bucket names, last scheduler runs, retention settings,
   upload limits and enabled features. It never returns connection strings or secrets.
 
 Errors use one envelope: `{ statusCode, code, message, details?, requestId, timestamp, path }`.
-Validation failures are 422 `VALIDATION_FAILED`. Every response carries `X-Request-Id`.
+Validation failures are 422 `VALIDATION_FAILED`, and each entry of `details` names its field path
+(`{ field, message, code }`). A missing required field reads "`<field>` is required", an enum reads
+"`<field>` must be one of ...", and an unknown key is reported as the key itself ("`<field>` is not an
+editable field"). Settings groups report paths such as `header.headerCta.enabled` or
+`branding.brandColors.primary`. A JSON body over 1 MB is `413 PAYLOAD_TOO_LARGE`, malformed JSON is
+`400 BAD_REQUEST`, and both carry the request id. Every response carries `X-Request-Id`.
+
+Cache headers: public `GET` responses (`/api/v1/public/*`, except `/public/preview/*`) send
+`Cache-Control: public, s-maxage=60, stale-while-revalidate=300`. Everything under `/api/v1/admin` and
+`/api/v1/auth`, and every error response, sends `Cache-Control: no-store`.
 
 ## Videos (YouTube or uploaded file)
 
@@ -233,6 +271,31 @@ using a guarded update so overlapping ticks publish a row once, and writes an au
 `AUDIT_RETENTION_DAYS`, and contact messages older than `MESSAGE_RETENTION_DAYS` (one audit entry
 records the count). The last run times are shown on `GET /admin/system`.
 
+## Production proxy requirements
+
+The API serves JSON only. A reverse proxy (Caddy or nginx) must sit in front of the API and the web
+app, and it must handle the following. The web app sends neither HSTS nor CSP in this build, so both
+come from the proxy.
+
+- **HSTS** on every HTTPS response of both origins: `Strict-Transport-Security: max-age=31536000;
+  includeSubDomains`. The API sends the same header itself when `NODE_ENV=production`.
+- **CSP** for the web origin (it is not set by the Next.js app): at minimum `default-src 'self'`,
+  `frame-ancestors 'none'`, and the image, media and YouTube frame sources the site uses. The API
+  sends `default-src 'none'; frame-ancestors 'none'` on its own JSON responses.
+- **`TRUST_PROXY`** is the number of proxies in front of the API. Set it to that number (default 1).
+  The API reads the client address from `X-Forwarded-For` only up to that many hops. Rate limits, the
+  audit log and the contact throttle use this address. Never set it higher than the real hop count, and
+  make the proxy overwrite `X-Forwarded-For` instead of appending to a client-supplied value.
+- **`Retry-After`** is set by the API on every `429 RATE_LIMITED`. The proxy must pass it through and must
+  not add its own 429 responses without it.
+- **`Cache-Control`**: pass the API headers through unchanged. The proxy must not add a cache rule to
+  `/api/v1/admin/*` or `/api/v1/auth/*`, and must not cache the `/api/v1/public/preview/*` responses.
+- **Body size**: the proxy limit must be at least the largest upload the API accepts
+  (`MAX_VIDEO_UPLOAD_MB` for video files, plus the multipart overhead). Otherwise the proxy answers with
+  its own 413 and the response has no request id.
+- **Request ids**: forward `X-Request-Id` in both directions. The API echoes it in the header and in
+  every error body.
+
 ## Rate limits
 
 Throttled responses (`429 RATE_LIMITED`) always carry `Retry-After` in seconds. The header comes
@@ -271,6 +334,11 @@ It runs as the non-root `node` user and applies migrations before starting, unle
 
 ## Known differences from the plan
 
+- Timeline entries use a visibility flag (`visible`) instead of the publish workflow. The admin
+  publish and unpublish routes set that flag. `schedule` and `archive` answer `409`.
+- Stats, hero slides and team members have no admin CRUD in this build. `GET /public/leadership`
+  returns the published team members, which are seeded or written directly in the database.
+
 - Background jobs use an in-process scheduler (not pg-boss), so jobs do not survive a restart.
   Scheduled publishing still happens within a minute of the time due.
 - Schema: media references are scalar columns with SQL foreign keys, and SEO rows are keyed by
@@ -284,3 +352,6 @@ It runs as the non-root `node` user and applies migrations before starting, unle
 - Not implemented: email (by design), TOTP 2FA, Amharic, the CSV import/export of content bundles,
   the HIBP password check, and presigned uploads. Revision restore covers posts, products and pages
   only.
+- Schema migrations include SQL-only objects that Prisma does not model (trigram and search indexes,
+  and the media foreign keys). `prisma migrate diff` against the schema therefore lists them as drift;
+  this is expected and they must not be dropped.
