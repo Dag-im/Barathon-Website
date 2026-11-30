@@ -29,5 +29,5 @@ export const adminApi = {
   menus: (location: string) => apiRequest<{ location: string; items: { id: string; label: string; href: string; children: unknown[] }[] }>(`/admin/menus/${location}`),
   media: (query?: Query) => apiRequest<Paginated<MediaDto>>("/admin/media", { query }),
   messages: (query?: Query) => apiRequest<Paginated<MessageDto>>("/admin/messages", { query }),
-  audit: (query?: Query) => apiRequest<Paginated<AuditLogDto>>("/admin/audit-log", { query }),
+  audit: (query?: Query) => apiRequest<Paginated<AuditLogDto>>("/admin/audit-logs", { query }),
 };

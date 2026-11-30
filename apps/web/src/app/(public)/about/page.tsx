@@ -5,6 +5,7 @@ import { SectionRenderer } from "@/components/sections/section-renderer";
 import { PageHeader } from "@/components/layout/page-header";
 import { JsonLd } from "@/components/seo-jsonld";
 import { breadcrumbList } from "@/lib/seo/jsonld";
+import { seoJsonLd } from "@/lib/seo/jsonld";
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPage("about");
@@ -28,7 +29,7 @@ export default async function AboutPage() {
         </nav>
       ) : null}
       <SectionRenderer blocks={page.blocks} />
-      <JsonLd data={[...page.seo.jsonLd, breadcrumbList([{ label: "Home", href: "/" }, { label: "About Us", href: "/about" }])]} />
+      <JsonLd data={seoJsonLd(page.seo.jsonLd)} />
     </>
   );
 }

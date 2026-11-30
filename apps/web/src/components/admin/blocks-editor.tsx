@@ -1,107 +1,143 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, ArrowDown, Trash2, Save } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { adminApi } from "@/lib/api/admin";
+import { apiRequest } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { SchemaForm, type JsonSchema } from "@/components/admin/schema-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
-type Block = { id: string; type: string; title?: string; subtitle?: string; visible?: boolean; [k: string]: unknown };
+type BlockType = { type: string; label: string; jsonSchema: JsonSchema; defaultData?: Record<string, unknown> };
+type Block = { key: string; type: string; anchorId: string | null; navLabel: string | null; showInTabNav: boolean; visible: boolean; data: Record<string, unknown> };
+type ApiBlock = { id: string; type: string; anchorId: string | null; navLabel: string | null; showInTabNav: boolean; visible: boolean; data: Record<string, unknown> };
 
-const LABELS: Record<string, string> = {
-  HERO_CAROUSEL: "Hero carousel", BRANDS_MARQUEE: "Brands marquee", IMAGE_TEXT: "Image and text", STATS: "Stats",
-  FEATURED_PRODUCTS: "Featured products", SERVICES_GRID: "Services", VIDEOS_GRID: "Featured videos", CTA_BANNER: "Call to action",
-  TIMELINE: "Timeline", LEADER_MESSAGE: "Leader message", MISSION_VISION: "Mission and vision", CORE_VALUES: "Core values",
-  SUBSIDIARIES: "Subsidiaries", FAQ: "FAQ", TESTIMONIALS: "Testimonials", LATEST_POSTS: "Latest news", BRAND_GRID: "Brand grid", RICH_TEXT: "Rich text",
-};
+const uid = () => Math.random().toString(36).slice(2, 10);
 
 /**
- * Ordered block editor for the home and about pages (plan 8.7 / backend 6.3.3).
- * Reorder with the arrow buttons (keyboard-friendly), toggle visibility, edit the
- * heading texts and save the whole list atomically with PUT.
+ * Ordered block editor (plan 8.7, defect item 4). Works for the home and about pages (by key) and for generic pages (by id).
+ * Each block's fields come from its JSON Schema (GET /admin/block-types). Save replaces the whole list in one PUT.
  */
-export function BlocksEditor({ pageKey, title }: { pageKey: "home" | "about"; title: string }) {
+export function BlocksEditor({ pageKey, pageId, title }: { pageKey?: "home" | "about"; pageId?: string; title: string }) {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["admin", "page", pageKey], queryFn: () => adminApi.byKey(pageKey) });
+  const types = useQuery({ queryKey: ["admin", "block-types"], queryFn: () => apiRequest<{ data: BlockType[] }>("/admin/block-types"), staleTime: 300_000 });
+  const page = useQuery({
+    queryKey: ["admin", "page-blocks", pageKey ?? pageId],
+    queryFn: async () => {
+      const p = pageKey
+        ? await apiRequest<{ id: string; title: string; blocks: ApiBlock[] }>(`/admin/pages/by-key/${pageKey}`)
+        : await apiRequest<{ id: string; title: string; blocks: ApiBlock[] }>(`/admin/pages/${pageId}`);
+      return p;
+    },
+  });
   const [blocks, setBlocks] = useState<Block[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [adding, setAdding] = useState("");
+  const typeMap = useMemo(() => new Map((types.data?.data ?? []).map((t) => [t.type, t])), [types.data]);
+
   useEffect(() => {
-    if (q.data) {
-      setBlocks((q.data.blocks as Block[]).map((b) => ({ ...b, visible: b.visible ?? true })));
-      setDirty(false);
-    }
-  }, [q.data]);
+    if (!page.data) return;
+    setBlocks((page.data.blocks ?? []).map((b) => ({ key: b.id, type: b.type, anchorId: b.anchorId, navLabel: b.navLabel, showInTabNav: b.showInTabNav, visible: b.visible, data: b.data ?? {} })));
+    setSelected((s) => s ?? page.data.blocks?.[0]?.id ?? null);
+    setDirty(false);
+  }, [page.data]);
+
+  const update = (key: string, patch: Partial<Block>) => { setBlocks((bs) => bs.map((b) => (b.key === key ? { ...b, ...patch } : b))); setDirty(true); };
+  const move = (i: number, d: -1 | 1) => { setBlocks((bs) => { const j = i + d; if (j < 0 || j >= bs.length) return bs; const c = [...bs]; [c[i], c[j]] = [c[j]!, c[i]!]; return c; }); setDirty(true); };
+  const add = (type: string) => {
+    const t = typeMap.get(type);
+    const b: Block = { key: uid(), type, anchorId: null, navLabel: null, showInTabNav: false, visible: true, data: { ...(t?.defaultData ?? {}) } };
+    setBlocks((bs) => [...bs, b]); setSelected(b.key); setDirty(true); setAdding("");
+  };
+  const duplicate = (b: Block) => {
+    const c: Block = { ...b, key: uid(), anchorId: null, data: JSON.parse(JSON.stringify(b.data)) };
+    const idx = blocks.findIndex((x) => x.key === b.key);
+    setBlocks((bs) => [...bs.slice(0, idx + 1), c, ...bs.slice(idx + 1)]); setSelected(c.key); setDirty(true);
+  };
+  const remove = (key: string) => { setBlocks((bs) => bs.filter((b) => b.key !== key)); setSelected(null); setDirty(true); };
 
   const save = useMutation({
-    mutationFn: () => adminApi.saveBlocks(String(q.data?.id), blocks),
-    onSuccess: () => { toast.success("Layout saved. The public page refreshes within a minute."); setDirty(false); qc.invalidateQueries({ queryKey: ["admin", "page", pageKey] }); },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : "Could not save the layout"),
+    mutationFn: () => {
+      const id = page.data?.id;
+      if (!id) throw new ApiError(0, "NO_PAGE", "The page has not loaded");
+      return apiRequest(`/admin/pages/${id}/blocks`, {
+        method: "PUT",
+        body: { blocks: blocks.map((b) => ({ type: b.type, anchorId: b.anchorId || null, navLabel: b.navLabel || null, showInTabNav: b.showInTabNav, visible: b.visible, data: b.data })) },
+      });
+    },
+    onSuccess: () => { toast.success("Blocks saved"); setDirty(false); qc.invalidateQueries({ queryKey: ["admin", "page-blocks"] }); },
+    onError: (e) => toast.error(e instanceof ApiError ? (e.details[0] ? `${e.details[0].field}: ${e.details[0].message}` : e.message) : "Could not save"),
   });
 
-  const move = (i: number, d: -1 | 1) => {
-    const j = i + d;
-    if (j < 0 || j >= blocks.length) return;
-    const next = [...blocks];
-    [next[i], next[j]] = [next[j]!, next[i]!];
-    setBlocks(next);
-    setDirty(true);
-  };
-  const patch = (i: number, p: Partial<Block>) => {
-    setBlocks((bs) => bs.map((b, k) => (k === i ? { ...b, ...p } : b)));
-    setDirty(true);
-  };
-  const remove = (i: number) => {
-    setBlocks((bs) => bs.filter((_, k) => k !== i));
-    setDirty(true);
-  };
-
-  if (q.isPending) return <div className="h-40 animate-pulse bg-[#E5E7EB]" aria-busy="true" />;
-  if (q.isError) return <div role="alert" className="border border-[#FCA5A5] bg-[#FEE2E2] p-4 text-[#991B1B]">Could not load the page layout.</div>;
-  const enabledCount = blocks.filter((b) => b.visible).length;
+  if (page.isError) return <p role="alert" className="border border-[#FCA5A5] bg-[#FEE2E2] p-4 text-[#991B1B]">Could not load this page.</p>;
+  if (page.isPending || types.isPending) return <div className="h-40 animate-pulse bg-[#E5E7EB]" aria-busy="true" />;
+  const current = blocks.find((b) => b.key === selected) ?? null;
+  const currentType = current ? typeMap.get(current.type) : undefined;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold leading-8">{title}</h1>
-          <p className="text-[13px] text-[#4B5563]">{blocks.length} sections, {enabledCount} visible. Order here is the order on the site.</p>
+          <p className="text-[13px] text-[#4B5563]">{blocks.length} blocks{dirty ? " · unsaved changes" : ""}. Hidden blocks stay in the list but do not show on the site.</p>
         </div>
-        <Button onClick={() => save.mutate()} disabled={!dirty || save.isPending} loading={save.isPending}><Save aria-hidden className="size-4" />Save layout</Button>
+        <Button onClick={() => save.mutate()} disabled={!dirty || save.isPending} loading={save.isPending}><Save aria-hidden className="size-4" />Save blocks</Button>
       </div>
-      {enabledCount === 0 ? <p role="alert" className="text-[#92400E]">At least one section must be visible.</p> : null}
-      <ol className="space-y-3">
-        {blocks.map((b, i) => (
-          <li key={b.id}>
+      <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+        <nav aria-label="Blocks in order" className="grid content-start gap-2">
+          <ol className="grid gap-1.5">
+            {blocks.map((b, i) => {
+              const label = typeMap.get(b.type)?.label ?? b.type;
+              return (
+                <li key={b.key} className={cn("flex items-center gap-1 border bg-white ps-2", selected === b.key ? "border-[#2F447D]" : "border-[#E5E7EB]", !b.visible && "opacity-60")}>
+                  <button type="button" onClick={() => setSelected(b.key)} aria-current={selected === b.key ? "true" : undefined} className="min-w-0 flex-1 truncate py-2 text-start text-sm font-medium">
+                    {i + 1}. {label}{!b.visible ? " (hidden)" : ""}
+                  </button>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move ${label} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp aria-hidden className="size-4" /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move ${label} down`} disabled={i === blocks.length - 1} onClick={() => move(i, 1)}><ArrowDown aria-hidden className="size-4" /></Button>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="flex gap-2 pt-2">
+            <select aria-label="Block type to add" value={adding} onChange={(e) => setAdding(e.target.value)} className="h-9 min-w-0 flex-1 border border-[#878F9D] bg-white px-2 text-sm">
+              <option value="">Choose a block type</option>
+              {(types.data?.data ?? []).map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}
+            </select>
+            <Button type="button" variant="outline" disabled={!adding} onClick={() => add(adding)}><Plus aria-hidden className="size-4" />Add</Button>
+          </div>
+        </nav>
+        <section aria-label="Block settings" className="min-w-0">
+          {current ? (
             <Card className="rounded-none shadow-none">
-              <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 py-3">
-                <CardTitle className="text-base">{i + 1}. {LABELS[b.type] ?? b.type}</CardTitle>
-                <div className="flex items-center gap-1">
-                  <label className="me-2 flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-[#2F447D]" checked={Boolean(b.visible)} onChange={(e) => patch(i, { visible: e.target.checked })} />Visible</label>
-                  <Button variant="ghost" size="icon-sm" aria-label={`Move ${LABELS[b.type] ?? b.type} up`} onClick={() => move(i, -1)} disabled={i === 0}><ArrowUp aria-hidden className="size-4" /></Button>
-                  <Button variant="ghost" size="icon-sm" aria-label={`Move ${LABELS[b.type] ?? b.type} down`} onClick={() => move(i, 1)} disabled={i === blocks.length - 1}><ArrowDown aria-hidden className="size-4" /></Button>
-                  <Button variant="ghost" size="icon-sm" aria-label={`Remove ${LABELS[b.type] ?? b.type}`} onClick={() => remove(i)}><Trash2 aria-hidden className="size-4 text-[#B91C1C]" /></Button>
+              <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+                <CardTitle className="text-base">{currentType?.label ?? current.type}</CardTitle>
+                <div className="flex gap-1">
+                  <Button type="button" variant="outline" size="sm" onClick={() => duplicate(current)}><Copy aria-hidden className="size-4" />Duplicate</Button>
+                  <Button type="button" variant="ghost" size="sm" className="text-[#B91C1C]" onClick={() => remove(current.key)}><Trash2 aria-hidden className="size-4" />Remove</Button>
                 </div>
               </CardHeader>
-              <CardContent className="grid gap-3 pb-4 md:grid-cols-2">
-                <div className="grid gap-1.5">
-                  <Label htmlFor={`bt-${b.id}`}>Heading</Label>
-                  <Input id={`bt-${b.id}`} className="h-9" value={b.title ?? ""} onChange={(e) => patch(i, { title: e.target.value })} />
+              <CardContent className="grid gap-5">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-1.5"><Label htmlFor="b-anchor">Anchor id (for links to this block)</Label><Input id="b-anchor" className="h-9" value={current.anchorId ?? ""} onChange={(e) => update(current.key, { anchorId: e.target.value || null })} placeholder="ceo-message" /></div>
+                  <div className="grid gap-1.5"><Label htmlFor="b-nav">Tab label</Label><Input id="b-nav" className="h-9" value={current.navLabel ?? ""} onChange={(e) => update(current.key, { navLabel: e.target.value || null })} /></div>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-[#2F447D]" checked={current.showInTabNav} onChange={(e) => update(current.key, { showInTabNav: e.target.checked })} />Show as a tab</label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-[#2F447D]" checked={current.visible} onChange={(e) => update(current.key, { visible: e.target.checked })} />Visible on the site</label>
                 </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor={`bs-${b.id}`}>Subheading</Label>
-                  <Input id={`bs-${b.id}`} className="h-9" value={b.subtitle ?? ""} onChange={(e) => patch(i, { subtitle: e.target.value })} />
-                </div>
-                <p className="text-xs text-[#6B7280] md:col-span-2">Content for this section (products, brands, videos, slides) comes from the module it links to. Edit those in their own screens.</p>
+                {currentType ? (
+                  <SchemaForm schema={currentType.jsonSchema} value={current.data} onChange={(d) => update(current.key, { data: d })} />
+                ) : <p className="text-sm text-[#6B7280]">This block type is not available in this build.</p>}
               </CardContent>
             </Card>
-          </li>
-        ))}
-      </ol>
+          ) : <p className="border border-dashed border-[#D1D5DB] p-8 text-center text-[#4B5563]">Choose a block to edit, or add one.</p>}
+        </section>
+      </div>
     </div>
   );
 }

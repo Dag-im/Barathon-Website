@@ -94,6 +94,7 @@ export interface VideoDto {
   posterUrl: string | null;
   /** Derived for YOUTUBE (hqdefault) when no poster is uploaded. */
   thumbnailUrl: string | null;
+  embedUrl?: string | null;
   poster: MediaDto | null;
   brand: { slug: string; name: string } | null;
   product: { slug: string; name: string } | null;
@@ -101,6 +102,8 @@ export interface VideoDto {
   published: boolean;
   sortOrder: number;
   durationSeconds: number | null;
+  mimeType?: string | null;
+  sizeBytes?: number | null;
   updatedAt: ISODate;
 }
 
@@ -123,13 +126,14 @@ export interface ProductDto extends ProductCardDto {
   tagline: string | null;
   partNumber: string | null;
   inquiryEnabled: boolean;
-  gallery: { id: UUID; media: MediaDto; caption: string | null }[];
+  gallery: { id: UUID; media: MediaDto | null; caption: string | null }[];
   specs: { groupName: string | null; label: string; value: string; unit: string | null }[];
   documents: { id: UUID; title: string; language: "EN" | "AM"; sizeBytes: number; downloadUrl: string }[];
-  features: string[];
+  /** Added by the API agent as an empty-able array. Optional in the type so older responses still render. */
+  features?: string[];
   related: ProductCardDto[];
   videos: VideoDto[];
-  publishedAt: ISODate;
+  publishedAt: ISODate | null;
   updatedAt: ISODate;
   seo: SeoDto;
 }
@@ -144,7 +148,7 @@ export interface ProductListResponse extends Paginated<ProductCardDto> {
 
 export interface CategoryDto {
   id: UUID; slug: string; name: string; description: string | null; image: MediaDto | null;
-  parentSlug: string | null; productCount: number; children?: CategoryDto[]; seo?: SeoDto;
+  parentSlug: string | null; productCount: number; childIds?: UUID[]; children?: CategoryDto[]; seo?: SeoDto;
 }
 
 export interface BrandCardDto {
@@ -169,9 +173,11 @@ export interface ServiceCardDto {
 
 export interface ServiceDto extends ServiceCardDto {
   bodyHtml: string | null; ctaLabel: string | null; ctaHref: string | null;
-  process: { step: number; title: string; text: string }[];
-  relatedBrands: BrandCardDto[]; relatedProducts: ProductCardDto[];
-  faqs: { id: UUID; question: string; answerHtml: string }[];
+  /** Empty-able arrays added by the API agent. Optional so the page degrades when they are absent. */
+  process?: { step: number; title: string; text: string }[];
+  relatedBrands?: BrandCardDto[];
+  relatedProducts?: ProductCardDto[];
+  faqs?: { id: UUID; question: string; answerHtml: string }[];
   seo: SeoDto;
 }
 

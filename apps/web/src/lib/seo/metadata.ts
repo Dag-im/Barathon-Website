@@ -1,22 +1,28 @@
 import type { Metadata } from "next";
 import type { SeoDto } from "@/lib/api/types";
 import { env } from "@/lib/env";
+import { absoluteUrl } from "./urls";
 
-/** Maps the API SeoDto (already templated and absolute) onto Next.js Metadata. */
+/**
+ * Maps the API SeoDto (already templated and absolute) onto Next.js Metadata.
+ * Every page gets one og:image: its own image, or the site default image served by the dynamic /opengraph-image route.
+ * When the API has no description the key is left out so the root layout's site description applies (defect D12).
+ */
 export function toMetadata(seo: SeoDto): Metadata {
   const indexable = !seo.robots.includes("noindex") && env.enableIndexing;
   const og = seo.openGraph;
-  const images = og.image ? [{ url: og.image.url, width: og.image.width ?? 1200, height: og.image.height ?? 630, alt: og.image.alt ?? og.title }] : undefined;
+  const imageUrl = og.image?.url ?? absoluteUrl("/opengraph-image");
+  const images = [{ url: imageUrl, width: og.image?.width ?? 1200, height: og.image?.height ?? 630, alt: og.image?.alt ?? og.title }];
   return {
     title: { absolute: seo.title },
-    description: seo.description ?? undefined,
+    ...(seo.description ? { description: seo.description } : {}),
     alternates: { canonical: seo.canonical },
     robots: indexable
       ? { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } }
       : { index: false, follow: seo.robots.includes("follow") },
     openGraph: {
       title: og.title,
-      description: og.description ?? undefined,
+      ...(og.description || seo.description ? { description: og.description ?? seo.description ?? undefined } : {}),
       url: og.url,
       siteName: og.siteName,
       locale: og.locale,
@@ -26,8 +32,8 @@ export function toMetadata(seo: SeoDto): Metadata {
     twitter: {
       card: seo.twitter.card,
       title: seo.twitter.title,
-      description: seo.twitter.description ?? undefined,
-      images: og.image ? [og.image.url] : undefined,
+      ...(seo.twitter.description || seo.description ? { description: seo.twitter.description ?? seo.description ?? undefined } : {}),
+      images: [imageUrl],
     },
   };
 }

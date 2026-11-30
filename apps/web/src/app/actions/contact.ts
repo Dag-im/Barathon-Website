@@ -13,7 +13,8 @@ export type ContactActionResult =
  * forwards to POST /public/contact and maps API errors back to fields.
  * Works without JavaScript through the form action.
  */
-export async function submitContactAction(input: ContactInput): Promise<ContactActionResult> {
+export async function submitContactAction(input: ContactInput & { captchaToken?: string }): Promise<ContactActionResult> {
+  const captchaToken = input.captchaToken;
   const parsed = contactSchema.safeParse(input);
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -36,6 +37,7 @@ export async function submitContactAction(input: ContactInput): Promise<ContactA
       sourcePath: "/contact",
       consent: d.consent,
       formStartedAt: d.formStartedAt,
+      captchaToken,
     });
     return { ok: true, reference: res.reference, message: res.message };
   } catch (e) {

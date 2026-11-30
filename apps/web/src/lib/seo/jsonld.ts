@@ -22,10 +22,6 @@ export function siteGraph(site: SiteDto): Node[] {
     contactPoint: site.channels.filter((c) => c.type === "PHONE").map((c) => ({
       "@type": "ContactPoint", telephone: c.value, contactType: "sales", areaServed: "ET", availableLanguage: ["English"],
     })),
-    subOrganization: [
-      { "@type": "Organization", name: "Baraton Trade PLC", location: "Ethiopia" },
-      { "@type": "Organization", name: "Baraton Trade LLC", location: "Florida, USA" },
-    ],
   };
   const website: Node = {
     "@type": "WebSite",
@@ -62,6 +58,23 @@ export function breadcrumbList(items: { label: string; href?: string }[]): Node 
       ...(it.href ? { item: absoluteUrl(it.href) } : {}),
     })),
   };
+}
+
+/**
+ * Page-level JSON-LD from the API seo.jsonLd. BreadcrumbList is dropped because the visible Breadcrumbs component
+ * is the single emitter (defect D12). Duplicate @type nodes are removed, keeping the first.
+ */
+export function seoJsonLd(nodes: Node[] | null | undefined, skipTypes: string[] = ["BreadcrumbList"]): Node[] {
+  const seen = new Set<string>();
+  const out: Node[] = [];
+  for (const n of nodes ?? []) {
+    const type = String(n["@type"] ?? "");
+    if (!type || skipTypes.includes(type)) continue;
+    if (seen.has(type) && type !== "VideoObject") continue;
+    seen.add(type);
+    out.push(n);
+  }
+  return out;
 }
 
 export function productNode(p: ProductDto): Node {

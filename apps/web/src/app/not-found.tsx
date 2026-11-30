@@ -1,26 +1,18 @@
 import Link from "next/link";
-import { headers } from "next/headers";
-import { permanentRedirect } from "next/navigation";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { resolveRedirect, getProducts } from "@/lib/api/public";
+import { getProducts } from "@/lib/api/public";
 import { ProductCard } from "@/components/products/product-card";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: { absolute: "Page not found | Baraton Group Co." }, robots: { index: false, follow: true } };
 
 /**
- * Branded 404 (design 7.14). Before rendering, the path is looked up in the
- * CMS redirect table so redirects created in the admin work without a deploy.
+ * Branded 404 (design 7.14). CMS redirects are resolved in middleware, so this page reads no request
+ * headers and the rest of the site stays statically renderable.
  */
 export default async function NotFound() {
-  const h = await headers();
-  const path = h.get("x-pathname");
-  if (path && path !== "/") {
-    const hit = await resolveRedirect(path).catch(() => null);
-    if (hit && hit.match) permanentRedirect(hit.target);
-  }
   const popular = await getProducts({ featured: true, pageSize: 4 }).catch(() => null);
   return (
     <section className="section-lg bg-[#F8F9FA] text-center">

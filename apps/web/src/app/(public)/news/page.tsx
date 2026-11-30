@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getSite } from "@/lib/api/public";
+import { siteDisplayName } from "@/lib/site-contact";
 import { getPosts } from "@/lib/api/public";
 import { listMetadata } from "@/lib/seo/list";
 import { PageHeader } from "@/components/layout/page-header";
@@ -9,7 +11,10 @@ import { PAGE_SIZES } from "@/lib/constants";
 import { JsonLd } from "@/components/seo-jsonld";
 import { breadcrumbList } from "@/lib/seo/jsonld";
 
-export const metadata: Metadata = listMetadata({ title: "News", description: "Company news, product launches and field updates from Baraton Group Co.", path: "/news" });
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSite().catch(() => null);
+  return listMetadata({ title: "News", description: "Company news, product launches and field updates from Baraton Group Co.", path: "/news" , siteName: siteDisplayName(site) });
+}
 
 export default async function NewsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -28,7 +33,6 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
           <Pagination page={data.meta.page} totalPages={data.meta.totalPages} total={data.meta.total} pageSize={data.meta.pageSize} basePath="/news" params={{}} />
         </div>
       </section>
-      <JsonLd data={breadcrumbList([{ label: "Home", href: "/" }, { label: "News", href: "/news" }])} />
     </>
   );
 }

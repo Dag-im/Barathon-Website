@@ -7,7 +7,7 @@ import { ProductCard } from "@/components/products/product-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export const metadata: Metadata = { title: { absolute: "Search | Baraton Group Co." }, robots: { index: false, follow: true } };
+export const metadata: Metadata = { title: "Search", robots: { index: false, follow: true } };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 

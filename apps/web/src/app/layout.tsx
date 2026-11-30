@@ -8,12 +8,12 @@ import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite().catch(() => null);
-  const siteName = site?.siteName ?? "Baraton Group Co.";
+  const siteName = site?.siteName || "Baraton Group Co.";
   const defaults = site?.seoDefaults;
   return {
     metadataBase: new URL(env.siteUrl),
-    title: { default: defaults?.defaultTitle ?? siteName, template: defaults?.titleTemplate ?? "%s | Baraton Group Co." },
-    description: defaults?.defaultDescription ?? undefined,
+    title: { default: defaults?.defaultTitle || siteName, template: defaults?.titleTemplate?.includes("%s") ? defaults.titleTemplate : "%s | Baraton Group Co." },
+    description: defaults?.defaultDescription ?? site?.tagline ?? "Importer and distributor of rock drilling, compressed air and construction equipment in Ethiopia.",
     applicationName: siteName,
     formatDetection: { telephone: true, email: true, address: false },
     openGraph: { siteName, locale: "en_US", type: "website" },

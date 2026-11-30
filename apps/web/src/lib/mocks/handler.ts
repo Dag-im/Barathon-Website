@@ -463,7 +463,7 @@ export async function mockRequest<T>(method: string, path: string, query?: Q, bo
   if (p === "/admin/menus/HEADER" || p === "/admin/menus/FOOTER_QUICK") return ok<T>({ location: p.split("/").pop()!, items: site().menus[p.endsWith("HEADER") ? "HEADER" : "FOOTER_QUICK"] } as unknown as T);
   if (p === "/admin/pages/by-key/home" || p === "/admin/pages/by-key/about") return ok<T>({ ...pageFor(p.endsWith("home") ? "home" : "about"), id: p.endsWith("home") ? "page-home" : "page-about" } as unknown as T);
   if (p === "/admin/media" && method === "GET") return ok<T>(paginate([PH.product("Placeholder product image"), PH.logo("Placeholder logo"), PH.generic("Placeholder generic image")], 1, 50));
-  if (p === "/admin/audit-log") return ok<T>(paginate(store().audit, Number(query?.page ?? 1), 50));
+  if (p === "/admin/audit-logs") return ok<T>(paginate(store().audit, Number(query?.page ?? 1), 50));
 
   if (/^\/admin\/pages\/[^/]+\/blocks$/.test(p) && method === "PUT") return ok<T>(undefined);
 

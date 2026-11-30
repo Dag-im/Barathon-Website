@@ -74,7 +74,6 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
           )}
         </div>
       </section>
-      <JsonLd data={breadcrumbList([{ label: "Home", href: "/" }, { label: "Products", href: "/products" }])} />
     </>
   );
 }

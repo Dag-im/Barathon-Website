@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { apiRequest } from "./client";
 import { TAGS } from "./tags";
+import { normalizeBrand, normalizeMenus, normalizePage, normalizeProduct, normalizeService, normalizeSite, normalizeVideo } from "./normalize";
 import type {
   BrandDto, CategoryDto, FaqGroupDto, MenuDto, PageDto, Paginated, PostCardDto, PostDto,
   ProductDto, ProductListResponse, ProductCardDto, RedirectRule, ServiceDto, ServiceCardDto,
@@ -18,11 +19,11 @@ const ISR = { revalidate: 3600 as const };
 type Q = Record<string, string | number | boolean | null | undefined>;
 
 export const getSite = cache(() =>
-  apiRequest<SiteDto>("/public/site", { next: { tags: [TAGS.site, TAGS.menus], revalidate: 3600 } }),
+  apiRequest<SiteDto>("/public/site", { next: { tags: [TAGS.site, TAGS.menus], revalidate: 3600 } }).then(normalizeSite),
 );
 
 export const getPage = cache((slug: string) =>
-  apiRequest<PageDto>(`/public/pages/${encodeURIComponent(slug)}`, { next: { tags: [TAGS.page(slug), TAGS.pages], revalidate: 86400 } }),
+  apiRequest<PageDto>(`/public/pages/${encodeURIComponent(slug)}`, { next: { tags: [TAGS.page(slug), TAGS.pages], revalidate: 86400 } }).then(normalizePage),
 );
 
 export const getPageSummaries = cache(() =>
@@ -34,7 +35,7 @@ export const getProducts = cache((query: Q) =>
 );
 
 export const getProduct = cache((slug: string) =>
-  apiRequest<ProductDto>(`/public/products/${encodeURIComponent(slug)}`, { next: { tags: [TAGS.product(slug), TAGS.products], revalidate: 3600 } }),
+  apiRequest<ProductDto>(`/public/products/${encodeURIComponent(slug)}`, { next: { tags: [TAGS.product(slug), TAGS.products], revalidate: 3600 } }).then(normalizeProduct),
 );
 
 export const getProductCategories = cache(() =>
@@ -50,7 +51,7 @@ export const getBrands = cache((query: Q = {}) =>
 );
 
 export const getBrand = cache((slug: string) =>
-  apiRequest<BrandDto>(`/public/brands/${encodeURIComponent(slug)}`, { next: { tags: [TAGS.brand(slug), TAGS.brands], revalidate: 3600 } }),
+  apiRequest<BrandDto>(`/public/brands/${encodeURIComponent(slug)}`, { next: { tags: [TAGS.brand(slug), TAGS.brands], revalidate: 3600 } }).then(normalizeBrand),
 );
 
 export const getServices = cache(() =>
@@ -58,7 +59,7 @@ export const getServices = cache(() =>
 );
 
 export const getService = cache((slug: string) =>
-  apiRequest<ServiceDto>(`/public/services/${encodeURIComponent(slug)}`, { next: { tags: [TAGS.service(slug), TAGS.services], revalidate: 3600 } }),
+  apiRequest<ServiceDto>(`/public/services/${encodeURIComponent(slug)}`, { next: { tags: [TAGS.service(slug), TAGS.services], revalidate: 3600 } }).then(normalizeService),
 );
 
 export const getVideos = cache((query: Q = {}) =>
@@ -110,7 +111,8 @@ export const getSlugs = cache((type: "products" | "brands" | "services" | "posts
 );
 
 export const getMenus = cache(() =>
-  apiRequest<{ data: MenuDto[] }>("/public/menus", { next: { tags: [TAGS.menus], revalidate: 3600 } }),
+  apiRequest<{ data: MenuDto[] }>("/public/menus", { next: { tags: [TAGS.menus], revalidate: 3600 } }).then((r) => ({ data: normalizeMenus(r.data) })),
 );
 
 export const ISR_DEFAULT = ISR;
+export { normalizeVideo };

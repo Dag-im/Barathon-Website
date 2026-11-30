@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const isProd = process.env.NODE_ENV === "production";
 const mediaBase = process.env.NEXT_PUBLIC_MEDIA_BASE_URL;
 const apiInternal = process.env.API_INTERNAL_URL ?? "http://localhost:3001";
+// Origin that serves the public media bucket (MinIO or a CDN). When set, /media/* on this site is proxied there, so
+// NEXT_PUBLIC_MEDIA_BASE_URL can point at the web origin (defect D14). Rewrites are fixed at build time.
+const mediaProxyTarget = (process.env.MEDIA_PROXY_TARGET ?? "").replace(/\/+$/, "");
 
 const mediaHost = (() => {
   if (!mediaBase) return null;
@@ -46,7 +49,8 @@ const nextConfig: NextConfig = {
     ],
   },
   async redirects() {
-    // Legacy URLs from the live site (plan 5.11). The CMS redirect table is resolved at runtime in not-found.tsx.
+    // Static legacy URLs from the live site (plan 5.11). Id-based legacy URLs (/product/<id>, /company/<id>, /comapny/<id>)
+    // and CMS redirects are resolved at request time in src/middleware.ts from the API redirect table.
     const permanent = (source: string, destination: string) => ({ source, destination, permanent: true });
     return [
       permanent("/home", "/"),
@@ -56,10 +60,7 @@ const nextConfig: NextConfig = {
       permanent("/contact-us", "/contact"),
       permanent("/contactus", "/contact"),
       permanent("/service", "/services"),
-      permanent("/comapny/:id", "/brands"),
-      permanent("/company/:id", "/brands"),
-      permanent("/companies/:id", "/brands"),
-      permanent("/product/:id", "/products"),
+      permanent("/companies", "/brands"),
     ];
   },
   async rewrites() {
@@ -68,6 +69,7 @@ const nextConfig: NextConfig = {
         source: "/api/v1/:path*",
         destination: `${apiInternal}/api/v1/:path*`,
       },
+      ...(mediaProxyTarget ? [{ source: "/media/:path*", destination: `${mediaProxyTarget}/:path*` }] : []),
     ];
   },
   async headers() {

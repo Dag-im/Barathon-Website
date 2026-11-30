@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPost } from "@/lib/api/public";
+import { getPost, getSlugs } from "@/lib/api/public";
 import { ApiError } from "@/lib/api/errors";
 import { toMetadata } from "@/lib/seo/metadata";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -12,6 +12,14 @@ import { ShareButton } from "@/components/content/share-button";
 import { formatDate } from "@/lib/utils/format";
 import { JsonLd } from "@/components/seo-jsonld";
 import { absoluteUrl } from "@/lib/seo/urls";
+import { seoJsonLd } from "@/lib/seo/jsonld";
+
+/** Prerender the known slugs at build time; unknown slugs render on demand and are cached (ISR). */
+export async function generateStaticParams() {
+  const list = await getSlugs("posts").catch(() => null);
+  return (list?.data ?? []).map((x) => ({ slug: x.slug }));
+}
+
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -48,7 +56,7 @@ export default async function PostPage({ params }: Props) {
       {p.related.length ? (
         <section className="section-md bg-white"><div className="container-site"><h2 className="t-h2 mb-10">Related news</h2><ul className="grid gap-8 md:grid-cols-3">{p.related.slice(0, 3).map((r) => <li key={r.id}><PostCard post={r} /></li>)}</ul></div></section>
       ) : null}
-      <JsonLd data={p.seo.jsonLd} />
+      <JsonLd data={seoJsonLd(p.seo.jsonLd)} />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPage } from "@/lib/api/public";
+import { getPage, getSlugs } from "@/lib/api/public";
 import { ApiError } from "@/lib/api/errors";
 import { toMetadata } from "@/lib/seo/metadata";
 import { PageHeader } from "@/components/layout/page-header";
@@ -8,6 +8,14 @@ import { SectionRenderer } from "@/components/sections/section-renderer";
 import { RichHtml } from "@/components/content/rich-html";
 import { JsonLd } from "@/components/seo-jsonld";
 import { RESERVED_SLUGS } from "@/lib/constants";
+import { seoJsonLd } from "@/lib/seo/jsonld";
+
+/** Prerender the known slugs at build time; unknown slugs render on demand and are cached (ISR). */
+export async function generateStaticParams() {
+  const list = await getSlugs("pages").catch(() => null);
+  return (list?.data ?? []).map((x) => ({ slug: x.slug }));
+}
+
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -43,7 +51,7 @@ export default async function GenericPage({ params }: Props) {
           </div>
         </section>
       )}
-      <JsonLd data={page.seo.jsonLd} />
+      <JsonLd data={seoJsonLd(page.seo.jsonLd)} />
     </>
   );
 }

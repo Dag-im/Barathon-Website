@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getSite } from "@/lib/api/public";
+import { siteDisplayName } from "@/lib/site-contact";
 import Link from "next/link";
 import { getBrands } from "@/lib/api/public";
 import { listMetadata } from "@/lib/seo/list";
@@ -11,7 +13,10 @@ import { Button } from "@/components/ui/button";
 import { JsonLd } from "@/components/seo-jsonld";
 import { breadcrumbList } from "@/lib/seo/jsonld";
 
-export const metadata: Metadata = listMetadata({ title: "Brands We Work With", description: "The principal brands and partners we represent in Ethiopia, including the official agent of Furukawa and Airman.", path: "/brands" });
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSite().catch(() => null);
+  return listMetadata({ title: "Brands We Work With", description: "The principal brands and partners we represent in Ethiopia, including the official agent of Furukawa and Airman.", path: "/brands" , siteName: siteDisplayName(site) });
+}
 
 export default async function BrandsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -59,7 +64,6 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
           <Button asChild variant="primary" className="bg-white text-[#111827] hover:bg-[#EEF1F8]"><Link href="/contact?subject=partnership">Tell us what you need</Link></Button>
         </div>
       </Section>
-      <JsonLd data={breadcrumbList([{ label: "Home", href: "/" }, { label: "Brands", href: "/brands" }])} />
     </>
   );
 }

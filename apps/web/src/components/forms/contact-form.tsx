@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useRef, useEffect } from "react";
+import { useState, useTransition, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,17 +12,23 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { contactSchema, SUBJECTS, type ContactInput } from "@/lib/forms/contact";
 import { submitContactAction } from "@/app/actions/contact";
+import { CaptchaSlot } from "@/components/forms/captcha-slot";
 import { cn } from "@/lib/utils";
 
 type Prefill = { subject: string; productSlug: string; serviceSlug: string; brandSlug: string };
 
-/** Contact form (plan 6.8, design 6.3). Honeypot and time trap; API errors map to fields. */
-export function ContactForm({ prefill }: { prefill: Prefill }) {
+/**
+ * Contact form (plan 6.8, design 6.3). Honeypot and time trap; API errors map to fields.
+ * Progressive enhancement: the form posts to /api/contact when JavaScript is unavailable (defect gap).
+ */
+export function ContactForm({ prefill, captchaProvider }: { prefill: Prefill; captchaProvider?: string | null }) {
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState<{ reference: string | null; message: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const startedAt = useRef<number>(0);
   const [product, setProduct] = useState(prefill.productSlug);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const onToken = useCallback((t: string | null) => setCaptchaToken(t), []);
 
   const form = useForm<ContactInput>({
     resolver: zodResolver(contactSchema),
@@ -44,7 +50,7 @@ export function ContactForm({ prefill }: { prefill: Prefill }) {
   const onSubmit = (values: ContactInput) => {
     setFormError(null);
     startTransition(async () => {
-      const res = await submitContactAction({ ...values, productSlug: product, formStartedAt: startedAt.current });
+      const res = await submitContactAction({ ...values, productSlug: product, formStartedAt: startedAt.current, captchaToken: captchaToken ?? undefined });
       if (res.ok) {
         setDone({ reference: res.reference, message: res.message });
         reset();
@@ -85,7 +91,8 @@ export function ContactForm({ prefill }: { prefill: Prefill }) {
     ) : null;
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="grid gap-5" aria-busy={pending || undefined}>
+    <form noValidate action="/api/contact" method="post" onSubmit={handleSubmit(onSubmit)} className="grid gap-5" aria-busy={pending || undefined}>
+      <input type="hidden" name="productSlug" value={product} />
       {formError ? (
         <div role="alert" className="flex items-start gap-2 border border-[#FCA5A5] bg-[#FEE2E2] p-4 text-[#991B1B]"><AlertCircle aria-hidden className="mt-0.5 size-5" />{formError}</div>
       ) : null}
@@ -135,6 +142,7 @@ export function ContactForm({ prefill }: { prefill: Prefill }) {
         </label>
         {err("consent")}
       </div>
+      <CaptchaSlot provider={captchaProvider} onToken={onToken} />
       {/* Honeypot: hidden from people and assistive tech; bots tend to fill it. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-0 overflow-hidden">
         <label>Leave this field empty<input tabIndex={-1} autoComplete="off" {...register("website")} /></label>

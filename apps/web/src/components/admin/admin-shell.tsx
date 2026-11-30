@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { LayoutDashboard, Home as HomeIcon, Info, Package, Factory, Wrench, Video, Quote, HelpCircle, Newspaper, Image as ImageIcon, Mail, Settings, Menu as MenuIcon, Search, Link2, ScrollText, UserCog, LogOut, Sun, Moon, ArrowUpRight } from "lucide-react";
+import { FileText, LayoutDashboard, Home as HomeIcon, Info, Package, Factory, Wrench, Video, Quote, HelpCircle, Newspaper, Image as ImageIcon, Mail, Settings, Menu as MenuIcon, Search, Link2, ScrollText, UserCog, LogOut, Sun, Moon, ArrowUpRight } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/layout/logo";
@@ -24,6 +24,9 @@ const GROUPS: { label: string; items: Item[] }[] = [
     { href: "/admin/testimonials", label: "Testimonials", icon: Quote },
     { href: "/admin/faq", label: "FAQ", icon: HelpCircle },
     { href: "/admin/news", label: "News", icon: Newspaper },
+    { href: "/admin/subsidiaries", label: "Subsidiaries", icon: Factory },
+    { href: "/admin/pages", label: "Pages", icon: FileText },
+    { href: "/admin/product-categories", label: "Categories", icon: Package },
   ] },
   { label: "Media", items: [{ href: "/admin/media", label: "Media library", icon: ImageIcon }] },
   { label: "Inbox", items: [{ href: "/admin/messages", label: "Messages", icon: Mail }] },

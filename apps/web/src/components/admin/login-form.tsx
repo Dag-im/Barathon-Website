@@ -40,7 +40,7 @@ export function LoginForm({ next }: { next: string | null }) {
 
   return (
     <div>
-      <h1 className="font-display text-[28px] leading-8 font-bold text-center">Baraton Login</h1>
+      <h1 className="font-display text-[28px] leading-8 font-bold text-center">Sign in</h1>
       {error ? <div role="alert" className="mt-4 flex items-start gap-2 border border-[#FCA5A5] bg-[#FEE2E2] p-3 text-[#991B1B]"><AlertCircle aria-hidden className="mt-0.5 size-4" />{error}</div> : null}
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-6 grid gap-4" aria-busy={busy || undefined}>
         <div className="grid gap-1.5">

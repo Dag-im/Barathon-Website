@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { Controller, useForm, type Control, type FieldValues } from "react-hook-form";
 import { Plus, Pencil, Trash2, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { adminApi, type AdminRow } from "@/lib/api/admin";
+import { apiRequest } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import type { Paginated } from "@/lib/api/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,39 +17,57 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { StatusEmpty } from "@/components/content/status-empty";
 import { Badge } from "@/components/ui/badge";
+import { MediaField, type MediaValue } from "@/components/admin/media-picker";
+import { RichTextField } from "@/components/admin/rich-text-field";
+import { apiFieldMessages } from "@/components/admin/forms/form-kit";
 import { cn } from "@/lib/utils";
+import { SeoPanel, seoBody, seoDefaults, type SeoValues } from "@/components/admin/seo-panel";
 
 export interface FieldDef {
   key: string;
   label: string;
-  type: "text" | "url" | "number" | "slug" | "textarea" | "html" | "select" | "checkbox" | "list";
+  type: "text" | "url" | "number" | "slug" | "textarea" | "html" | "select" | "checkbox" | "list" | "media" | "relation" | "tags";
   required?: boolean;
   rows?: number;
   help?: string;
   options?: { value: string; label: string }[];
+  /** For type "relation": list endpoint and label field (for example brands, name). */
+  relation?: { resource: string; labelKey: string; query?: Record<string, string> };
+  /** For type "media": the media kind to offer in the picker. */
+  mediaKind?: "IMAGE" | "DOCUMENT" | "VIDEO" | "ICON" | "SVG";
+  /** Optional nullable text: empty input is sent as null. */
+  nullable?: boolean;
+  /** Value used when a new record is created. */
+  defaultValue?: unknown;
 }
 
-export interface ColumnDef { key: string; label: string; render?: (row: AdminRow) => React.ReactNode }
+export interface ColumnDef { key: string; label: string; render?: (row: AdminRow) => ReactNode }
 
 const STATUS_TONE: Record<string, string> = {
   PUBLISHED: "bg-[#DCFCE7] text-[#166534]", DRAFT: "bg-[#F1F3F5] text-[#374151]", ARCHIVED: "bg-[#FEF3C7] text-[#92400E]", NEW: "bg-[#F4DDDF] text-[#6D3034]", READ: "bg-[#F1F3F5] text-[#374151]",
 };
 
-/** Generic CRUD screen (plan 8.1 EntityListScreen + 8.5 EntityFormScreen, dialog form). */
+/** Generic CRUD list (plan 8.1). Editors can replace the dialog with `renderForm` for complex resources. */
 export function ResourceScreen({
-  title, resource, singular, columns, fields, emptyTitle, canPublish = true, canCreate = true, extraQuery, toForm, fromForm,
+  title, resource, singular, columns, fields, emptyTitle, canPublish = true, canCreate = true, canDelete = true, extraQuery, toForm, fromForm, renderForm, searchPlaceholder, nameKey = "title", seo,
 }: {
   title: string; resource: string; singular: string; columns: ColumnDef[]; fields: FieldDef[];
-  emptyTitle: string; canPublish?: boolean; canCreate?: boolean; extraQuery?: Record<string, string>;
+  emptyTitle: string; canPublish?: boolean; canCreate?: boolean; canDelete?: boolean; extraQuery?: Record<string, string>;
   toForm?: (row: AdminRow) => Record<string, unknown>; fromForm?: (values: Record<string, unknown>) => Record<string, unknown>;
+  /** Replaces the generic dialog form with a bespoke editor. */
+  renderForm?: (args: { row: AdminRow | null; onClose: () => void; onSaved: () => void }) => ReactNode;
+  searchPlaceholder?: string;
+  /** Row field used to name the item in button labels. */
+  nameKey?: string;
+  /** When set, the form shows the SEO panel and sends `seo` (SeoInput) with the record. */
+  seo?: { basePath: string; entity: string };
 }) {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [editing, setEditing] = useState<AdminRow | "new" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AdminRow | null>(null);
-  const key = ["admin", resource, q, status];
-  const list = useQuery({ queryKey: key, queryFn: () => adminApi.list(resource, { q, status, ...extraQuery }) });
+  const list = useQuery({ queryKey: ["admin", resource, q, status, extraQuery ?? {}], queryFn: () => adminApi.list(resource, { q, status, ...extraQuery }) });
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ["admin", resource] });
   const transition = useMutation({
@@ -57,11 +77,12 @@ export function ResourceScreen({
   });
   const remove = useMutation({
     mutationFn: (id: string) => adminApi.remove(resource, id),
-    onSuccess: () => { toast.success("Deleted"); setConfirmDelete(null); invalidate(); },
+    onSuccess: () => { toast.success("Moved to trash"); setConfirmDelete(null); invalidate(); },
     onError: (e) => toast.error(e instanceof ApiError ? e.message : "Delete failed"),
   });
 
   const rows = list.data?.data ?? [];
+  const nameOf = (r: AdminRow) => String(r[nameKey] ?? r.title ?? r.name ?? r.question ?? r.quote ?? singular);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -72,7 +93,7 @@ export function ResourceScreen({
         {canCreate ? <Button onClick={() => setEditing("new")}><Plus aria-hidden className="size-4" />New {singular}</Button> : null}
       </div>
       <div className="flex flex-wrap items-center gap-2 border-b border-[#E5E7EB] pb-3">
-        <Input placeholder={`Search ${title.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} className="h-9 w-72" aria-label="Search" />
+        <Input placeholder={searchPlaceholder ?? `Search ${title.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} className="h-9 w-72" aria-label="Search" />
         <select value={status} onChange={(e) => setStatus(e.target.value)} className="h-9 border border-[#878F9D] bg-white px-2" aria-label="Status filter">
           <option value="">All statuses</option>
           <option value="PUBLISHED">Published</option>
@@ -85,7 +106,7 @@ export function ResourceScreen({
       ) : list.isPending ? (
         <div className="space-y-2" aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-10 animate-pulse bg-[#E5E7EB]" />)}</div>
       ) : rows.length === 0 ? (
-        <StatusEmpty title={`No ${title.toLowerCase()} found`} action={canCreate ? <Button size="sm" onClick={() => setEditing("new")}>Add your first {singular}</Button> : null} />
+        <StatusEmpty title={emptyTitle} action={canCreate ? <Button size="sm" onClick={() => setEditing("new")}>Add your first {singular}</Button> : null} />
       ) : (
         <div className="overflow-x-auto border border-[#E5E7EB] bg-white">
           <table className="w-full text-left text-[14px]">
@@ -95,20 +116,24 @@ export function ResourceScreen({
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} className="border-t border-[#E5E7EB] hover:bg-[#F8F9FA]">
-                  {columns.map((c) => <td key={c.key} className="px-3 py-2.5 align-top">{c.render ? c.render(r) : String(r[c.key] ?? "")}</td>)}
+                <tr key={r.id} className="border-t border-[#E5E7EB] align-top hover:bg-[#F8F9FA]">
+                  {columns.map((c) => <td key={c.key} className="px-3 py-2.5">{c.render ? c.render(r) : String(r[c.key] ?? "")}</td>)}
                   <td className="px-3 py-2.5">
-                    <div className="flex justify-end gap-1">
+                    <div className="flex flex-wrap justify-end gap-1">
                       {r.status ? <span className={cn("me-2 inline-flex h-6 items-center px-2 text-xs font-medium", STATUS_TONE[String(r.status)] ?? "bg-[#F1F3F5]")}>{String(r.status).toLowerCase()}</span> : null}
                       {canPublish && r.status ? (
-                        <Button variant="ghost" size="icon-sm" aria-label={r.status === "PUBLISHED" ? `Unpublish ${String(r.title ?? r.name ?? singular)}` : `Publish ${String(r.title ?? r.name ?? singular)}`} onClick={() => transition.mutate({ id: r.id, action: r.status === "PUBLISHED" ? "unpublish" : "publish" })}>
+                        <Button variant="ghost" size="icon-sm" aria-label={r.status === "PUBLISHED" ? `Unpublish ${nameOf(r)}` : `Publish ${nameOf(r)}`} onClick={() => transition.mutate({ id: r.id, action: r.status === "PUBLISHED" ? "unpublish" : "publish" })}>
                           {r.status === "PUBLISHED" ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
                         </Button>
                       ) : null}
-                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${String(r.title ?? r.name ?? r.source ?? singular)}`} onClick={() => setEditing(r)}><Pencil aria-hidden className="size-4" /></Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Delete ${String(r.title ?? r.name ?? r.source ?? singular)}`} onClick={() => setConfirmDelete(r)}><Trash2 aria-hidden className="size-4 text-[#B91C1C]" /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${nameOf(r)}`} onClick={() => setEditing(r)}><Pencil aria-hidden className="size-4" /></Button>
+                      {canDelete ? <Button variant="ghost" size="icon-sm" aria-label={`Delete ${nameOf(r)}`} onClick={() => setConfirmDelete(r)}><Trash2 aria-hidden className="size-4 text-[#B91C1C]" /></Button> : null}
                     </div>
-                    {r.warnings?.length ? <Badge variant="outline" className="mt-1 border-[#FCD34D] text-[#92400E]">{r.warnings.length} warning{r.warnings.length > 1 ? "s" : ""}</Badge> : null}
+                    {r.warnings?.length ? (
+                      <ul className="mt-1 space-y-0.5 text-end" aria-label="Warnings">
+                        {r.warnings.map((w) => <li key={w.code} className="text-xs text-[#92400E]" title={w.message}>{w.message}</li>)}
+                      </ul>
+                    ) : null}
                   </td>
                 </tr>
               ))}
@@ -116,7 +141,8 @@ export function ResourceScreen({
           </table>
         </div>
       )}
-      {editing ? (
+      {editing && renderForm ? renderForm({ row: editing === "new" ? null : editing, onClose: () => setEditing(null), onSaved: () => { setEditing(null); invalidate(); } }) : null}
+      {editing && !renderForm ? (
         <ResourceForm
           key={editing === "new" ? "new" : editing.id}
           resource={resource}
@@ -125,6 +151,7 @@ export function ResourceScreen({
           row={editing === "new" ? null : editing}
           toForm={toForm}
           fromForm={fromForm}
+          seo={seo}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); invalidate(); }}
         />
@@ -145,70 +172,124 @@ export function ResourceScreen({
   );
 }
 
-function ResourceForm({ resource, singular, fields, row, toForm, fromForm, onClose, onSaved }: {
+/** Option list for a relation field (the referenced resource, first 100 records). */
+function useRelationOptions(f: FieldDef) {
+  return useQuery({
+    queryKey: ["admin", "relation", f.relation?.resource, f.relation?.query ?? {}],
+    enabled: Boolean(f.relation),
+    queryFn: () => apiRequest<Paginated<AdminRow>>(`/admin/${f.relation!.resource}`, { query: { pageSize: 100, ...(f.relation?.query ?? {}) } }),
+    select: (d) => d.data.map((r) => ({ value: r.id, label: String(r[f.relation!.labelKey] ?? r.id) })),
+  });
+}
+
+function RelationSelect({ f, control, error }: { f: FieldDef; control: Control<FieldValues>; error?: string }) {
+  const opts = useRelationOptions(f);
+  return (
+    <Controller control={control} name={f.key} render={({ field }) => (
+      <div className="grid gap-1.5">
+        <Label htmlFor={`f-${f.key}`}>{f.label}{f.required ? <span className="text-[#B91C1C]" aria-hidden> *</span> : null}</Label>
+        <select id={`f-${f.key}`} className="h-9 border border-[#878F9D] bg-white px-2" value={field.value ?? ""} onChange={(e) => field.onChange(e.target.value || null)} aria-invalid={error ? true : undefined}>
+          <option value="">None</option>
+          {(opts.data ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        {opts.isError ? <p className="text-xs text-[#B91C1C]">Could not load options</p> : null}
+        {f.help ? <p className="text-xs text-[#6B7280]">{f.help}</p> : null}
+        {error ? <p role="alert" className="text-xs text-[#B91C1C]">{error}</p> : null}
+      </div>
+    )} />
+  );
+}
+
+function ResourceForm({ resource, singular, fields, row, toForm, fromForm, onClose, onSaved, seo }: {
   resource: string; singular: string; fields: FieldDef[]; row: AdminRow | null; toForm?: (r: AdminRow) => Record<string, unknown>; fromForm?: (v: Record<string, unknown>) => Record<string, unknown>; onClose: () => void; onSaved: () => void;
+  seo?: { basePath: string; entity: string };
 }) {
-  const initial = row ? (toForm ? toForm(row) : Object.fromEntries(fields.map((f) => [f.key, f.type === "list" ? ((row[f.key] as string[] | undefined) ?? []).join("\n") : row[f.key] ?? (f.type === "checkbox" ? false : "")]))) : Object.fromEntries(fields.map((f) => [f.key, f.type === "checkbox" ? false : ""]));
-  const { register, handleSubmit, setError, formState: { errors } } = useForm<Record<string, unknown>>({ defaultValues: initial });
+  const initial: Record<string, unknown> = row
+    ? (toForm ? toForm(row) : Object.fromEntries(fields.map((f) => [f.key, valueFromRow(row, f)])))
+    : Object.fromEntries(fields.map((f) => [f.key, f.defaultValue !== undefined ? f.defaultValue : f.type === "checkbox" ? false : f.type === "media" || f.type === "relation" ? null : ""]));
+  if (seo) initial.seo = seoDefaults(row?.seo as Record<string, unknown> | undefined);
+  const { register, handleSubmit, setError, control, watch, formState: { errors } } = useForm<Record<string, unknown>>({ defaultValues: initial });
   const save = useMutation({
     mutationFn: (values: Record<string, unknown>) => {
-      const body = fromForm ? fromForm(values) : Object.fromEntries(fields.map((f) => {
-        const v = values[f.key];
-        if (f.type === "list") return [f.key, String(v ?? "").split("\n").map((s) => s.trim()).filter(Boolean)];
-        if (f.type === "number") return [f.key, Number(v) || 0];
-        return [f.key, v];
-      }));
+      const body: Record<string, unknown> = { ...(fromForm ? fromForm(values) : defaultPayload(fields, values)) };
+      if (seo) body.seo = seoBody(values.seo as SeoValues | undefined);
       return row ? adminApi.update(resource, row.id, { ...body, expectedVersion: row.version }) : adminApi.create(resource, body);
     },
     onSuccess: () => { toast.success("Saved"); onSaved(); },
     onError: (e) => {
       if (e instanceof ApiError && e.status === 422) {
-        for (const [k, v] of Object.entries(e.fieldErrors())) setError(k, { message: v });
-        toast.error("Please correct the highlighted fields");
-      } else toast.error(e instanceof ApiError && e.status === 409 ? "This item was changed elsewhere. Reload and try again." : "Could not save");
+        for (const d of e.details) if (d.field && d.field !== "body") setError(d.field, { message: d.message });
+        toast.error(apiFieldMessages(e.details).slice(0, 2).join(" · ") || "Please correct the highlighted fields");
+      } else toast.error(e instanceof ApiError && e.status === 409 ? "This item was changed elsewhere. Reload and try again." : e instanceof ApiError ? e.message : "Could not save");
     },
   });
-  const requiredErr = (f: FieldDef) => (errors[f.key] as { message?: string } | undefined)?.message;
+  const errorOf = (k: string) => (errors[k] as { message?: string } | undefined)?.message;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[720px]">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-[760px]">
         <DialogHeader>
           <DialogTitle>{row ? `Edit ${singular}` : `New ${singular}`}</DialogTitle>
           <DialogDescription>Changes are saved as a draft until you publish.</DialogDescription>
         </DialogHeader>
-        <form id="resource-form" noValidate onSubmit={handleSubmit((v) => {
-          for (const f of fields) if (f.required && f.type !== "checkbox" && !String(v[f.key] ?? "").trim()) { setError(f.key, { message: `${f.label} is required` }); return; }
+        <form id="resource-form" noValidate className="grid gap-4" onSubmit={handleSubmit((v) => {
+          for (const f of fields) {
+            if (!f.required) continue;
+            const empty = f.type === "media" || f.type === "relation" ? !v[f.key] : f.type === "checkbox" ? false : !String(v[f.key] ?? "").trim();
+            if (empty) { setError(f.key, { message: `${f.label} is required` }); return; }
+          }
           save.mutate(v);
-        })} className="grid gap-4">
+        })}>
           {fields.map((f) => {
             const id = `f-${f.key}`;
-            const err = requiredErr(f);
+            const err = errorOf(f.key);
             const common = { "aria-invalid": Boolean(err) || undefined, "aria-describedby": err ? `${id}-err` : undefined };
-            return (
-              <div key={f.key} className={cn(f.type === "checkbox" ? "flex items-center gap-2" : "grid gap-1.5")}>
-                {f.type === "checkbox" ? (
-                  <>
-                    <input id={id} type="checkbox" className="size-4 accent-[#2F447D]" {...register(f.key)} />
-                    <Label htmlFor={id}>{f.label}</Label>
-                  </>
-                ) : (
+            if (f.type === "checkbox") {
+              return (
+                <div key={f.key} className="flex items-start gap-2">
+                  <input id={id} type="checkbox" className="mt-1 size-4 accent-[#2F447D]" {...register(f.key)} />
+                  <div><Label htmlFor={id}>{f.label}</Label>{f.help ? <p className="text-xs text-[#6B7280]">{f.help}</p> : null}</div>
+                </div>
+              );
+            }
+            if (f.type === "html") {
+              return <Controller key={f.key} control={control} name={f.key} render={({ field }) => <RichTextField id={id} label={f.label} value={String(field.value ?? "")} onChange={field.onChange} help={f.help} />} />;
+            }
+            if (f.type === "media") {
+              return <Controller key={f.key} control={control} name={f.key} render={({ field }) => (
+                <MediaField label={f.label} value={(field.value as MediaValue | null) ?? null} onChange={(m) => field.onChange(m)} kind={f.mediaKind} help={f.help} required={f.required} />
+              )} />;
+            }
+            if (f.type === "relation") return <RelationSelect key={f.key} f={f} control={control} error={err} />;
+            if (f.type === "select") {
+              return (
+                <div key={f.key} className="grid gap-1.5">
                   <Label htmlFor={id}>{f.label}{f.required ? <span className="text-[#B91C1C]" aria-hidden> *</span> : null}</Label>
-                )}
-                {f.type === "textarea" || f.type === "html" || f.type === "list" ? (
-                  <Textarea id={id} rows={f.type === "textarea" ? (f.rows ?? 3) : f.type === "list" ? 4 : 10} className={cn(f.type === "html" && "font-mono text-[13px]")} {...register(f.key)} {...common} />
-                ) : f.type === "select" ? (
                   <select id={id} className="h-9 border border-[#878F9D] bg-white px-2" {...register(f.key)} {...common}>
                     <option value="">Choose...</option>
                     {(f.options ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
-                ) : f.type === "checkbox" ? null : (
+                  {f.help ? <p className="text-xs text-[#6B7280]">{f.help}</p> : null}
+                  {err ? <p id={`${id}-err`} role="alert" className="text-xs text-[#B91C1C]">{err}</p> : null}
+                </div>
+              );
+            }
+            const isArea = f.type === "textarea" || f.type === "list" || f.type === "tags";
+            return (
+              <div key={f.key} className="grid gap-1.5">
+                <Label htmlFor={id}>{f.label}{f.required ? <span className="text-[#B91C1C]" aria-hidden> *</span> : null}</Label>
+                {isArea ? (
+                  <Textarea id={id} rows={f.rows ?? (f.type === "list" ? 4 : 3)} {...register(f.key)} {...common} />
+                ) : (
                   <Input id={id} type={f.type === "number" ? "number" : f.type === "url" ? "url" : "text"} className="h-9" {...register(f.key)} {...common} />
                 )}
                 {f.help ? <p className="text-xs text-[#6B7280]">{f.help}</p> : null}
-                {err ? <p id={`${id}-err`} className="text-xs text-[#B91C1C]" role="alert">{err}</p> : null}
+                {err ? <p id={`${id}-err`} role="alert" className="text-xs text-[#B91C1C]">{err}</p> : null}
               </div>
             );
           })}
+          {seo ? (
+            <SeoPanel entity={seo.entity} basePath={seo.basePath} slug={row?.slug as string | undefined} fallbackTitle={String(watch("title") ?? watch("name") ?? "")} fallbackDescription={String(watch("shortDescription") ?? watch("excerpt") ?? "")} register={register} watch={watch} control={control} />
+          ) : null}
         </form>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -218,3 +299,32 @@ function ResourceForm({ resource, singular, fields, row, toForm, fromForm, onClo
     </Dialog>
   );
 }
+
+function valueFromRow(row: AdminRow, f: FieldDef): unknown {
+  const v = row[f.key];
+  if (f.type === "list") return ((v as string[] | undefined) ?? []).join("\n");
+  if (f.type === "tags") return ((v as string[] | undefined) ?? []).join(", ");
+  if (f.type === "media") return v ?? null;
+  if (f.type === "relation") return v ?? null;
+  if (f.type === "checkbox") return Boolean(v);
+  return v ?? "";
+}
+
+/** Default mapping from form values to the API body (empty optional text becomes null). */
+function defaultPayload(fields: FieldDef[], values: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const f of fields) {
+    const v = values[f.key];
+    if (f.type === "list") out[f.key] = String(v ?? "").split("\n").map((s) => s.trim()).filter(Boolean);
+    else if (f.type === "tags") out[f.key] = String(v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+    else if (f.type === "number") out[f.key] = v === "" || v === null || v === undefined ? null : Number(v);
+    else if (f.type === "media") out[f.key] = (v as MediaValue | null)?.id ?? null;
+    else if (f.type === "relation") out[f.key] = v || null;
+    else if (f.type === "checkbox") out[f.key] = Boolean(v);
+    else if (typeof v === "string") out[f.key] = f.nullable || f.type === "url" ? (v.trim() || null) : v;
+    else out[f.key] = v;
+  }
+  return out;
+}
+
+export { defaultPayload, valueFromRow };

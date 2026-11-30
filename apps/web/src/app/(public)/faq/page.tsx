@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getSite } from "@/lib/api/public";
+import { siteDisplayName } from "@/lib/site-contact";
 import Link from "next/link";
 import { getFaqs } from "@/lib/api/public";
 import { listMetadata } from "@/lib/seo/list";
@@ -11,7 +13,10 @@ import { faqPage } from "@/lib/seo/jsonld";
 import { stripTags } from "@/lib/utils/html";
 import { Button } from "@/components/ui/button";
 
-export const metadata: Metadata = listMetadata({ title: "Frequently Asked Questions", description: "Answers to common questions about ordering, parts, service and delivery.", path: "/faq" });
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSite().catch(() => null);
+  return listMetadata({ title: "Frequently Asked Questions", description: "Answers to common questions about ordering, parts, service and delivery.", path: "/faq" , siteName: siteDisplayName(site) });
+}
 
 export default async function FaqPage() {
   const { data } = await getFaqs();

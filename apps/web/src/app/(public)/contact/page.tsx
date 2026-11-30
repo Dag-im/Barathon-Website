@@ -5,14 +5,14 @@ import { ContactForm } from "@/components/forms/contact-form";
 import { MapEmbed } from "@/components/forms/map-embed";
 import { Section } from "@/components/sections/section";
 import { JsonLd } from "@/components/seo-jsonld";
-import { breadcrumbList, localBusiness } from "@/lib/seo/jsonld";
+import { localBusiness } from "@/lib/seo/jsonld";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
 import { SocialIcon } from "@/components/icons/social";
 import { absoluteUrl } from "@/lib/seo/urls";
 
 export const metadata: Metadata = {
-  title: { absolute: "Contact Us | Baraton Group Co." },
-  description: "Contact Baraton Group Co. in Addis Ababa: phone, email and address. Send a quote or service request through the form.",
+  title: "Contact Us",
+  description: "Contact us by phone, email or the form. Send a quote or service request and our team will reply.",
   alternates: { canonical: absoluteUrl("/contact") },
   openGraph: { title: "Contact Us", url: absoluteUrl("/contact") },
 };
@@ -87,7 +87,7 @@ export default async function ContactPage({ searchParams }: { searchParams: SP }
           <div className="order-1 p-8 md:order-2 md:col-span-7 lg:p-12">
             <h2 className="t-h3 text-foreground">Send us a message</h2>
             <div className="mt-8">
-              <ContactForm prefill={prefill} />
+              <ContactForm prefill={prefill} captchaProvider={site.contactForm?.captchaProvider} />
             </div>
           </div>
         </div>
@@ -100,7 +100,6 @@ export default async function ContactPage({ searchParams }: { searchParams: SP }
       <JsonLd data={[
         { "@type": "ContactPage", name: "Contact Us", url: absoluteUrl("/contact") },
         ...offices.map((o) => localBusiness(o, site)),
-        breadcrumbList([{ label: "Home", href: "/" }, { label: "Contact Us", href: "/contact" }]),
       ]} />
     </>
   );

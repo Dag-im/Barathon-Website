@@ -28,7 +28,11 @@ export function ChangePasswordForm({ forced = false }: { forced?: boolean }) {
       router.refresh();
     } catch (e) {
       setBusy(false);
-      if (e instanceof ApiError && e.status === 422) setError("newPassword", { message: e.message });
+      if (e instanceof ApiError && e.status === 422) {
+        // Show the API's own reason (for example "must differ from the default password"), not the generic "Validation failed".
+        const detail = e.details.find((d) => d.message && (d.field === "newPassword" || d.field === "body" || !d.field));
+        setError("newPassword", { message: detail?.message || e.message });
+      }
       else if (e instanceof ApiError && e.status === 401) setError("currentPassword", { message: "The current password is incorrect." });
       else toast.error("Could not change the password");
     }
@@ -49,12 +53,12 @@ export function ChangePasswordForm({ forced = false }: { forced?: boolean }) {
           <Label htmlFor="newPassword">New password</Label>
           <Input id="newPassword" type="password" autoComplete="new-password" className="h-11" aria-describedby="pw-help" {...register("newPassword", { required: true })} />
           <p id="pw-help" className="text-xs text-[#6B7280]">At least 12 characters. It must differ from the default password.</p>
-          {errors.newPassword ? <p className="text-xs text-[#B91C1C]">{errors.newPassword.message}</p> : null}
+          {errors.newPassword ? <p role="alert" className="text-sm text-[#B91C1C]">{errors.newPassword.message}</p> : null}
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="confirm">Confirm new password</Label>
           <Input id="confirm" type="password" autoComplete="new-password" className="h-11" {...register("confirm", { required: true })} />
-          {errors.confirm ? <p className="text-xs text-[#B91C1C]">{errors.confirm.message}</p> : null}
+          {errors.confirm ? <p role="alert" className="text-sm text-[#B91C1C]">{errors.confirm.message}</p> : null}
         </div>
         <Button type="submit" size="lg" loading={busy} disabled={busy}>Save password</Button>
       </form>

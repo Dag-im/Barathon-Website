@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getSite } from "@/lib/api/public";
+import { siteDisplayName } from "@/lib/site-contact";
 import Link from "next/link";
 import { getServices } from "@/lib/api/public";
 import { listMetadata } from "@/lib/seo/list";
@@ -9,7 +11,10 @@ import { Button } from "@/components/ui/button";
 import { JsonLd } from "@/components/seo-jsonld";
 import { breadcrumbList } from "@/lib/seo/jsonld";
 
-export const metadata: Metadata = listMetadata({ title: "Our Services", description: "Genuine parts and accessories, maintenance and service for rock drilling, compressed air and construction machinery in Ethiopia.", path: "/services" });
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSite().catch(() => null);
+  return listMetadata({ title: "Our Services", description: "Genuine parts and accessories, maintenance and service for rock drilling, compressed air and construction machinery in Ethiopia.", path: "/services" , siteName: siteDisplayName(site) });
+}
 
 export default async function ServicesPage() {
   const { data } = await getServices();
@@ -48,7 +53,6 @@ export default async function ServicesPage() {
           <Button asChild variant="primary" className="bg-white text-[#111827] hover:bg-[#EEF1F8]"><Link href="/contact?subject=service">Request a service</Link></Button>
         </div>
       </Section>
-      <JsonLd data={breadcrumbList([{ label: "Home", href: "/" }, { label: "Services", href: "/services" }])} />
     </>
   );
 }

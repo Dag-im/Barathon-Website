@@ -21,7 +21,10 @@ ARG NEXT_PUBLIC_DEFAULT_LOCALE=en
 ARG NEXT_PUBLIC_ENABLE_INDEXING=true
 ARG NEXT_PUBLIC_DEVELOPER_URL=
 ARG API_INTERNAL_URL=http://api:3001
-ENV NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_USE_MOCKS=0
+# Origin that serves /media/* (MinIO or CDN). Rewrites are fixed at build time, so pass the same value at build and run.
+ARG MEDIA_PROXY_TARGET=
+ENV NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_USE_MOCKS=0 API_INTERNAL_URL=${API_INTERNAL_URL} MEDIA_PROXY_TARGET=${MEDIA_PROXY_TARGET}
+# Builds the standalone server and copies static assets next to it (scripts/prepare-standalone.mjs).
 RUN pnpm --filter web build
 
 FROM node:22-alpine AS runner
@@ -29,9 +32,8 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 RUN addgroup -S app && adduser -S app -G app
 COPY --from=build --chown=app:app /repo/apps/web/.next/standalone ./
-COPY --from=build --chown=app:app /repo/apps/web/.next/static ./apps/web/.next/static
-COPY --from=build --chown=app:app /repo/apps/web/public ./apps/web/public
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1
+# Run the standalone server directly. Do not use `next start` with output: standalone.
 CMD ["node", "apps/web/server.js"]

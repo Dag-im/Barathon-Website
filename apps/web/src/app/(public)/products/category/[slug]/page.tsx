@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCategory, getProducts } from "@/lib/api/public";
+import { getCategory, getProducts, getSlugs } from "@/lib/api/public";
 import { ApiError } from "@/lib/api/errors";
 import { PageHeader } from "@/components/layout/page-header";
 import { ProductCard } from "@/components/products/product-card";
@@ -10,6 +10,14 @@ import { StatusEmpty } from "@/components/content/status-empty";
 import { PAGE_SIZES } from "@/lib/constants";
 import { toMetadata } from "@/lib/seo/metadata";
 import { JsonLd } from "@/components/seo-jsonld";
+import { seoJsonLd } from "@/lib/seo/jsonld";
+
+/** Prerender the known slugs at build time; unknown slugs render on demand and are cached (ISR). */
+export async function generateStaticParams() {
+  const list = await getSlugs("categories").catch(() => null);
+  return (list?.data ?? []).map((x) => ({ slug: x.slug }));
+}
+
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -46,7 +54,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           <Pagination page={data.meta.page} totalPages={data.meta.totalPages} total={data.meta.total} pageSize={data.meta.pageSize} basePath={`/products/category/${slug}`} params={{}} />
         </div>
       </section>
-      {cat.seo ? <JsonLd data={cat.seo.jsonLd} /> : null}
+      {cat.seo ? <JsonLd data={seoJsonLd(cat.seo.jsonLd)} /> : null}
     </>
   );
 }

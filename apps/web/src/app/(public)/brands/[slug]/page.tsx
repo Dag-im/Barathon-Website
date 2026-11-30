@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getBrand } from "@/lib/api/public";
+import { getBrand, getSlugs } from "@/lib/api/public";
 import { ApiError } from "@/lib/api/errors";
 import { toMetadata } from "@/lib/seo/metadata";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -15,6 +15,14 @@ import { JsonLd } from "@/components/seo-jsonld";
 import { videoObject } from "@/lib/seo/jsonld";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { Check, ArrowUpRight } from "lucide-react";
+import { seoJsonLd } from "@/lib/seo/jsonld";
+
+/** Prerender the known slugs at build time; unknown slugs render on demand and are cached (ISR). */
+export async function generateStaticParams() {
+  const list = await getSlugs("brands").catch(() => null);
+  return (list?.data ?? []).map((x) => ({ slug: x.slug }));
+}
+
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -69,7 +77,7 @@ export default async function BrandPage({ params }: Props) {
           <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{b.products.map((p) => <li key={p.id}><ProductCard product={p} /></li>)}</ul>
         </Section>
       ) : null}
-      <JsonLd data={[...b.seo.jsonLd, ...videoNodes]} />
+      <JsonLd data={[...seoJsonLd(b.seo.jsonLd), ...videoNodes]} />
     </>
   );
 }

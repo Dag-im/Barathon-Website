@@ -3,15 +3,49 @@ import { NextResponse, type NextRequest } from "next/server";
 const ACCESS = ["bt_at", "__Host-bt_at", "bt_rt", "__Secure-bt_rt"];
 const PUBLIC_ADMIN = ["/admin/login", "/admin/forgot-password"];
 const MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === "1" && (process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_ALLOW_MOCK_PRODUCTION === "1");
+const REDIRECT_TTL_MS = 60_000;
+
+type RedirectRule = { source: string; target: string; type: "MOVED_301" | "FOUND_302" | "TEMP_307" | "PERM_308"; match: "EXACT" | "PREFIX" };
+const STATUS: Record<RedirectRule["type"], number> = { MOVED_301: 301, FOUND_302: 302, TEMP_307: 307, PERM_308: 308 };
+
+let redirectCache: { at: number; rules: RedirectRule[] } | null = null;
+
+/**
+ * CMS redirect table (defect D13, item 5). Loaded from the API's public redirect list and cached in memory for 60 seconds
+ * per edge instance. Doing this here, instead of in a 404 handler, keeps every public page statically renderable
+ * (a `headers()` call in the global not-found page made the whole site dynamic). A failed lookup never blocks a page.
+ */
+async function cmsRedirects(): Promise<RedirectRule[]> {
+  if (redirectCache && Date.now() - redirectCache.at < REDIRECT_TTL_MS) return redirectCache.rules;
+  const base = (process.env.API_INTERNAL_URL ?? "http://localhost:3001").replace(/\/+$/, "");
+  try {
+    const res = await fetch(`${base}/api/v1/public/redirects`, { cache: "no-store", headers: { Accept: "application/json" } });
+    if (res.ok) {
+      const body = (await res.json()) as { data?: RedirectRule[] };
+      redirectCache = { at: Date.now(), rules: Array.isArray(body.data) ? body.data : [] };
+    } else {
+      redirectCache = { at: Date.now(), rules: redirectCache?.rules ?? [] };
+    }
+  } catch {
+    redirectCache = { at: Date.now(), rules: redirectCache?.rules ?? [] };
+  }
+  return redirectCache.rules;
+}
+
+function matchRule(rules: RedirectRule[], path: string): RedirectRule | null {
+  const exact = rules.find((r) => r.match === "EXACT" && r.source === path);
+  if (exact) return exact;
+  return rules.find((r) => r.match === "PREFIX" && (path === r.source || path.startsWith(`${r.source.replace(/\/+$/, "")}/`))) ?? null;
+}
 
 /**
  * Edge middleware (plan 4.7):
- * - sets x-pathname for the CMS redirect lookup in not-found.tsx;
+ * - resolves CMS redirects (legacy /product/<id>, /company/<id>, /comapny/<id> and renamed slugs) with the right status;
  * - gates /admin on the presence of a session cookie (validity is checked by the layout);
  * - normalises public paths (lowercase, no trailing slash) with a 301;
- * - adds X-Robots-Tag on admin and when indexing is disabled.
+ * - sets x-pathname and adds X-Robots-Tag on admin and when indexing is disabled.
  */
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const indexing = (process.env.NEXT_PUBLIC_ENABLE_INDEXING ?? "true") !== "false";
 
@@ -32,12 +66,28 @@ export function middleware(req: NextRequest) {
       url.search = "";
       return NextResponse.redirect(url, 307);
     }
-  } else {
-    const lower = pathname.toLowerCase();
-    const trimmed = lower.length > 1 ? lower.replace(/\/+$/, "") : lower;
-    if (trimmed !== pathname && !pathname.startsWith("/_next") && !pathname.startsWith("/api")) {
+  } else if (!pathname.startsWith("/api") && !pathname.startsWith("/_next")) {
+    const lower = pathname.toLowerCase().replace(/\/+$/, "") || "/";
+    // Legacy typo of the company path on the old site.
+    const canonicalLookup = lower.startsWith("/comapny/") ? lower.replace("/comapny/", "/company/") : lower;
+    const rules = await cmsRedirects();
+    const hit = matchRule(rules, canonicalLookup);
+    if (hit && hit.target !== canonicalLookup) {
+      const target = hit.match === "PREFIX" ? `${hit.target.replace(/\/+$/, "")}${canonicalLookup.slice(hit.source.replace(/\/+$/, "").length)}` : hit.target;
       const url = req.nextUrl.clone();
-      url.pathname = trimmed || "/";
+      const [targetPath = "/", targetQuery] = target.split("?");
+      url.pathname = targetPath;
+      url.search = targetQuery ? `?${targetQuery}` : "";
+      return NextResponse.redirect(url, STATUS[hit.type] ?? 308);
+    }
+    if (lower !== pathname && lower !== "/" ) {
+      const url = req.nextUrl.clone();
+      url.pathname = lower;
+      return NextResponse.redirect(url, 301);
+    }
+    if (pathname.length > 1 && pathname.endsWith("/")) {
+      const url = req.nextUrl.clone();
+      url.pathname = lower;
       return NextResponse.redirect(url, 301);
     }
   }
@@ -50,5 +100,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|placeholders/|mock/|.*\\.(?:svg|png|jpg|jpeg|webp|avif|mp4|woff2?)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|placeholders/|mock/|.*\\.(?:svg|png|jpg|jpeg|webp|avif|mp4|woff2?|pdf|xml|txt|webmanifest|json)$).*)"],
 };
