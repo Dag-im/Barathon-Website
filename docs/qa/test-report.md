@@ -51,6 +51,66 @@ Passing suites did not catch any of the contract defects below: there are no web
 - Real `dist/main.js` headers: CSP, `Permissions-Policy`, no `X-Powered-By`, `Referrer-Policy: no-referrer`.
 - Public pages home/about/products/brands/services/contact/news/faq/search/thank-you return 200 with one h1 each; 404 page returns 404 + noindex; footer credit "Developed by Dagim Meseret" present on all pages, no "xyberlabs" in any crawled page HTML; sitemap.xml, video-sitemap.xml, robots.txt, manifest respond 200; /admin redirects to login; admin has `X-Robots-Tag: noindex`.
 
-## 5. TODO (remaining)
+## 5. NOT TESTED (cover these in the retest after fixes)
 
-Contact form end to end, videos (YouTube/upload/range/facade), revalidation webhook, XSS in rich text, homepage blocks, redirects, screenshots 1440/390, accessibility, checklists table, verdict.
+The run was stopped on request. Everything below has NO evidence from this run and must not be read as PASS. A script `docs/qa/scripts/api-flows.js` (and `start-servers.sh`) was written for the first group but never completed a run (Postgres had stopped during the session and was restarted; a server restart was in flight when the run was halted).
+
+1. Contact form end to end: public submit, honeypot, validation, message in admin inbox, unread badge, dashboard count; confirmation that no email code path exists (only a repo-wide grep was started; no result recorded).
+2. Videos: create YouTube video via admin; URL variants (youtu.be, shorts, `&t=35s`, embed); rejection of non-YouTube hosts; mp4 upload and HTTP 206 range streaming (memory storage launcher); public playback markup; facade not requesting youtube.com before click; VideoObject JSON-LD (only seen present on a brand page); video sitemap contents.
+3. Revalidation webhook (`/api/revalidate`): valid, invalid and stale signature; whether admin edits appear on the public site after revalidation (cannot be reached anyway while D3/D4/D5 block editing).
+4. XSS sanitising of rich text (API sanitiser and public render).
+5. Admin CMS flows: edit site settings and see on public site; create/edit/publish/unpublish a product and see it appear/disappear; reorder homepage blocks; FAQ, news, redirects, testimonials create/edit through UI (only create attempts observed, see D4-D8); messages inbox; media upload; navigation editor; videos admin screen forms; audit log content.
+6. Homepage block coverage versus plan (API home page returns only HERO_CAROUSEL, BRANDS_MARQUEE, IMAGE_TEXT, VIDEOS_GRID, SERVICES_GRID; no featured products, stats, testimonials, CTA, news blocks were seen; not compared against the plan).
+7. SEO details beyond the crawl: JSON-LD field validity per type, sitemap.xml and video-sitemap.xml content correctness, robots.txt content, CMS redirect application on the public site, legacy URL map beyond `/product/<id>`.
+8. Visual QA: screenshots at 1440 and 390 of public pages against frontend-design.md (46-item checklist); only admin screenshots were taken and only products and settings were looked at.
+9. Accessibility (accessibility snapshot, focus order, labels, contrast), page weight/CLS/image sizes (only raw byte counts from the crawl exist), responsive overflow at 390.
+10. Other rate limits: 5/hour global forgot-password limit, contact form limit; auth sessions endpoints, logout-all; security headers on the web app beyond the four set in next.config (no CSP or HSTS on the web origin was seen).
+11. Real MinIO behaviour, real image import (`seed:assets`), image variants through next/image: BLOCKED (no MinIO, no Cloudinary access). All catalogue images are `null` in the seeded data, so image rendering was not exercised.
+12. Checklists: backend-plan.md section 9 (187 items), frontend-plan.md section 10 (170 items) and frontend-design.md section 10 (46 items) were NOT walked item by item. Only the items in section 6 below were verified.
+
+## 6. Checklist items verified in this run (partial, by topic; plan item numbers were not mapped)
+
+| Topic | Result | Evidence |
+|---|---|---|
+| Login sets HttpOnly cookies, no token in body | PASS | auth-probe.js |
+| Refresh rotation, race window, reuse detection | PASS | REFRESH_RACE / REFRESH_REUSE / REFRESH_INVALID |
+| CSRF header + Origin check on unsafe admin calls | PASS | 403 CSRF_INVALID / FORBIDDEN |
+| CORS limited to ALLOWED_ORIGINS; Bearer rejected | PASS | no ACAO for foreign origin; 401 |
+| Login rate limit and account lockout | PASS | 429 then 423 ACCOUNT_LOCKED; admin:unlock clears |
+| Forgot password generic response, no account enumeration | PASS | identical 200 body for unknown id |
+| Forgot password rate limit 3/h/IP | PASS | 4th call 429 |
+| Forgot password 5/h global | NOT TESTED | |
+| Reset to ADMIN_RESET_PASSWORD, forced change, restricted session | PASS | UI + API run (403 PASSWORD_CHANGE_REQUIRED, /auth/me 200) |
+| New password equal to the constant rejected; weak rejected | PASS | 422 (UI shows only "Validation failed") |
+| Normal change after forced change, dashboard reachable | PASS | |
+| Production refuses placeholder ADMIN_RESET_PASSWORD | PASS | boot error captured |
+| No SMTP/email variables documented | PASS (docs only) | README; code grep not completed |
+| API security headers (CSP, Permissions-Policy, no X-Powered-By) | PASS | real dist/main.js |
+| Public pages 200 with one h1 (home, about, products, brands, services index, contact, news, faq, search, 404 with 404 status) | PASS | seo-crawl.js |
+| Product detail page | FAIL | D1 |
+| Service detail page | FAIL | D2 |
+| Footer credit "Developed by Dagim Meseret"; no xyberlabs in HTML | PASS | all crawled pages |
+| Admin gated by login, noindex header | PASS | 307 to login; X-Robots-Tag |
+| Admin settings, products, brands, news list, FAQ create, redirects create, audit log | FAIL | D3-D9 |
+| Admin service create, news create | PASS | 201 via UI |
+| Legacy redirects /home, /about-us, /contact-us, /service | PASS | 308 |
+| Legacy /product/<id> to the product slug | NOT IMPLEMENTED (known gap) | redirects to /products |
+| og:image, Product JSON-LD, single BreadcrumbList, meta descriptions on all pages | FAIL | D12 |
+| Unit tests, e2e tests, tsc, web build | PASS | section 2 |
+
+Counts for the verified items above: PASS 24, FAIL 5 groups (covering defects D1-D12), NOT IMPLEMENTED 1, NOT TESTED/BLOCKED: everything else (the vast majority of the 403 checklist items).
+
+## 7. Verdict
+
+NOT READY FOR DEPLOYMENT. The web and API were built against each other without contract tests, and the core content flows break. Must be fixed first, then fully retested (section 5):
+
+1. D1 product detail pages render empty (missing `features`).
+2. D2 service detail pages return 500 (missing `process`, `relatedBrands`, `relatedProducts`, `faqs`).
+3. D3 admin site settings crash (settings shape mismatch).
+4. D4 and D5 admin product and brand create/edit rejected with 422 (field name mismatch), so the CMS cannot manage the catalogue.
+5. D6 and D7 API 500s on `GET /admin/posts` and `POST /admin/faq-groups`.
+6. D8 and D9 redirects form and audit log mismatches (Major), D12 SEO gaps, D11 naming inconsistency.
+
+The authentication, forced password change, CSRF and rate-limit areas that were tested behave as specified.
+
+Note on environment: PostgreSQL stopped during the session and was restarted with `service postgresql start`; QA servers on ports 4010/3100 may still be running from `start-servers.sh` and should be killed (`pkill -f api-memory.js; pkill -f next`). The seeded dev DB now also holds QA data (QA Service, QA News Post, videos/services created by test runs) and the admin password is `Correct-Horse-Battery-9`.
