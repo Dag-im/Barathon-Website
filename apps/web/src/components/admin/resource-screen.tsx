@@ -82,7 +82,7 @@ export function ResourceScreen({
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ["admin", resource] });
   const reorder = useMutation({
-    mutationFn: (ids: string[]) => adminApi.reorder(resource, ids),
+    mutationFn: (ids: string[]) => adminApi.reorder(resource, ids, extraQuery),
     onSuccess: () => invalidate(),
     onError: (e) => toast.error(e instanceof ApiError ? e.message : "Could not change the order"),
   });

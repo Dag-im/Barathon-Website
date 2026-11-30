@@ -30,3 +30,9 @@ Failing specs (from /tmp/claude-0/-home-user-Barathon-Website/735282de-470a-5914
 - public-defects: footer 44px links; AboutPage + single Organization on /about; single Organization on brand page; LocalBusiness on home; per-product OG PNG (the hashed route is only referenced after the metadata.ts edit); real product chip; /About/ redirect (fixed in middleware, not yet rebuilt).
 - search-palette: all three specs (palette results, malformed payload, boundary) and the 'mont' result list.
 Not yet analysed: remaining results after test 69 (truncated in the monitor output).
+
+## Round 2, final pass (status at handback)
+- API: rebuilt from the landed source (exit 0); migrations report "No pending migrations"; own API restarted on :4600, /health/ready 200.
+- Web: rebuild started against :4600 (build-web2.log in scratchpad); result not yet read. Own standalone server on :3600 was stopped for the rebuild and must be restarted after it passes.
+- Code since the last build: core-values reorder now sends the group query (adminApi.reorder takes a query; ResourceScreen passes extraQuery). Dashboard already reads counts.videos.published, so N21 needs no web change. Settings footer already sends only footerBlurb and copyrightText.
+- Not yet run in this pass: curl checks incl. /About/ one hop, sitemap noindex check, full e2e run (previous run: 47 passed, 21 failed), screenshots at 1440 and 390.

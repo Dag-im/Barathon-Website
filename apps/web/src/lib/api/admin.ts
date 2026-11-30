@@ -22,7 +22,8 @@ export const adminApi = {
   create: (res: string, body: Record<string, unknown>) => apiRequest<AdminRow>(`/admin/${res}`, { method: "POST", body }),
   update: (res: string, id: string, body: Record<string, unknown>) => apiRequest<AdminRow>(`/admin/${res}/${id}`, { method: "PATCH", body }),
   remove: (res: string, id: string) => apiRequest<void>(`/admin/${res}/${id}`, { method: "DELETE" }),
-  reorder: (res: string, ids: string[]) => apiRequest<void>(`/admin/${res}/reorder`, { method: "PATCH", body: { ids } }),
+  /** Full ordered id set of the (filtered) list. Scoped lists (core values by group) pass their query too. */
+  reorder: (res: string, ids: string[], query?: Query) => apiRequest<void>(`/admin/${res}/reorder`, { method: "PATCH", body: { ids }, query }),
   transition: (res: string, id: string, action: "publish" | "unpublish" | "archive") => apiRequest<AdminRow>(`/admin/${res}/${id}/${action}`, { method: "POST", body: {} }),
   byKey: (key: "home" | "about") => apiRequest<{ id: string; blocks: { id: string; type: string; visible?: boolean; title?: string; subtitle?: string; [k: string]: unknown }[] } & Record<string, unknown>>(`/admin/pages/by-key/${key}`),
   saveBlocks: (pageId: string, blocks: unknown[]) => apiRequest<void>(`/admin/pages/${pageId}/blocks`, { method: "PUT", body: { blocks } }),
