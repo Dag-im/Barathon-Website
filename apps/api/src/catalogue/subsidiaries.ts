@@ -1,3 +1,4 @@
+import { slugInput } from '../common/utils/slug';
 import { Controller, Get, Injectable, Param } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -22,7 +23,7 @@ const list = z.object({ title: z.string().min(1).max(120), style: z.enum(['BULLE
 export const subsidiaryInput = z
   .object({
     name: z.string().trim().min(1).max(120),
-    slug: z.string().max(96).optional(),
+    slug: slugInput,
     legalName: z.string().max(200).nullable().optional(),
     kind: z.enum(['LLC', 'PLC', 'OTHER']).default('OTHER'),
     countryCode: z.string().length(2),
@@ -117,6 +118,7 @@ export class SubsidiariesService extends PublishableCrud<any> {
       sortOrder: row.sortOrder,
       status: row.status,
       publishedAt: row.publishedAt?.toISOString() ?? null,
+      scheduledAt: row.scheduledAt?.toISOString() ?? null,
       version: row.version,
       seo: seo ?? null,
       createdAt: row.createdAt.toISOString(),

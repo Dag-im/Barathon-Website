@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getSite } from "@/lib/api/public";
+import { getBrand, getProduct, getService, getSite } from "@/lib/api/public";
 import { PageHeader } from "@/components/layout/page-header";
 import { ContactForm } from "@/components/forms/contact-form";
 import { MapEmbed } from "@/components/forms/map-embed";
@@ -10,15 +10,21 @@ import { Phone, Mail, MapPin, Clock } from "lucide-react";
 import { SocialIcon } from "@/components/icons/social";
 import { absoluteUrl } from "@/lib/seo/urls";
 
+const CONTACT_DESCRIPTION = "Contact us by phone, email or the form. Send a quote or service request and our team will reply.";
 export const metadata: Metadata = {
   title: "Contact Us",
-  description: "Contact us by phone, email or the form. Send a quote or service request and our team will reply.",
+  description: CONTACT_DESCRIPTION,
   alternates: { canonical: absoluteUrl("/contact") },
-  openGraph: { title: "Contact Us", url: absoluteUrl("/contact") },
+  robots: { index: true, follow: true },
+  openGraph: { title: "Contact Us", description: CONTACT_DESCRIPTION, url: absoluteUrl("/contact"), type: "website", images: [{ url: absoluteUrl("/opengraph-image"), width: 1200, height: 630, alt: "Contact Baraton Group Co." }] },
+  twitter: { card: "summary_large_image", title: "Contact Us", description: CONTACT_DESCRIPTION, images: [absoluteUrl("/opengraph-image")] },
 };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+/** Product, service and brand slugs are used only when they are plain slugs (defect N18). */
+const SLUG = /^[a-z0-9][a-z0-9-]{0,95}$/;
+const safeSlug = (v: string) => (SLUG.test(v.trim().toLowerCase()) ? v.trim().toLowerCase() : "");
 
 export default async function ContactPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
@@ -31,11 +37,18 @@ export default async function ContactPage({ searchParams }: { searchParams: SP }
   const product = one(sp.product);
   const service = one(sp.service);
   const brand = one(sp.brand);
+  // Only slugs that exist on the site are passed on: an unknown product never shows as an "Inquiry about" chip.
+  const [productDto, serviceDto, brandDto] = await Promise.all([
+    safeSlug(product) ? getProduct(safeSlug(product)).catch(() => null) : null,
+    safeSlug(service) ? getService(safeSlug(service)).catch(() => null) : null,
+    safeSlug(brand) ? getBrand(safeSlug(brand)).catch(() => null) : null,
+  ]);
   const prefill = {
     subject: subject === "quote" ? "Product quote" : subject === "service" ? "Service request" : subject === "partnership" ? "Partnership" : "",
-    productSlug: product,
-    serviceSlug: service,
-    brandSlug: brand,
+    productSlug: productDto ? productDto.slug : "",
+    productName: productDto ? productDto.title : "",
+    serviceSlug: serviceDto ? serviceDto.slug : "",
+    brandSlug: brandDto ? brandDto.slug : "",
   };
   return (
     <>

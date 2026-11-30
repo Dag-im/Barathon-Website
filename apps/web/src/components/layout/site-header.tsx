@@ -9,6 +9,7 @@ import { Logo } from "./logo";
 import { MegaMenu } from "./mega-menu";
 import { MobileNav } from "./mobile-nav";
 import { SearchCommand } from "./search-command";
+import { WidgetBoundary } from "./error-boundary";
 import { Kbd } from "@/components/content/kbd";
 import type { SiteDto } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
@@ -111,7 +112,9 @@ export function SiteHeader({ site }: { site: SiteDto }) {
           </div>
         </div>
       </div>
-      <SearchCommand open={searchOpen} onOpenChange={setSearchOpen} />
+      <WidgetBoundary name="search palette">
+        <SearchCommand open={searchOpen} onOpenChange={setSearchOpen} />
+      </WidgetBoundary>
     </header>
   );
 }

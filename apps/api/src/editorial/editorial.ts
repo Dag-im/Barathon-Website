@@ -10,7 +10,7 @@ import { assertMedia, LIVE } from '../common/content/refs';
 import { plainText, sanitizeRichText } from '../common/utils/sanitize';
 import { paged, skipTake } from '../common/utils/pagination';
 import { ApiError } from '../common/utils/errors';
-import { slugify, SLUG_PATTERN } from '../common/utils/slug';
+import { slugify, SLUG_PATTERN, slugInput } from '../common/utils/slug';
 import { TagSet } from '../common/constants/revalidation-map';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -28,7 +28,7 @@ import { postCards, readingMinutes } from './posts.read';
 export const postInput = z
   .object({
     title: z.string().trim().min(1).max(200),
-    slug: z.string().max(96).optional(),
+    slug: slugInput,
     excerpt: z.string().trim().min(1).max(500),
     bodyHtml: z.string().min(1).max(200_000),
     coverMediaId: z.string().uuid().nullable().optional(),
@@ -244,7 +244,7 @@ export class PostsPublicController {
 
 // ---------------------------------------------------------------- post categories and tags
 
-export const postCategoryInput = z.object({ name: z.string().trim().min(1).max(80), slug: z.string().max(96).optional(), description: z.string().max(2000).nullable().optional(), sortOrder: z.number().int().optional() }).strict();
+export const postCategoryInput = z.object({ name: z.string().trim().min(1).max(80), slug: slugInput, description: z.string().max(2000).nullable().optional(), sortOrder: z.number().int().optional() }).strict();
 
 @ApiTags('admin-post-categories')
 @Controller('admin/post-categories')
@@ -272,17 +272,21 @@ export class PostCategoriesAdminController {
   @Post()
   async create(@Body() body: unknown) {
     const input = parse(postCategoryInput, body);
-    const slug = input.slug?.trim() ? input.slug.trim().toLowerCase() : await this.slugFor(input.name);
+    const requested = typeof input.slug === 'string' ? input.slug.trim().toLowerCase() : '';
+    const slug = requested || (await this.slugFor(input.name));
     if (!SLUG_PATTERN.test(slug)) throw ApiError.validation([{ field: 'slug', message: 'Slug may contain lowercase letters, digits and hyphens only' }]);
     return this.crud.create({ ...input, slug });
   }
   @Patch(':id')
   async update(@Param('id') id: string, @Body() body: unknown) {
     const input = parse(postCategoryInput.partial(), body);
-    const data: Record<string, unknown> = { ...input };
-    if (input.slug !== undefined) {
-      if (!SLUG_PATTERN.test(input.slug.trim().toLowerCase())) throw ApiError.validation([{ field: 'slug', message: 'Slug may contain lowercase letters, digits and hyphens only' }]);
-      data.slug = input.slug.trim().toLowerCase();
+    const { slug: rawSlug, ...rest } = input;
+    const data: Record<string, unknown> = { ...rest };
+    // A null or empty slug on update keeps the current one; a value is validated like every other slug.
+    const requested = typeof rawSlug === 'string' ? rawSlug.trim().toLowerCase() : '';
+    if (requested) {
+      if (!SLUG_PATTERN.test(requested)) throw ApiError.validation([{ field: 'slug', message: 'Slug may contain lowercase letters, digits and hyphens only' }]);
+      data.slug = requested;
     }
     return this.crud.update(id, data);
   }
@@ -360,7 +364,7 @@ export class TestimonialsService extends PublishableCrud<any> {
   }
   protected async dto(row: any) {
     const media = await this.media.resolveMany([row.photoMediaId]);
-    return { id: row.id, quote: row.quote, personName: row.personName, personRole: row.personRole, companyName: row.companyName, photoMediaId: row.photoMediaId, photo: mediaOf(media, row.photoMediaId), rating: row.rating, sortOrder: row.sortOrder, status: row.status, version: row.version, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), deletedAt: row.deletedAt?.toISOString() ?? null, warnings: [] };
+    return { id: row.id, quote: row.quote, personName: row.personName, personRole: row.personRole, companyName: row.companyName, photoMediaId: row.photoMediaId, photo: mediaOf(media, row.photoMediaId), rating: row.rating, sortOrder: row.sortOrder, status: row.status, publishedAt: row.publishedAt?.toISOString() ?? null, scheduledAt: row.scheduledAt?.toISOString() ?? null, version: row.version, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), deletedAt: row.deletedAt?.toISOString() ?? null, warnings: [] };
   }
 }
 
@@ -389,7 +393,7 @@ export class TestimonialsPublicController {
 
 // ---------------------------------------------------------------- FAQ
 
-export const faqGroupInput = z.object({ title: z.string().trim().min(1).max(160), slug: z.string().max(96).optional(), sortOrder: z.number().int().optional() }).strict();
+export const faqGroupInput = z.object({ title: z.string().trim().min(1).max(160), slug: slugInput, sortOrder: z.number().int().optional() }).strict();
 export const faqGroupUpdate = faqGroupInput.partial().extend({ expectedVersion: z.number().int().optional() }).strict();
 export const faqInput = z.object({ question: z.string().trim().min(1).max(300), answerHtml: z.string().min(1).max(20_000), sortOrder: z.number().int().optional(), status: z.enum(['DRAFT', 'PUBLISHED']).optional() }).strict();
 
@@ -415,10 +419,11 @@ export class FaqService extends PublishableCrud<any> {
     return data;
   }
   protected async dto(row: any) {
-    return { id: row.id, title: row.title, slug: row.slug, sortOrder: row.sortOrder, status: row.status, version: row.version, faqs: (row.faqs ?? []).map((f: any) => ({ id: f.id, question: f.question, answerHtml: f.answerHtml, sortOrder: f.sortOrder, status: f.status })), createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), deletedAt: row.deletedAt?.toISOString() ?? null, warnings: [] };
+    return { id: row.id, title: row.title, slug: row.slug, sortOrder: row.sortOrder, status: row.status, publishedAt: row.publishedAt?.toISOString() ?? null, scheduledAt: row.scheduledAt?.toISOString() ?? null, version: row.version, faqs: (row.faqs ?? []).map((f: any) => ({ id: f.id, question: f.question, answerHtml: f.answerHtml, sortOrder: f.sortOrder, status: f.status })), createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), deletedAt: row.deletedAt?.toISOString() ?? null, warnings: [] };
   }
   async publicList(group?: string) {
-    const rows = await this.prisma.client.faqGroup.findMany({ where: { status: 'PUBLISHED', deletedAt: null, ...(group ? { slug: group.toLowerCase() } : {}) }, orderBy: [{ sortOrder: 'asc' }], include: { faqs: { where: { status: 'PUBLISHED', deletedAt: null }, orderBy: { sortOrder: 'asc' } } } });
+    // Only published and due groups; a group's items must also be published (the items carry their own status).
+    const rows = await this.prisma.client.faqGroup.findMany({ where: { ...LIVE(), ...(group ? { slug: group.toLowerCase() } : {}) }, orderBy: [{ sortOrder: 'asc' }], include: { faqs: { where: { status: 'PUBLISHED' }, orderBy: { sortOrder: 'asc' } } } });
     return {
       data: rows.map((g: any) => ({
         id: g.id,

@@ -11,6 +11,7 @@ import { PAGE_SIZES } from "@/lib/constants";
 import { toMetadata } from "@/lib/seo/metadata";
 import { JsonLd } from "@/components/seo-jsonld";
 import { seoJsonLd } from "@/lib/seo/jsonld";
+import { pageParam, type SearchParams } from "@/lib/query-params";
 
 /** Prerender the known slugs at build time; unknown slugs render on demand and are cached (ISR). */
 export async function generateStaticParams() {
@@ -19,7 +20,7 @@ export async function generateStaticParams() {
 }
 
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<SearchParams> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CategoryPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const sp = await searchParams;
-  const page = Math.max(1, Number(Array.isArray(sp.page) ? sp.page[0] : sp.page) || 1);
+  const page = pageParam(sp.page);
   const cat = await getCategory(slug).catch((e) => {
     if (e instanceof ApiError && e.status === 404) return null;
     throw e;
@@ -46,7 +47,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         <div className="container-site">
           {data.data.length ? (
             <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-              {data.data.map((p) => <li key={p.id}><ProductCard product={p} /></li>)}
+              {data.data.map((p) => <li key={p.id}><ProductCard product={p} headingLevel={2} /></li>)}
             </ul>
           ) : (
             <StatusEmpty title="No products in this category yet" action={<Link href="/products" className="underline">All products</Link>} />

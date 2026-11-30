@@ -4,7 +4,8 @@ import { CmsImage } from "@/components/media/cms-image";
 import type { ProductCardDto } from "@/lib/api/types";
 
 /** Product card (design 6.5): 4:3 plate, country tick badge, title, clamp description. */
-export function ProductCard({ product, priority = false }: { product: ProductCardDto; priority?: boolean }) {
+export function ProductCard({ product, priority = false, headingLevel = 3 }: { product: ProductCardDto; priority?: boolean; headingLevel?: 2 | 3 }) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <article data-testid={`product-card-${product.slug}`} className="group relative flex flex-col border border-[#E5E7EB] bg-white transition-[border-color,box-shadow] duration-150 hover:border-[#BCC8E2] hover:shadow-sm">
       <div className="relative m-3 mb-7 aspect-[4/3] overflow-visible">
@@ -19,9 +20,9 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
         ) : null}
       </div>
       <div className="flex flex-1 flex-col gap-3 px-6 pb-4">
-        <h3 className="text-[22px] leading-7 font-semibold">
+        <Heading className="text-[22px] leading-7 font-semibold">
           <Link href={product.href} className="after:absolute after:inset-0 hover:underline hover:decoration-2 hover:underline-offset-4">{product.title}</Link>
-        </h3>
+        </Heading>
         <p className="line-clamp-3 text-sm leading-[22px] text-[#4B5563]">{product.shortDescription}</p>
       </div>
       <div className="flex items-center justify-between border-t border-[#E5E7EB] px-6 py-4">

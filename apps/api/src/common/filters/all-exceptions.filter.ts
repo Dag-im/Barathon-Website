@@ -7,8 +7,10 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { ThrottlerException } from '@nestjs/throttler';
+import { ZodError } from 'zod';
 import { ApiError } from '../utils/errors';
 
 const STATUS_CODES: Record<number, string> = {
@@ -27,6 +29,17 @@ const STATUS_CODES: Record<number, string> = {
   503: 'NOT_READY',
 };
 
+interface BodyParserError extends Error {
+  type: string;
+  status: number;
+}
+
+function isBodyParserError(exception: unknown): exception is BodyParserError {
+  if (!exception || typeof exception !== 'object') return false;
+  const e = exception as Partial<BodyParserError>;
+  return typeof e.type === 'string' && e.type.startsWith('entity.') && typeof e.status === 'number' && e.status >= 400 && e.status < 500;
+}
+
 /** Renders every error in the standard envelope (backend-plan 6.1.4). */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -36,7 +49,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const req = ctx.getRequest<Request & { id?: string }>();
     const res = ctx.getResponse<Response>();
-    const requestId = req.id ?? 'unknown';
+    const requestId = req.id ?? (typeof req.headers?.['x-request-id'] === 'string' ? req.headers['x-request-id'] : randomUUID());
 
     let status: number = HttpStatus.INTERNAL_SERVER_ERROR;
     let code = 'INTERNAL';
@@ -89,6 +102,17 @@ export class AllExceptionsFilter implements ExceptionFilter {
       } else {
         this.logger.error({ requestId, err: exception.code }, 'database error');
       }
+    } else if (exception instanceof ZodError) {
+      // Validation that was not turned into an ApiError by its caller: always a 422 with field paths.
+      status = HttpStatus.UNPROCESSABLE_ENTITY;
+      code = 'VALIDATION_FAILED';
+      message = 'Validation failed';
+      details = exception.issues.map((i) => ({ field: i.path.join('.') || 'body', message: i.message, code: i.code }));
+    } else if (isBodyParserError(exception)) {
+      // Errors from express body-parser (json, urlencoded) carry a type and a status of their own.
+      status = exception.status;
+      code = STATUS_CODES[status] ?? 'BAD_REQUEST';
+      message = exception.type === 'entity.too.large' ? 'The request body is larger than the allowed limit' : exception.type === 'entity.parse.failed' ? 'Malformed JSON body' : exception.message;
     } else if (exception instanceof SyntaxError && 'body' in (exception as object)) {
       status = 400;
       code = 'BAD_REQUEST';
@@ -106,6 +130,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       details = undefined;
     } else if (status >= 500) {
       this.logger.warn({ requestId, code, path: req.url }, 'service unavailable');
+    }
+
+    if (status >= 400) {
+      // An error must never be cached by a shared cache, whatever the route set before.
+      res.setHeader('Cache-Control', 'no-store');
     }
 
     if (status === 429) {

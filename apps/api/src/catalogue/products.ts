@@ -1,3 +1,4 @@
+import { slugInput } from '../common/utils/slug';
 import { Body, Controller, Get, Injectable, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -26,7 +27,7 @@ const id = z.string().uuid();
 export const productInput = z
   .object({
     title: z.string().trim().min(1).max(160),
-    slug: z.string().max(96).optional(),
+    slug: slugInput,
     shortDescription: z.string().trim().min(1).max(600),
     contentHtml: z.string().max(200_000).optional(),
     tagline: z.string().max(200).nullable().optional(),

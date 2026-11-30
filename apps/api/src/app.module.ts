@@ -1,4 +1,4 @@
-import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { EventEmitterModule } from '@nestjs/event-emitter';
@@ -20,6 +20,7 @@ import { NavigationModule } from './navigation/navigation.module';
 import { CatalogueModule } from './catalogue/catalogue.module';
 import { PagesModule } from './pages/pages.module';
 import { EditorialModule } from './editorial/editorial.module';
+import { AboutModule } from './about/about.module';
 import { ContactModule } from './contact/contact.module';
 import { SiteModule } from './site/site.module';
 import { DashboardModule } from './dashboard/dashboard.module';
@@ -28,7 +29,6 @@ import { JobsModule } from './jobs/jobs.module';
 import { SystemModule } from './system/system.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { AppThrottlerGuard } from './common/guards/throttle.guard';
-import { requestIdMiddleware } from './common/utils/request-id';
 
 @Module({
   imports: [
@@ -58,6 +58,7 @@ import { requestIdMiddleware } from './common/utils/request-id';
     CatalogueModule,
     PagesModule,
     EditorialModule,
+    AboutModule,
     ContactModule,
     SiteModule,
     DashboardModule,
@@ -72,8 +73,4 @@ import { requestIdMiddleware } from './common/utils/request-id';
     { provide: APP_GUARD, useClass: SecurityGuard },
   ],
 })
-export class AppModule implements NestModule {
-  configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(requestIdMiddleware).forRoutes('*');
-  }
-}
+export class AppModule {}

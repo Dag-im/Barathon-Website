@@ -14,7 +14,7 @@ export class DashboardController {
     private readonly contact: ContactService,
   ) {}
 
-  private async counts(model: 'product' | 'brand' | 'service' | 'post' | 'page'): Promise<Counts> {
+  private async counts(model: 'product' | 'brand' | 'service' | 'post' | 'page' | 'video'): Promise<Counts> {
     const db = (this.prisma.client as any)[model];
     const [total, published, draft, scheduled] = await Promise.all([
       db.count({}),
@@ -34,7 +34,7 @@ export class DashboardController {
       this.counts('service'),
       this.counts('post'),
       this.counts('page'),
-      db.video.count({}),
+      this.counts('video'),
       db.media.count({}),
       db.media.aggregate({ _sum: { sizeBytes: true } }),
     ]);
@@ -67,7 +67,7 @@ export class DashboardController {
         services,
         posts,
         pages,
-        videos: { total: videos },
+        videos,
         media: { total: media, sizeBytes: Number(mediaBytes._sum.sizeBytes ?? 0) },
       },
       messages: { new: newMessages, total: totalMessages, last7d },

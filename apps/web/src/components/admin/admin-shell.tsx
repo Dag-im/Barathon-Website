@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { FileText, LayoutDashboard, Home as HomeIcon, Info, Package, Factory, Wrench, Video, Quote, HelpCircle, Newspaper, Image as ImageIcon, Mail, Settings, Menu as MenuIcon, Search, Link2, ScrollText, UserCog, LogOut, Sun, Moon, ArrowUpRight } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/layout/logo";
 import { adminApi } from "@/lib/api/admin";
+import { apiRequest } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
 
@@ -41,8 +43,19 @@ const GROUPS: { label: string; items: Item[] }[] = [
   ] },
 ];
 
+/** Unread count of new messages, shown as a badge on the Messages item (defect N17). Refreshed every 60 seconds. */
+function useUnreadCount() {
+  return useQuery({
+    queryKey: ["admin", "messages", "unread-count"],
+    queryFn: () => apiRequest<{ count: number }>("/admin/messages/unread-count"),
+    refetchInterval: 60_000,
+    retry: false,
+  }).data?.count ?? 0;
+}
+
 function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const unread = useUnreadCount();
   return (
     <nav aria-label="Admin" className="flex flex-col gap-5">
       {GROUPS.map((g) => (
@@ -62,6 +75,9 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
                   >
                     <Icon aria-hidden className={cn("size-[18px] stroke-[1.5]", active ? "text-[#60A5FA]" : "text-[#9CA3AF]")} />
                     {it.label}
+                    {it.href === "/admin/messages" && unread > 0 ? (
+                      <span className="ms-auto inline-flex min-w-6 items-center justify-center rounded-full bg-[#B91C1C] px-1.5 text-xs font-semibold text-white" aria-label={`${unread} unread`}>{unread}</span>
+                    ) : null}
                   </Link>
                 </li>
               );

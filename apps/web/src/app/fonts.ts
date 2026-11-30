@@ -1,22 +1,9 @@
 import localFont from "next/font/local";
 
 /*
- * Afacad Flux (display) and Roboto (body), self-hosted from the Latin and Latin-ext
- * subsets so builds work offline. Equivalent to next/font/google with the same
- * families and weights; swap to next/font/google if the build may fetch Google Fonts.
+ * Roboto (body) is self-hosted through next/font. Afacad Flux (display) is declared with @font-face under its own
+ * family name in globals.css (defect N16), so headings compute the real family and weights 500, 600 and 700.
  */
-export const afacad = localFont({
-  variable: "--font-afacad",
-  display: "swap",
-  preload: true,
-  adjustFontFallback: "Arial",
-  src: [
-    { path: "../fonts/afacad-flux-latin-500.woff2", weight: "500", style: "normal" },
-    { path: "../fonts/afacad-flux-latin-600.woff2", weight: "600", style: "normal" },
-    { path: "../fonts/afacad-flux-latin-700.woff2", weight: "700", style: "normal" },
-  ],
-});
-
 export const roboto = localFont({
   variable: "--font-roboto",
   display: "swap",

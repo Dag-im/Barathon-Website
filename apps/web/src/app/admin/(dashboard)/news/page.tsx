@@ -35,7 +35,7 @@ export default function NewsPage() {
         bodyHtml: r.bodyHtml ?? "",
       })}
       fromForm={(v) => ({
-        title: v.title, slug: v.slug || null, excerpt: v.excerpt, bodyHtml: v.bodyHtml,
+        title: v.title, ...(v.slug ? { slug: String(v.slug).trim().toLowerCase() } : {}), excerpt: v.excerpt, bodyHtml: v.bodyHtml,
         coverMediaId: (v.coverMediaId as { id?: string } | null)?.id ?? null,
         categoryId: (v.categoryId as string) || null, authorName: (v.authorName as string) || null,
         tags: String(v.tags ?? "").split(",").map((t) => t.trim()).filter(Boolean),

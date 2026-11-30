@@ -15,7 +15,7 @@ import { submitContactAction } from "@/app/actions/contact";
 import { CaptchaSlot } from "@/components/forms/captcha-slot";
 import { cn } from "@/lib/utils";
 
-type Prefill = { subject: string; productSlug: string; serviceSlug: string; brandSlug: string };
+type Prefill = { subject: string; productSlug: string; productName?: string; serviceSlug: string; brandSlug: string };
 
 /**
  * Contact form (plan 6.8, design 6.3). Honeypot and time trap; API errors map to fields.
@@ -126,7 +126,7 @@ export function ContactForm({ prefill, captchaProvider }: { prefill: Prefill; ca
       </div>
       {product ? (
         <div className="flex items-center justify-between gap-3 bg-[#E0E7FF] px-3.5 py-2.5 text-[#2F447D]">
-          <span className="text-sm">Inquiry about: <strong>{product.replace(/-/g, " ")}</strong></span>
+          <span className="text-sm">Inquiry about: <strong>{prefill.productName || product.replace(/-/g, " ")}</strong></span>
           <button type="button" onClick={() => setProduct("")} className="inline-flex size-8 items-center justify-center hover:bg-white/60" aria-label="Remove product from this enquiry"><X aria-hidden className="size-4" /></button>
         </div>
       ) : null}

@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { ogFontData } from "@/lib/og/afacad-700-font";
 import { getProduct } from "@/lib/api/public";
 
 export const size = { width: 1200, height: 630 };
@@ -11,7 +10,6 @@ export const alt = "Product";
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const p = await getProduct(slug).catch(() => null);
-  const font = await readFile(join(process.cwd(), "src/lib/og/afacad-700.woff"));
   const title = p?.title ?? "Baraton Group Co.";
   return new ImageResponse(
     (
@@ -23,6 +21,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         </div>
       </div>
     ),
-    { ...size, fonts: [{ name: "Afacad", data: font, weight: 700, style: "normal" }] },
+    { ...size, fonts: [{ name: "Afacad", data: ogFontData(), weight: 700, style: "normal" }] },
   );
 }

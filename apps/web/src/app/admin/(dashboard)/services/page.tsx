@@ -47,7 +47,7 @@ export default function ServicesPage() {
         relatedProductIds: ((r.relatedProducts as { id: string }[] | undefined) ?? []).map((p) => p.id).join("\n"),
       })}
       fromForm={(v) => ({
-        title: v.title, slug: v.slug || null, shortDescription: v.shortDescription,
+        title: v.title, ...(v.slug ? { slug: String(v.slug).trim().toLowerCase() } : {}), shortDescription: v.shortDescription,
         imageMediaId: (v.imageMediaId as { id?: string } | null)?.id ?? null,
         bodyHtml: v.bodyHtml || null, ctaLabel: v.ctaLabel || null, ctaHref: v.ctaHref || null, iconName: v.iconName || null,
         features: String(v.featuresText ?? "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {

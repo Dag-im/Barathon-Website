@@ -51,14 +51,17 @@ export function makeReference(now = new Date()): string {
 export function scoreSpam(input: { message: string; email: string; name: string; ipDuplicate: boolean; emailBlocked: boolean }): { score: number; reasons: string[] } {
   let score = 0;
   const reasons: string[] = [];
+  // Every link beyond two adds one point (capped), and every spam phrase adds two. Three links with two
+  // phrases therefore score 7, which is at or above the threshold of 5 (checklist 130).
   const links = (input.message.match(/https?:\/\/|www\./gi) ?? []).length;
   if (links > 2) {
-    score += 2;
+    score += Math.min(links, 6);
     reasons.push('many-links');
   }
   const lower = input.message.toLowerCase();
-  if (SPAM_PHRASES.some((p) => lower.includes(p))) {
-    score += 2;
+  const phraseHits = SPAM_PHRASES.filter((p) => lower.includes(p)).length;
+  if (phraseHits) {
+    score += 2 * phraseHits;
     reasons.push('spam-phrase');
   }
   if (DISPOSABLE.has(input.email.split('@')[1] ?? '')) {

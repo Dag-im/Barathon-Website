@@ -1,3 +1,4 @@
+import { slugInput } from '../common/utils/slug';
 import { Controller, Get, Injectable, Param, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -27,7 +28,7 @@ const url = z.string().url().max(500).regex(/^https:\/\//).nullable();
 export const brandInput = z
   .object({
     name: z.string().trim().min(1).max(120),
-    slug: z.string().max(96).optional(),
+    slug: slugInput,
     kind: z.nativeEnum(BrandKind).default(BrandKind.PARTNER),
     shortDescription: z.string().trim().min(1).max(600),
     descriptionHtml: z.string().max(100_000).nullable().optional(),

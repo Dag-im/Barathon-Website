@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
  * Images come from the media library. YouTube links become the [video:ID] shortcode that the public site renders
  * as a playable in-page video. The API sanitises the HTML again on save.
  */
-export function RichTextField({ label, value, onChange, help, id = "rich-text" }: { label: string; value: string; onChange: (html: string) => void; help?: string; id?: string }) {
+export function RichTextField({ label, value, onChange, help, id = "rich-text", required, error }: { label: string; value: string; onChange: (html: string) => void; help?: string; id?: string; required?: boolean; error?: string }) {
   const [imageOpen, setImageOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
@@ -46,12 +46,13 @@ export function RichTextField({ label, value, onChange, help, id = "rich-text" }
 
   return (
     <div className="grid gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>{label}{required ? <span className="text-[#B91C1C]" aria-hidden> *</span> : null}</Label>
       <div className="border border-[#878F9D] bg-white focus-within:ring-2 focus-within:ring-[#2F447D]/30">
         <Toolbar editor={editor} onImage={() => setImageOpen(true)} onLink={() => setLinkOpen(true)} onVideo={() => setVideoOpen(true)} />
         <EditorContent editor={editor} />
       </div>
       {help ? <p className="text-xs text-[#6B7280]">{help}</p> : null}
+      {error ? <p id={`${id}-err`} role="alert" className="text-xs text-[#B91C1C]">{error}</p> : null}
       <MediaPickerDialog open={imageOpen} onOpenChange={setImageOpen} kind="IMAGE" onPick={(m: MediaValue) => { editor?.chain().focus().setImage({ src: m.url, alt: m.alt ?? "" }).run(); setImageOpen(false); }} />
       <LinkDialog open={linkOpen} onOpenChange={setLinkOpen} editor={editor} />
       <VideoDialog open={videoOpen} onOpenChange={setVideoOpen} editor={editor} />

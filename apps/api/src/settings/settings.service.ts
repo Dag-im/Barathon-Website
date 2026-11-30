@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, SiteSettings } from '@prisma/client';
+import type { ZodError } from 'zod';
 import { PrismaService } from '../prisma/prisma.service';
 import { ApiError } from '../common/utils/errors';
 import { mediaOf } from '../catalogue/shared';
@@ -12,6 +13,10 @@ import { AuditService } from '../audit/audit.service';
 import { tagsFor } from '../common/constants/revalidation-map';
 import { CrudContext } from '../common/content/content-crud';
 import { diffOf } from '../common/content/content-crud';
+import { issueField, issueMessage } from '../common/content/crud.controller';
+
+/** Footer credit is fixed by amendment A4 and is not stored or editable. */
+export const FIXED_FOOTER_CREDIT = { enabled: true, prefix: 'Developed by', name: 'Dagim Meseret', url: null } as const;
 
 const MEDIA_COLUMNS = ['logoLightMediaId', 'logoDarkMediaId', 'faviconMediaId', 'appleTouchIconMediaId', 'defaultOgImageMediaId'] as const;
 
@@ -46,7 +51,6 @@ export class SettingsService {
         search: d.search,
         footerBlurb: d.footerBlurb,
         copyrightText: d.copyrightText,
-        footerCredit: d.footerCredit,
         seoDefaults: d.seoDefaults,
         analytics: d.analytics,
         maintenance: d.maintenance,
@@ -66,7 +70,7 @@ export class SettingsService {
       updatedAt: row.updatedAt.toISOString(),
       branding: { siteName: row.siteName, legalName: row.legalName, tagline: row.tagline, brandColors: row.brandColors, logoLightMediaId: row.logoLightMediaId, logoDarkMediaId: row.logoDarkMediaId, faviconMediaId: row.faviconMediaId, appleTouchIconMediaId: row.appleTouchIconMediaId, defaultOgImageMediaId: row.defaultOgImageMediaId, logoLight: mediaOf(media, row.logoLightMediaId), logoDark: mediaOf(media, row.logoDarkMediaId), favicon: mediaOf(media, row.faviconMediaId), appleTouchIcon: mediaOf(media, row.appleTouchIconMediaId), defaultOgImage: mediaOf(media, row.defaultOgImageMediaId) },
       header: { headerCta: row.headerCta, search: row.search },
-      footer: { footerBlurb: row.footerBlurb, copyrightText: row.copyrightText, footerCredit: row.footerCredit },
+      footer: { footerBlurb: row.footerBlurb, copyrightText: row.copyrightText },
       seo: { seoDefaults: row.seoDefaults },
       analytics: row.analytics,
       maintenance: row.maintenance,
@@ -91,9 +95,17 @@ export class SettingsService {
     const groups: GroupName[] = group ? [group] : (Object.keys(payload) as GroupName[]).filter((k) => k in groupSchemas);
     const data: Record<string, unknown> = {};
     for (const g of groups) {
-      const schema = groupSchemas[g] as unknown as { parse: (v: unknown) => Record<string, unknown> };
-      const body = schema.parse(payload[g] ?? {}) as Record<string, unknown>;
-      Object.assign(data, groupToColumns(g, body));
+      const schema = groupSchemas[g] as unknown as { safeParse: (v: unknown) => { success: true; data: unknown } | { success: false; error: ZodError } };
+      const parsed = schema.safeParse(payload[g] ?? {});
+      if (!parsed.success) {
+        throw ApiError.validation(
+          parsed.error.issues.map((i) => {
+            const field = issueField(i, [g]);
+            return { field, message: issueMessage(i, field), code: i.code };
+          }),
+        );
+      }
+      Object.assign(data, groupToColumns(g, parsed.data as Record<string, unknown>));
     }
     const mediaIds = this.mediaIdsOf(data);
     if (mediaIds.length) {
@@ -135,7 +147,6 @@ export class SettingsService {
     const row = await this.row();
     const media = await this.media.resolveMany(MEDIA_COLUMNS.map((c) => (row as any)[c]));
     const year = new Date().getUTCFullYear();
-    const credit = row.footerCredit as { enabled: boolean; prefix: string; name: string; url: string | null };
     const ann = row.announcement as { enabled: boolean; text: string; linkLabel: string | null; href: string | null; variant: string; startsAt: string | null; endsAt: string | null };
     const now = Date.now();
     const announcementActive = ann.enabled && (!ann.startsAt || Date.parse(ann.startsAt) <= now) && (!ann.endsAt || Date.parse(ann.endsAt) > now);
@@ -152,7 +163,7 @@ export class SettingsService {
       brandColors: row.brandColors,
       headerCta: row.headerCta,
       search: row.search,
-      footer: { blurb: row.footerBlurb, copyright: row.copyrightText.replace('{year}', String(year)), credit: { enabled: credit.enabled, prefix: credit.prefix, name: credit.name, url: credit.url } },
+      footer: { blurb: row.footerBlurb, copyright: row.copyrightText.replace('{year}', String(year)), credit: FIXED_FOOTER_CREDIT },
       announcement: announcementActive ? { text: ann.text, linkLabel: ann.linkLabel, href: ann.href, variant: ann.variant } : null,
       maintenance: row.maintenance,
       analytics: row.analytics,

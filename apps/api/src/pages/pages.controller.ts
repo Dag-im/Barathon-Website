@@ -35,6 +35,7 @@ export class PagesAdminController extends CrudAdminController {
     const { blocks } = parse(z.object({ blocks: z.array(blockBody).max(60) }).strict(), body);
     await this.crud.findOrFail(id);
     await this.crud.replaceBlocks(id, blocks);
+    await this.crud.revalidateBlocks(id);
     return this.crud.listBlocks(id);
   }
 

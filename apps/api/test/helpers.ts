@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import cookieParser from 'cookie-parser';
+import { configureHttp } from '../src/common/http/configure-http';
+import { loadConfig } from '../src/config/config';
 import { PrismaClient } from '@prisma/client';
 import { Readable } from 'stream';
 import { AppModule } from '../src/app.module';
@@ -29,8 +30,7 @@ export async function createTestApp(): Promise<{ app: INestApplication; storage:
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });
   app.setGlobalPrefix('api/v1', { exclude: ['api/docs', 'api/docs-json', 'api/v1/openapi.json', 'media/*path'] });
-  app.use(cookieParser());
-  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  configureHttp(app, loadConfig());
   await app.init();
   return { app, storage: memory };
 }

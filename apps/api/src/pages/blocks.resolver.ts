@@ -160,7 +160,7 @@ export class BlocksResolver {
         return { members: rows.map((r: any) => ({ id: r.id, name: r.name, jobTitle: r.jobTitle, bioHtml: r.bioHtml, photo: mediaOf(media, r.photoMediaId) })) };
       }
       case 'FAQ': {
-        const groups = await this.db.faqGroup.findMany({ where: { status: 'PUBLISHED', deletedAt: null, ...(d.groupId ? { id: d.groupId } : {}) }, orderBy: { sortOrder: 'asc' }, include: { faqs: { where: { status: 'PUBLISHED', deletedAt: null }, orderBy: { sortOrder: 'asc' } } } });
+        const groups = await this.db.faqGroup.findMany({ where: { ...LIVE(), ...(d.groupId ? { id: d.groupId } : {}) }, orderBy: { sortOrder: 'asc' }, include: { faqs: { where: { status: 'PUBLISHED' }, orderBy: { sortOrder: 'asc' } } } });
         return { groups: groups.map((g: any) => ({ id: g.id, slug: g.slug, title: g.title, items: g.faqs.map((f: any) => ({ id: f.id, question: f.question, answerHtml: f.answerHtml })) })) };
       }
       case 'RICH_TEXT':

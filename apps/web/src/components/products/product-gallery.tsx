@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { CmsImage } from "@/components/media/cms-image";
+import { ImagePlaceholder } from "@/components/media/image-placeholder";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { MediaDto } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,12 @@ export function ProductGallery({ items, title }: { items: GalleryItem[]; title: 
   const [open, setOpen] = useState(false);
   const count = items.length;
   if (!count || !items[0]) {
-    return <CmsImage media={null} sizes="(min-width:1024px) 58vw, 100vw" priority fit="contain" className="p-8" caption={title} />;
+    // No image yet: the ring placeholder in the same 4:3 frame the gallery uses (defect N16).
+    return (
+      <div className="relative aspect-[4/3] overflow-hidden border border-[#E5E7EB] bg-white">
+        <ImagePlaceholder variant="product" caption={title} />
+      </div>
+    );
   }
   const current = items[Math.min(index, count - 1)] ?? items[0]!;
   const go = (n: number) => setIndex((n + count) % count);

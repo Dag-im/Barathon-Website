@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { searchSite, getProducts } from "@/lib/api/public";
+import { searchCount } from "@/lib/api/search";
+import { listMetadata } from "@/lib/seo/list";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusEmpty } from "@/components/content/status-empty";
 import { ProductCard } from "@/components/products/product-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export const metadata: Metadata = { title: "Search", robots: { index: false, follow: true } };
+export const metadata: Metadata = listMetadata({ title: "Search", description: "Search products, brands, services and news.", path: "/search", filtered: true });
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -16,7 +18,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
   const q = (Array.isArray(sp.q) ? sp.q[0] : sp.q)?.trim() ?? "";
   const valid = q.length >= 2;
   const results = valid ? await searchSite(q).catch(() => null) : null;
-  const total = results ? results.products.length + results.brands.length + results.services.length + results.posts.length + results.pages.length : 0;
+  const total = results ? searchCount(results) : 0;
   const popular = valid ? null : await getProducts({ featured: true, pageSize: 4 }).catch(() => null);
   return (
     <>
@@ -42,10 +44,13 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
                 <div><h2 className="eyebrow mb-4">Products ({results.products.length})</h2><ul className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">{results.products.map((p) => <li key={p.id} className="py-4"><Link href={p.href} className="text-lg font-semibold hover:underline">{p.title}</Link><p className="text-sm text-[#4B5563] line-clamp-2">{p.shortDescription}</p></li>)}</ul></div>
               ) : null}
               {results.brands.length ? (
-                <div><h2 className="eyebrow mb-4">Brands ({results.brands.length})</h2><ul className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">{results.brands.map((b) => <li key={b.id} className="py-4"><Link href={b.href} className="text-lg font-semibold hover:underline">{b.name}</Link></li>)}</ul></div>
+                <div><h2 className="eyebrow mb-4">Brands ({results.brands.length})</h2><ul className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">{results.brands.map((b) => <li key={b.id} className="py-4"><Link href={b.href} className="text-lg font-semibold hover:underline">{b.title}</Link><p className="text-sm text-[#4B5563] line-clamp-2">{b.excerpt}</p></li>)}</ul></div>
+              ) : null}
+              {results.posts.length ? (
+                <div><h2 className="eyebrow mb-4">News ({results.posts.length})</h2><ul className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">{results.posts.map((n) => <li key={n.id} className="py-4"><Link href={n.href} className="text-lg font-semibold hover:underline">{n.title}</Link>{n.excerpt ? <p className="text-sm text-[#4B5563] line-clamp-2">{n.excerpt}</p> : null}</li>)}</ul></div>
               ) : null}
               {results.services.length ? (
-                <div><h2 className="eyebrow mb-4">Services ({results.services.length})</h2><ul className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">{results.services.map((s) => <li key={s.id} className="py-4"><Link href={s.href} className="text-lg font-semibold hover:underline">{s.title}</Link></li>)}</ul></div>
+                <div><h2 className="eyebrow mb-4">Services ({results.services.length})</h2><ul className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">{results.services.map((s) => <li key={s.id} className="py-4"><Link href={s.href} className="text-lg font-semibold hover:underline">{s.title}</Link>{s.excerpt ? <p className="text-sm text-[#4B5563] line-clamp-2">{s.excerpt}</p> : null}</li>)}</ul></div>
               ) : null}
             </div>
           ) : (

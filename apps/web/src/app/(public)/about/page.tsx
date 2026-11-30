@@ -4,8 +4,8 @@ import { toMetadata } from "@/lib/seo/metadata";
 import { SectionRenderer } from "@/components/sections/section-renderer";
 import { PageHeader } from "@/components/layout/page-header";
 import { JsonLd } from "@/components/seo-jsonld";
-import { breadcrumbList } from "@/lib/seo/jsonld";
-import { seoJsonLd } from "@/lib/seo/jsonld";
+import { aboutPage, seoJsonLd } from "@/lib/seo/jsonld";
+import { absoluteUrl } from "@/lib/seo/urls";
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPage("about");
@@ -29,7 +29,7 @@ export default async function AboutPage() {
         </nav>
       ) : null}
       <SectionRenderer blocks={page.blocks} />
-      <JsonLd data={seoJsonLd(page.seo.jsonLd)} />
+      <JsonLd data={[...seoJsonLd(page.seo.jsonLd), aboutPage({ name: "About Baraton Group Co.", description: page.seo.description ?? page.heroSubtitle, url: absoluteUrl("/about") })]} />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/sonner";
-import { afacad, roboto } from "./fonts";
+import { roboto } from "./fonts";
 import { getSite } from "@/lib/api/public";
 import { toMetadata } from "@/lib/seo/metadata";
 import { env } from "@/lib/env";
@@ -30,7 +30,10 @@ export const viewport = { themeColor: "#2F447D", width: "device-width", initialS
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={env.defaultLocale} className={`${afacad.variable} ${roboto.variable}`}>
+    <html lang={env.defaultLocale} className={roboto.variable}>
+      <head>
+        <link rel="preload" href="/fonts/afacad-flux-latin-700.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      </head>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         {children}
         <Toaster position="bottom-right" richColors={false} />

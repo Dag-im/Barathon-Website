@@ -14,7 +14,7 @@ const fields: FieldDef[] = [
   { key: "name", label: "Name", type: "text", required: true },
   { key: "slug", label: "Slug", type: "slug", nullable: true },
   { key: "legalName", label: "Legal name", type: "text", nullable: true },
-  { key: "kind", label: "Legal form", type: "select", defaultValue: "OTHER", options: [{ value: "LLC", label: "LLC" }, { value: "PLC", label: "PLC" }, { value: "OTHER", label: "Other" }] },
+  { key: "kind", label: "Legal form", type: "select", required: true, defaultValue: "OTHER", options: [{ value: "LLC", label: "LLC" }, { value: "PLC", label: "PLC" }, { value: "OTHER", label: "Other" }] },
   { key: "countryCode", label: "Country code", type: "text", required: true, help: "Two letters, for example US or ET" },
   { key: "regionNote", label: "Region note", type: "text", nullable: true, help: "For example Florida, USA" },
   { key: "tagline", label: "Tagline", type: "text", nullable: true },
@@ -35,7 +35,7 @@ export default function SubsidiariesPage() {
       searchPlaceholder="Search subsidiaries" seo={{ basePath: "/about", entity: "Subsidiary" }}
       toForm={(r) => ({ ...r, logoMediaId: toMediaValue(r.logo), imageMediaId: toMediaValue(r.image), legalName: r.legalName ?? "", regionNote: r.regionNote ?? "", tagline: r.tagline ?? "", bodyHtml: r.bodyHtml ?? "", websiteUrl: r.websiteUrl ?? "" })}
       fromForm={(v) => ({
-        name: v.name, slug: v.slug || null, legalName: (v.legalName as string) || null, kind: v.kind, countryCode: String(v.countryCode ?? "").toUpperCase(),
+        name: v.name, ...(v.slug ? { slug: String(v.slug).trim().toLowerCase() } : {}), legalName: (v.legalName as string) || null, kind: v.kind, countryCode: String(v.countryCode ?? "").toUpperCase(),
         regionNote: (v.regionNote as string) || null, tagline: (v.tagline as string) || null, introHtml: v.introHtml, bodyHtml: (v.bodyHtml as string) || null,
         logoMediaId: (v.logoMediaId as { id?: string } | null)?.id ?? null, imageMediaId: (v.imageMediaId as { id?: string } | null)?.id ?? null,
         websiteUrl: (v.websiteUrl as string) || null,

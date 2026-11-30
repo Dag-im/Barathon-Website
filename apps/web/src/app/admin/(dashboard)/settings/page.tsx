@@ -25,7 +25,7 @@ type Grouped = {
     logoLight: MediaDto | null; logoDark: MediaDto | null; favicon: MediaDto | null; appleTouchIcon: MediaDto | null; defaultOgImage: MediaDto | null;
   };
   header: { headerCta: { enabled: boolean; label: string; hrefType: string; href: string; icon: string }; search: { enabled: boolean; placeholder: string } };
-  footer: { footerBlurb: string | null; copyrightText: string; footerCredit: { enabled: boolean; prefix: string; name: string; url: string | null } };
+  footer: { footerBlurb: string | null; copyrightText: string };
   seo: { seoDefaults: { titleTemplate: string; defaultTitle: string; defaultDescription: string | null; twitterHandle: string | null; siteNoindex: boolean } };
   analytics: { ga4Id: string | null; gtmId: string | null; searchConsoleVerification: string | null };
   maintenance: { enabled: boolean; message: string | null };
@@ -162,22 +162,15 @@ function FooterCard({ data }: { data: Grouped }) {
   const f = data.footer;
   const save = useSaveGroup("footer", data.version);
   const { register, handleSubmit, formState: { errors } } = useForm({
-    defaultValues: { footerBlurb: f.footerBlurb ?? "", copyrightText: f.copyrightText, creditEnabled: f.footerCredit.enabled, creditPrefix: f.footerCredit.prefix, creditName: f.footerCredit.name, creditUrl: f.footerCredit.url ?? "" },
+    defaultValues: { footerBlurb: f.footerBlurb ?? "", copyrightText: f.copyrightText },
   });
   return (
-    <Card2 title="Footer" description="Use {year} in the copyright text to insert the current year. The developer credit is fixed by the agreement." pending={save.isPending} wide onSubmit={handleSubmit((v) => save.mutate({
+    <Card2 title="Footer" description="Use {year} in the copyright text to insert the current year. The developer credit is fixed text and is not editable (amendment A4)." pending={save.isPending} wide onSubmit={handleSubmit((v) => save.mutate({
       footerBlurb: v.footerBlurb || null,
       copyrightText: v.copyrightText,
-      footerCredit: { enabled: Boolean(v.creditEnabled), prefix: v.creditPrefix, name: v.creditName, url: v.creditUrl || null },
     }))}>
       <div className="grid gap-1.5"><Label htmlFor="footerBlurb">Footer description</Label><Textarea id="footerBlurb" rows={3} {...register("footerBlurb")} /></div>
       <Field id="copyrightText" label="Copyright text" register={register} error={errors.copyrightText?.message as string | undefined} />
-      <div className="grid gap-4 md:grid-cols-3">
-        <label className="flex items-center gap-2 text-sm md:col-span-3"><input type="checkbox" className="size-4 accent-[#2F447D]" {...register("creditEnabled")} />Show the developer credit</label>
-        <Field id="creditPrefix" label="Credit prefix" register={register} />
-        <Field id="creditName" label="Credit name" register={register} />
-        <Field id="creditUrl" label="Credit link (https)" register={register} type="url" />
-      </div>
     </Card2>
   );
 }

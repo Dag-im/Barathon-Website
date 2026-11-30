@@ -1,3 +1,4 @@
+import { slugInput } from '../common/utils/slug';
 import { Body, Controller, Get, Injectable, Param, Put, Req } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -30,7 +31,7 @@ const serviceFaq = z.object({ question: z.string().trim().min(1).max(300), answe
 export const serviceInput = z
   .object({
     title: z.string().trim().min(1).max(160),
-    slug: z.string().max(96).optional(),
+    slug: slugInput,
     shortDescription: z.string().trim().min(1).max(600),
     bodyHtml: z.string().max(100_000).nullable().optional(),
     imageMediaId: z.string().uuid().nullable().optional(),

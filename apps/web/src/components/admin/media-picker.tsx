@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 export interface MediaValue { id: string; url: string; alt: string | null; kind: string; mimeType?: string; width?: number | null; height?: number | null; sizeBytes?: number }
 
 export function MediaField({
-  label, value, onChange, kind, help, required,
+  label, value, onChange, kind, help, required, error,
 }: {
   label: string;
   value: MediaValue | null | undefined;
@@ -29,6 +29,7 @@ export function MediaField({
   kind?: MediaKindFilter;
   help?: string;
   required?: boolean;
+  error?: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -45,6 +46,7 @@ export function MediaField({
         </div>
       </div>
       {help ? <p className="text-xs text-[#6B7280]">{help}</p> : null}
+      {error ? <p role="alert" className="text-xs text-[#B91C1C]">{error}</p> : null}
       <MediaPickerDialog open={open} onOpenChange={setOpen} kind={kind} onPick={(m) => { onChange(m); setOpen(false); }} />
     </div>
   );

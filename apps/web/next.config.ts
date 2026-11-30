@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   typedRoutes: false,
+  // Trailing slashes and case are normalised in src/middleware.ts in one 301 (defect N18: /About/ used to take two hops).
+  skipTrailingSlashRedirect: true,
   experimental: {
     optimizePackageImports: ["lucide-react", "date-fns"],
   },

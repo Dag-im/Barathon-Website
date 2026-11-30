@@ -89,7 +89,7 @@ export async function seedAssets(app: { prisma: PrismaService; media: MediaServi
       }
     }
     if (logoId) {
-    await db.siteSettings.upsert({ where: { id: 'singleton' }, create: { id: 'singleton', siteName: 'Baraton Group Co.', brandColors: {}, headerCta: {}, search: {}, copyrightText: '', footerCredit: {}, seoDefaults: {}, analytics: {}, maintenance: {}, announcement: {}, contactForm: {}, robots: {}, sitemap: {}, logoLightMediaId: logoId }, update: { logoLightMediaId: logoId } });
+    await db.siteSettings.upsert({ where: { id: 'singleton' }, create: { id: 'singleton', siteName: 'Baraton Group Co.', brandColors: {}, headerCta: {}, search: {}, copyrightText: '', seoDefaults: {}, analytics: {}, maintenance: {}, announcement: {}, contactForm: {}, robots: {}, sitemap: {}, logoLightMediaId: logoId }, update: { logoLightMediaId: logoId } });
     const home = await db.page.findFirst({ where: { key: 'home' }, include: { blocks: true } });
     const imageBlock = home?.blocks.find((b) => b.type === 'IMAGE_TEXT');
     if (imageBlock && !(imageBlock.data as any).imageMediaId) {

@@ -5,7 +5,7 @@ import { zodToJsonSchema } from 'zod-to-json-schema';
 import { PublishableCrud, CrudContext } from '../common/content/content-crud';
 import { assertMedia, LIVE } from '../common/content/refs';
 import { ApiError } from '../common/utils/errors';
-import { SLUG_PATTERN } from '../common/utils/slug';
+import { SLUG_PATTERN, slugInput } from '../common/utils/slug';
 import { sanitizeRichText } from '../common/utils/sanitize';
 import { TagSet } from '../common/constants/revalidation-map';
 import { PrismaService } from '../prisma/prisma.service';
@@ -23,7 +23,7 @@ import { buildSeo } from '../catalogue/seo-public';
 export const pageInput = z
   .object({
     title: z.string().trim().min(1).max(200),
-    slug: z.string().max(96).optional(),
+    slug: slugInput,
     template: z.enum(['HOME', 'ABOUT', 'DEFAULT']).optional(),
     heroTitle: z.string().max(200).nullable().optional(),
     heroSubtitle: z.string().max(500).nullable().optional(),
@@ -188,6 +188,7 @@ export class PagesService extends PublishableCrud<any> {
 
   // ------------------------------------------------------------ blocks
 
+  /** Replaces the whole block list (also used on create and update of a page, which revalidate anyway). */
   async replaceBlocks(pageId: string, blocks: Array<z.infer<typeof blockBody> & { sortOrder?: number }>) {
     const rows = blocks.map((b, n) => {
       const type = b.type;
@@ -216,11 +217,19 @@ export class PagesService extends PublishableCrud<any> {
     return { data: await this.prisma.client.pageBlock.findMany({ where: { pageId }, orderBy: { sortOrder: 'asc' } }) };
   }
 
+  /** Queues the public tags and path of a page after any change to its blocks (backend-plan 6.1.7). */
+  async revalidateBlocks(pageId: string): Promise<void> {
+    const page = await this.prisma.client.page.findFirst({ where: { id: pageId }, select: { id: true, slug: true } });
+    if (!page) return;
+    const set = this.tags(page);
+    this.revalidation.enqueue(set.tags, set.paths);
+  }
+
   async addBlock(pageId: string, body: z.infer<typeof blockBody>) {
     await this.findOrFail(pageId);
     const count = await this.prisma.client.pageBlock.count({ where: { pageId } });
     const data = validateBlockData(body.type, body.data);
-    return this.prisma.client.pageBlock.create({
+    const created = await this.prisma.client.pageBlock.create({
       data: {
         pageId,
         type: body.type,
@@ -232,6 +241,8 @@ export class PagesService extends PublishableCrud<any> {
         data: data as Prisma.InputJsonValue,
       },
     });
+    await this.revalidateBlocks(pageId);
+    return created;
   }
 
   async updateBlock(pageId: string, blockId: string, body: Partial<z.infer<typeof blockBody>>) {
@@ -239,7 +250,7 @@ export class PagesService extends PublishableCrud<any> {
     if (!current) throw ApiError.notFound('Block');
     const type = (body.type ?? current.type) as BlockType;
     const data = body.data !== undefined || body.type !== undefined ? validateBlockData(type, body.data ?? current.data) : undefined;
-    return this.prisma.client.pageBlock.update({
+    const updated = await this.prisma.client.pageBlock.update({
       where: { id: blockId },
       data: {
         type,
@@ -250,11 +261,14 @@ export class PagesService extends PublishableCrud<any> {
         ...(body.visible !== undefined ? { visible: body.visible } : {}),
       },
     });
+    await this.revalidateBlocks(pageId);
+    return updated;
   }
 
   async deleteBlock(pageId: string, blockId: string): Promise<void> {
     const r = await this.prisma.client.pageBlock.deleteMany({ where: { id: blockId, pageId } });
     if (!r.count) throw ApiError.notFound('Block');
+    await this.revalidateBlocks(pageId);
   }
 
   async reorderBlocks(pageId: string, ids: string[]) {
@@ -263,13 +277,16 @@ export class PagesService extends PublishableCrud<any> {
       throw ApiError.validation([{ field: 'ids', message: 'ids must list every block of the page exactly once' }]);
     }
     await this.prisma.client.$transaction(ids.map((id, i) => this.prisma.client.pageBlock.update({ where: { id }, data: { sortOrder: i } })));
+    await this.revalidateBlocks(pageId);
   }
 
   async duplicateBlock(pageId: string, blockId: string) {
     const src = await this.prisma.client.pageBlock.findFirst({ where: { id: blockId, pageId } });
     if (!src) throw ApiError.notFound('Block');
     const count = await this.prisma.client.pageBlock.count({ where: { pageId } });
-    return this.prisma.client.pageBlock.create({ data: { pageId, type: src.type, data: src.data as Prisma.InputJsonValue, navLabel: null, anchorId: null, showInTabNav: false, visible: src.visible, sortOrder: count } });
+    const copy = await this.prisma.client.pageBlock.create({ data: { pageId, type: src.type, data: src.data as Prisma.InputJsonValue, navLabel: null, anchorId: null, showInTabNav: false, visible: src.visible, sortOrder: count } });
+    await this.revalidateBlocks(pageId);
+    return copy;
   }
 
   static blockTypes() {

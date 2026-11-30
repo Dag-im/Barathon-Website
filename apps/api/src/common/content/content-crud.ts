@@ -102,6 +102,9 @@ export abstract class PublishableCrud<Row extends BaseRow = BaseRow> {
     return { refs: [], html: [] };
   }
 
+  /** Hook run after a reorder (e.g. to revalidate pages that embed the resource). */
+  protected async afterReorder(_ids: string[], _scope: Record<string, unknown>): Promise<void> {}
+
   /** Hook run after a successful write (e.g. child rows). */
   protected async afterWrite(_row: Row, _input: Record<string, unknown> | null, _ctx: CrudContext): Promise<void> {}
 
@@ -205,8 +208,8 @@ export abstract class PublishableCrud<Row extends BaseRow = BaseRow> {
   // ------------------------------------------------------------------ writes
 
   async create(input: Record<string, unknown>, ctx: CrudContext) {
-    const { seo, expectedVersion: _ev, ...rest } = input as Record<string, unknown> & { seo?: SeoInput };
-    const slug = await this.resolveSlug(rest, null);
+    const { seo, expectedVersion: _ev, slug: _rawSlug, ...rest } = input as Record<string, unknown> & { seo?: SeoInput };
+    const slug = await this.resolveSlug({ ...rest, slug: input.slug }, null);
     const data = await this.prepare({ ...rest, ...(slug ? { slug } : {}) }, null);
     if (this.publishable && !data.status) data.status = 'DRAFT';
     const row = (await this.db.create({ data: { ...data, version: 1, ...this.actorColumns(ctx, true) } })) as Row;
@@ -226,8 +229,8 @@ export abstract class PublishableCrud<Row extends BaseRow = BaseRow> {
     if (expected !== undefined && expected !== existing.version) {
       throw new ApiError(409, 'VERSION_CONFLICT', 'The record was changed by someone else', [{ field: 'version', message: String(existing.version), code: 'current' }]);
     }
-    const { seo, expectedVersion: _ev, ...rest } = input as Record<string, unknown> & { seo?: SeoInput };
-    const slug = await this.resolveSlug(rest, existing);
+    const { seo, expectedVersion: _ev, slug: _rawSlug, ...rest } = input as Record<string, unknown> & { seo?: SeoInput };
+    const slug = await this.resolveSlug({ ...rest, slug: input.slug }, existing);
     const before = await this.dto(existing);
     const data = await this.prepare({ ...rest, ...(slug ? { slug } : {}) }, existing);
     const updated = (await this.db.update({ where: { id }, data: { ...data, version: { increment: 1 }, ...this.actorColumns(ctx, false) } })) as Row;
@@ -297,9 +300,10 @@ export abstract class PublishableCrud<Row extends BaseRow = BaseRow> {
     return this.dto(await this.findOrFail(id));
   }
 
-  async reorder(ids: string[], ctx: CrudContext): Promise<void> {
+  /** `scope` limits the ordered set (for example one group of core values); the ids must be exactly that set. */
+  async reorder(ids: string[], ctx: CrudContext, scope: Record<string, unknown> = {}): Promise<void> {
     if (!this.ordered) throw new ApiError(422, 'NOT_ORDERABLE', `${this.entityName} does not support manual ordering`);
-    const live = (await this.db.findMany({ select: { id: true } })) as Array<{ id: string }>;
+    const live = (await this.db.findMany({ where: scope, select: { id: true } })) as Array<{ id: string }>;
     const liveSet = new Set(live.map((r) => r.id));
     const requested = new Set(ids);
     if (ids.length !== requested.size || ids.length !== liveSet.size || [...liveSet].some((x) => !requested.has(x))) {
@@ -309,6 +313,7 @@ export abstract class PublishableCrud<Row extends BaseRow = BaseRow> {
     await this.audit.record({ action: 'REORDER', summary: `Reordered ${this.entityName}`, entityType: this.entityName, ...this.actor(ctx) });
     const set = this.tags({ id: '' } as Row);
     this.revalidation.enqueue(set.tags, set.paths);
+    await this.afterReorder(ids, scope);
   }
 
   /**

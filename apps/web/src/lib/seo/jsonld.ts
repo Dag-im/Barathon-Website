@@ -61,10 +61,16 @@ export function breadcrumbList(items: { label: string; href?: string }[]): Node 
 }
 
 /**
- * Page-level JSON-LD from the API seo.jsonLd. BreadcrumbList is dropped because the visible Breadcrumbs component
- * is the single emitter (defect D12). Duplicate @type nodes are removed, keeping the first.
+ * Types the root layout already emits once per page (site graph) or the visible Breadcrumbs component emits. The page
+ * level never repeats them (defect N19: one Organization node per page, one BreadcrumbList).
  */
-export function seoJsonLd(nodes: Node[] | null | undefined, skipTypes: string[] = ["BreadcrumbList"]): Node[] {
+const ROOT_OWNED_TYPES = ["BreadcrumbList", "Organization", "WebSite"];
+
+/**
+ * Page-level JSON-LD from the API seo.jsonLd. Root-owned types are dropped (see ROOT_OWNED_TYPES). Duplicate @type nodes
+ * are removed, keeping the first, except VideoObject which may repeat once per video.
+ */
+export function seoJsonLd(nodes: Node[] | null | undefined, skipTypes: string[] = ROOT_OWNED_TYPES): Node[] {
   const seen = new Set<string>();
   const out: Node[] = [];
   for (const n of nodes ?? []) {
@@ -91,16 +97,23 @@ export function productNode(p: ProductDto): Node {
   };
 }
 
+/**
+ * VideoObject for a video shown on a page. uploadDate is required by Google: it comes from the publication date
+ * (or the API's own VideoObject uploadDate). A video without a date is left out rather than given an invented one.
+ */
 export function videoObject(v: VideoDto, pageUrl: string): Node | null {
   const thumb = v.thumbnailUrl ?? v.posterUrl;
   if (v.sourceType === "YOUTUBE" && !v.youtubeId) return null;
   if (v.sourceType === "UPLOAD" && !v.mediaUrl) return null;
+  const apiUpload = typeof v.jsonLd?.uploadDate === "string" ? v.jsonLd.uploadDate : null;
+  const uploadDate = v.publishedAt ?? apiUpload ?? v.updatedAt ?? null;
+  if (!uploadDate) return null;
   return {
     "@type": "VideoObject",
     name: v.title,
     description: v.description ?? v.title,
     thumbnailUrl: thumb ? [thumb] : undefined,
-    uploadDate: v.updatedAt,
+    uploadDate,
     contentUrl: v.sourceType === "UPLOAD" && v.mediaUrl ? absoluteUrl(v.mediaUrl) : undefined,
     embedUrl: v.sourceType === "YOUTUBE" && v.youtubeId ? `https://www.youtube-nocookie.com/embed/${v.youtubeId}` : undefined,
     duration: v.durationSeconds ? `PT${v.durationSeconds}S` : undefined,
@@ -112,5 +125,18 @@ export function faqPage(items: { question: string; answer: string }[]): Node {
   return {
     "@type": "FAQPage",
     mainEntity: items.map((i) => ({ "@type": "Question", name: i.question, acceptedAnswer: { "@type": "Answer", text: i.answer } })),
+  };
+}
+
+/** AboutPage for the about route, pointing at the organization node of the site graph. */
+export function aboutPage(input: { name: string; description: string | null; url: string }): Node {
+  return {
+    "@type": "AboutPage",
+    "@id": `${input.url}#aboutpage`,
+    url: input.url,
+    name: input.name,
+    description: input.description ?? undefined,
+    isPartOf: { "@id": `${env.siteUrl}/#website` },
+    about: { "@id": `${env.siteUrl}/#organization` },
   };
 }

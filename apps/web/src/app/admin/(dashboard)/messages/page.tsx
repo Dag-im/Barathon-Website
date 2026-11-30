@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Star, StarOff, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -84,7 +84,7 @@ function MessageDialog({ id, onClose, onChanged }: { id: string; onClose: () => 
   const detail = useQuery({ queryKey: ["admin", "message", id], queryFn: () => apiRequest<MessageDto>(`/admin/messages/${id}`) });
   const [note, setNote] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["admin", "message", id] }); onChanged(); };
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["admin", "message", id] }); onChanged(); qc.invalidateQueries({ queryKey: ["admin", "messages", "unread-count"] }); };
   const patch = useMutation({
     mutationFn: (body: { status?: Status; isStarred?: boolean }) => apiRequest(`/admin/messages/${id}`, { method: "PATCH", body }),
     onSuccess: () => refresh(),
@@ -101,6 +101,15 @@ function MessageDialog({ id, onClose, onChanged }: { id: string; onClose: () => 
     onError: () => toast.error("Could not delete the message"),
   });
   const m = detail.data;
+  // Opening a new message marks it read (defect N17). Sent once per dialog, so a failed request does not loop.
+  const markedRead = useRef(false);
+  useEffect(() => {
+    if (m?.status === "NEW" && !markedRead.current) {
+      markedRead.current = true;
+      patch.mutate({ status: "READ" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m?.status]);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-[680px]">

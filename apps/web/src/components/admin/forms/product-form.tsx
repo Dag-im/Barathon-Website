@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { saveProblems } from "@/lib/admin/form-errors";
+import { DiscardPrompt } from "@/components/admin/resource-screen";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
@@ -32,6 +34,9 @@ type FormValues = {
 };
 type GalleryItem = { key: string; media: MediaValue; caption: string };
 
+/** Form field names, used to map API field paths (defect N6). */
+const PRODUCT_FIELDS = ["title", "slug", "shortDescription", "tagline", "brandId", "categoryId", "countryCode", "countryName", "originCity", "partNumber", "isFeatured", "inquiryEnabled", "sortOrder", "contentHtml", "features", "specs", "documents", "seo"];
+
 export function ProductForm({ row, onClose, onSaved }: { row: AdminRow | null; onClose: () => void; onSaved: () => void }) {
   const brands = useQuery({ queryKey: ["admin", "brands", "options"], queryFn: () => apiRequest<Paginated<Option>>("/admin/brands", { query: { pageSize: 100 } }) });
   const categories = useQuery({ queryKey: ["admin", "product-categories", "options"], queryFn: () => apiRequest<Paginated<Option>>("/admin/product-categories", { query: { pageSize: 100 } }) });
@@ -44,7 +49,9 @@ export function ProductForm({ row, onClose, onSaved }: { row: AdminRow | null; o
   const [related, setRelated] = useState<string[]>((r?.relatedIds as string[]) ?? []);
   const seoOg = null as MediaValue | null;
 
-  const { register, handleSubmit, control, setError, watch, formState: { errors } } = useForm<FormValues>({
+  const [issues, setIssues] = useState<string[]>([]);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const { register, handleSubmit, control, setError, clearErrors, watch, formState: { errors, isDirty } } = useForm<FormValues>({
     defaultValues: {
       title: r?.title ?? "", slug: r?.slug ?? "", shortDescription: r?.shortDescription ?? "", tagline: r?.tagline ?? "",
       brandId: r?.brandId ?? "", categoryId: r?.categoryId ?? "", countryCode: r?.countryCode ?? "", countryName: r?.countryName ?? "",
@@ -59,6 +66,7 @@ export function ProductForm({ row, onClose, onSaved }: { row: AdminRow | null; o
   const specs = useFieldArray({ control, name: "specs" });
   const docs = useFieldArray({ control, name: "documents" });
 
+  const requestClose = () => (isDirty && !save.isPending ? setConfirmDiscard(true) : onClose());
   const save = useMutation({
     mutationFn: (v: FormValues) => {
       const body: Record<string, unknown> = {
@@ -90,10 +98,19 @@ export function ProductForm({ row, onClose, onSaved }: { row: AdminRow | null; o
     onSuccess: () => { toast.success("Product saved"); onSaved(); },
     onError: (e) => {
       if (e instanceof ApiError && e.status === 422) {
-        for (const d of e.details) if (d.field && d.field !== "body") setError(d.field as keyof FormValues, { message: d.message });
-        toast.error(apiFieldMessages(e.details).slice(0, 2).join(" · ") || "Please correct the highlighted fields");
-      } else if (e instanceof ApiError && e.status === 409) toast.error("This product changed elsewhere. Reload and try again.");
-      else toast.error(e instanceof ApiError ? e.message : "Could not save the product");
+        // Field problems are shown on their fields; any other problem is listed in full above the form (defect N6).
+        const { mapped, problems } = saveProblems(e, PRODUCT_FIELDS);
+        for (const [k, m] of Object.entries(mapped)) setError(k as keyof FormValues, { message: m });
+        setIssues(problems);
+        toast.error(Object.keys(mapped).length ? "Check the highlighted fields" : problems[0] ?? "Please correct the form");
+      } else if (e instanceof ApiError && e.status === 409) {
+        setIssues(["This product changed elsewhere. Close the form, reload and try again."]);
+        toast.error("This product changed elsewhere. Reload and try again.");
+      } else {
+        const message = e instanceof ApiError ? e.message : "Could not save the product. Check your connection and try again.";
+        setIssues([message]);
+        toast.error(message);
+      }
     },
   });
 
@@ -103,15 +120,23 @@ export function ProductForm({ row, onClose, onSaved }: { row: AdminRow | null; o
   const move = <T,>(arr: T[], i: number, d: -1 | 1): T[] => { const j = i + d; if (j < 0 || j >= arr.length) return arr; const c = [...arr]; [c[i], c[j]] = [c[j] as T, c[i] as T]; return c; };
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && requestClose()}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-[880px]">
         <DialogHeader>
           <DialogTitle>{row ? "Edit product" : "New product"}</DialogTitle>
           <DialogDescription>Saved as a draft until you publish. Images need alt text in the media library.</DialogDescription>
         </DialogHeader>
+        {issues.length ? (
+          <div role="alert" className="border border-[#FCA5A5] bg-[#FEE2E2] p-3 text-sm text-[#991B1B]">
+            <p className="font-medium">The product was not saved:</p>
+            <ul className="mt-1 list-disc ps-5">{issues.map((m) => <li key={m}>{m}</li>)}</ul>
+          </div>
+        ) : null}
         <form id="product-form" noValidate className="grid gap-8" onSubmit={handleSubmit((v) => {
-          if (!v.title.trim()) { setError("title", { message: "Title is required" }); return; }
-          if (!v.shortDescription.trim()) { setError("shortDescription", { message: "Short description is required" }); return; }
+          clearErrors();
+          setIssues([]);
+          if (!v.title.trim()) { setError("title", { message: "Title is required" }); setIssues(["Title is required"]); return; }
+          if (!v.shortDescription.trim()) { setError("shortDescription", { message: "Short description is required" }); setIssues(["Short description is required"]); return; }
           save.mutate(v);
         })}>
           <fieldset className="grid gap-4 md:grid-cols-2">
@@ -217,9 +242,10 @@ export function ProductForm({ row, onClose, onSaved }: { row: AdminRow | null; o
           <SeoPanel entity="Product" basePath="/products" slug={row?.slug as string | undefined} fallbackTitle={watch("title")} fallbackDescription={watch("shortDescription")} register={register} watch={watch} control={control} ogImage={seoOg} />
         </form>
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" onClick={requestClose}>Cancel</Button>
           <Button type="submit" form="product-form" loading={save.isPending} disabled={save.isPending}>Save product</Button>
         </DialogFooter>
+        <DiscardPrompt open={confirmDiscard} onCancel={() => setConfirmDiscard(false)} onDiscard={onClose} />
       </DialogContent>
     </Dialog>
   );

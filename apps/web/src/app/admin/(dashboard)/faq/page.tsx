@@ -8,10 +8,12 @@ import { apiRequest } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { ResourceScreen, type ColumnDef, type FieldDef } from "@/components/admin/resource-screen";
 import { RichTextField } from "@/components/admin/rich-text-field";
-import { TextAreaInput, TextInput, apiFieldMessages } from "@/components/admin/forms/form-kit";
+import { TextAreaInput, TextInput } from "@/components/admin/forms/form-kit";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useForm, Controller } from "react-hook-form";
+import { DiscardPrompt } from "@/components/admin/resource-screen";
+import { saveProblems, htmlIsEmpty } from "@/lib/admin/form-errors";
 
 type Faq = { id: string; question: string; answerHtml: string; sortOrder: number; status?: string };
 type Group = { id: string; title: string; slug: string; version: number; items?: Faq[]; faqs?: Faq[] };
@@ -105,7 +107,9 @@ function FaqItems({ group, onClose }: { group: Group; onClose: () => void }) {
 }
 
 function FaqItemForm({ groupId, item, onClose, onSaved }: { groupId: string; item: Faq | null; onClose: () => void; onSaved: () => void }) {
-  const { register, handleSubmit, control, setError, formState: { errors } } = useForm<{ question: string; answerHtml: string }>({
+  const [issues, setIssues] = useState<string[]>([]);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const { register, handleSubmit, control, setError, clearErrors, formState: { errors, isDirty } } = useForm<{ question: string; answerHtml: string }>({
     defaultValues: { question: item?.question ?? "", answerHtml: item?.answerHtml ?? "" },
   });
   const save = useMutation({
@@ -118,25 +122,37 @@ function FaqItemForm({ groupId, item, onClose, onSaved }: { groupId: string; ite
     onSuccess: () => { toast.success("Question saved"); onSaved(); },
     onError: (e) => {
       if (e instanceof ApiError && e.status === 422) {
-        for (const d of e.details) if (d.field === "question" || d.field === "answerHtml") setError(d.field, { message: d.message });
-        toast.error(apiFieldMessages(e.details).join(" · ") || "Check the question");
-      } else toast.error(e instanceof ApiError ? e.message : "Could not save");
+        const { mapped, problems } = saveProblems(e, ["question", "answerHtml"]);
+        for (const [k, m] of Object.entries(mapped)) setError(k as "question" | "answerHtml", { message: m });
+        setIssues(problems);
+        toast.error(Object.keys(mapped).length ? "Check the highlighted fields" : problems[0] ?? "Check the question");
+      } else {
+        const message = e instanceof ApiError ? e.message : "Could not save the question. Try again.";
+        setIssues([message]);
+        toast.error(message);
+      }
     },
   });
+  const requestClose = () => (isDirty && !save.isPending ? setConfirmDiscard(true) : onClose());
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && requestClose()}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-[720px]">
-        <DialogHeader><DialogTitle>{item ? "Edit question" : "New question"}</DialogTitle><DialogDescription>Keep answers short and factual.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{item ? "Edit question" : "New question"}</DialogTitle><DialogDescription>Keep answers short and factual. Fields marked * are required.</DialogDescription></DialogHeader>
+        {issues.length ? (
+          <div role="alert" className="border border-[#FCA5A5] bg-[#FEE2E2] p-3 text-sm text-[#991B1B]"><ul className="list-disc ps-5">{issues.map((m) => <li key={m}>{m}</li>)}</ul></div>
+        ) : null}
         <form id="faq-item-form" noValidate className="grid gap-4" onSubmit={handleSubmit((v) => {
-          if (!v.question.trim()) { setError("question", { message: "The question is required" }); return; }
-          if (!v.answerHtml.trim() || v.answerHtml === "<p></p>") { setError("answerHtml", { message: "The answer is required" }); return; }
+          clearErrors();
+          setIssues([]);
+          if (!v.question.trim()) { setError("question", { message: "The question is required" }); setIssues(["The question is required"]); return; }
+          if (htmlIsEmpty(v.answerHtml)) { setError("answerHtml", { message: "The answer is required" }); setIssues(["The answer is required"]); return; }
           save.mutate(v);
         })}>
           <TextAreaInput id="faq-q" label="Question" rows={2} required {...register("question")} error={errors.question} />
-          <Controller control={control} name="answerHtml" render={({ field }) => <RichTextField id="faq-a" label="Answer" value={field.value} onChange={field.onChange} />} />
-          {errors.answerHtml ? <p role="alert" className="text-xs text-[#B91C1C]">{errors.answerHtml.message}</p> : null}
+          <Controller control={control} name="answerHtml" render={({ field }) => <RichTextField id="faq-a" label="Answer" required value={field.value} onChange={field.onChange} error={errors.answerHtml?.message} />} />
         </form>
-        <DialogFooter><Button variant="ghost" onClick={onClose}>Cancel</Button><Button type="submit" form="faq-item-form" loading={save.isPending} disabled={save.isPending}>Save question</Button></DialogFooter>
+        <DialogFooter><Button variant="ghost" onClick={requestClose}>Cancel</Button><Button type="submit" form="faq-item-form" loading={save.isPending} disabled={save.isPending}>Save question</Button></DialogFooter>
+        <DiscardPrompt open={confirmDiscard} onCancel={() => setConfirmDiscard(false)} onDiscard={onClose} />
       </DialogContent>
     </Dialog>
   );

@@ -7,7 +7,10 @@ import type { SiteDto } from "@/lib/api/types";
 
 type SocialKey = keyof typeof SocialIcon;
 
-/** Footer (design 6.8). The developer credit is fixed in code (amendment A4). */
+/**
+ * Footer (design 6.8). The developer credit is fixed text (amendment A4): it ignores any API or CMS value and has no link.
+ * "Our Products" lists the children of the FOOTER_PRODUCTS menu item (defect N15), up to five.
+ */
 export function SiteFooter({ site }: { site: SiteDto }) {
   const year = new Date().getFullYear();
   const copyright = site.footer.copyright.replace("{year}", String(year));
@@ -15,6 +18,9 @@ export function SiteFooter({ site }: { site: SiteDto }) {
   const phones = site.channels.filter((c) => c.type === "PHONE" && c.showInFooter);
   const email = site.channels.find((c) => c.type === "EMAIL" && c.showInFooter);
   const socials = site.social.filter((s) => s.showInFooter);
+  const productParent = site.menus.FOOTER_PRODUCTS.find((m) => m.children.length > 0) ?? site.menus.FOOTER_PRODUCTS[0];
+  const productLinks = (productParent?.children ?? []).slice(0, 5);
+  const allProducts = productParent?.viewAll ?? { label: "All products", href: "/products" };
   return (
     <footer className="section-footer bg-[#0B1220] text-[#D1D5DB]">
       <div className="container-site pt-12 pb-10 lg:pt-[72px]">
@@ -28,7 +34,7 @@ export function SiteFooter({ site }: { site: SiteDto }) {
                   const Icon = SocialIcon[s.platform as SocialKey];
                   return (
                     <li key={s.id}>
-                      <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label ?? s.platform.toLowerCase()} className="grid size-9 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-[#60A5FA] hover:text-[#0B1220]">
+                      <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label ?? s.platform.toLowerCase()} className="grid size-11 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-[#60A5FA] hover:text-[#0B1220]">
                         {Icon ? <Icon /> : null}
                       </a>
                     </li>
@@ -42,7 +48,7 @@ export function SiteFooter({ site }: { site: SiteDto }) {
             <ul className="mt-4 space-y-1">
               {site.menus.FOOTER_QUICK.map((l) => (
                 <li key={l.id}>
-                  <Link href={l.href} className="group flex h-9 items-center gap-2 text-[15px] hover:text-white">
+                  <Link href={l.href} className="group flex h-11 items-center gap-2 text-[15px] hover:text-white">
                     <ArrowRight aria-hidden className="size-3.5 text-[#60A5FA] transition-transform group-hover:translate-x-1" />{l.label}
                   </Link>
                 </li>
@@ -52,14 +58,14 @@ export function SiteFooter({ site }: { site: SiteDto }) {
           <nav aria-label="Our products" className="lg:col-span-3">
             <h2 className="text-lg font-medium text-white" style={{ fontFamily: "var(--font-display)" }}>Our Products</h2>
             <ul className="mt-4 space-y-1">
-              {site.menus.FOOTER_PRODUCTS.map((l) => (
+              {productLinks.map((l) => (
                 <li key={l.id}>
-                  <Link href={l.href} className="group flex h-9 items-center gap-2 text-[15px] hover:text-white">
+                  <Link href={l.href} className="group flex h-11 items-center gap-2 text-[15px] hover:text-white">
                     <ArrowRight aria-hidden className="size-3.5 text-[#60A5FA] transition-transform group-hover:translate-x-1" />{l.label}
                   </Link>
                 </li>
               ))}
-              <li><Link href="/products" className="flex h-9 items-center text-[15px] font-medium text-[#60A5FA] hover:text-white">All products</Link></li>
+              <li><Link href={allProducts.href} className="flex h-11 items-center text-[15px] font-medium text-[#60A5FA] hover:text-white">{allProducts.label}</Link></li>
             </ul>
           </nav>
           <div className="lg:col-span-3">
@@ -70,10 +76,10 @@ export function SiteFooter({ site }: { site: SiteDto }) {
               ) : null}
               {phones.length ? (
                 <p className="flex gap-3"><Phone aria-hidden className="mt-0.5 size-[18px] shrink-0 text-[#60A5FA]" />
-                  <span className="flex flex-col">{phones.map((p) => <a key={p.id} href={p.href} className="whitespace-nowrap hover:text-white">{p.displayValue}</a>)}</span>
+                  <span className="flex flex-col">{phones.map((p) => <a key={p.id} href={p.href} className="inline-flex min-h-11 items-center whitespace-nowrap hover:text-white">{p.displayValue}</a>)}</span>
                 </p>
               ) : null}
-              {email ? <p className="flex gap-3"><Mail aria-hidden className="mt-0.5 size-[18px] shrink-0 text-[#60A5FA]" /><a href={email.href} className="break-all hover:text-white">{email.displayValue}</a></p> : null}
+              {email ? <p className="flex gap-3"><Mail aria-hidden className="mt-0.5 size-[18px] shrink-0 text-[#60A5FA]" /><a href={email.href} className="inline-flex min-h-11 items-center break-all hover:text-white">{email.displayValue}</a></p> : null}
             </address>
           </div>
         </div>
@@ -83,21 +89,12 @@ export function SiteFooter({ site }: { site: SiteDto }) {
           <p>{copyright}</p>
           <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
             {site.menus.FOOTER_LEGAL.map((l) => (
-              <Link key={l.id} href={l.href} className="hover:text-white">{l.label}</Link>
+              <Link key={l.id} href={l.href} className="inline-flex min-h-11 items-center hover:text-white">{l.label}</Link>
             ))}
           </nav>
-          <p className="text-[13px]">
-            {DEVELOPER_CREDIT.text}{" "}
-            {env_developerUrl ? (
-              <a href={env_developerUrl} className="font-medium text-white underline-offset-4 hover:underline">{DEVELOPER_CREDIT.name}</a>
-            ) : (
-              <span className="font-medium text-white">{DEVELOPER_CREDIT.name}</span>
-            )}
-          </p>
+          <p className="text-[13px]">{DEVELOPER_CREDIT.text} {DEVELOPER_CREDIT.name}</p>
         </div>
       </div>
     </footer>
   );
 }
-
-const env_developerUrl = process.env.NEXT_PUBLIC_DEVELOPER_URL ?? "";

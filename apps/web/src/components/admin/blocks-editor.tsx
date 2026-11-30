@@ -23,7 +23,8 @@ const uid = () => Math.random().toString(36).slice(2, 10);
  * Ordered block editor (plan 8.7, defect item 4). Works for the home and about pages (by key) and for generic pages (by id).
  * Each block's fields come from its JSON Schema (GET /admin/block-types). Save replaces the whole list in one PUT.
  */
-export function BlocksEditor({ pageKey, pageId, title }: { pageKey?: "home" | "about"; pageId?: string; title: string }) {
+export function BlocksEditor({ pageKey, pageId, title, titleAs = "h1" }: { pageKey?: "home" | "about"; pageId?: string; title: string; titleAs?: "h1" | "h2" }) {
+  const Title = titleAs;
   const qc = useQueryClient();
   const types = useQuery({ queryKey: ["admin", "block-types"], queryFn: () => apiRequest<{ data: BlockType[] }>("/admin/block-types"), staleTime: 300_000 });
   const page = useQuery({
@@ -40,6 +41,14 @@ export function BlocksEditor({ pageKey, pageId, title }: { pageKey?: "home" | "a
   const [dirty, setDirty] = useState(false);
   const [adding, setAdding] = useState("");
   const typeMap = useMemo(() => new Map((types.data?.data ?? []).map((t) => [t.type, t])), [types.data]);
+
+  // Warn before leaving the page with unsaved block changes (defect N18).
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   useEffect(() => {
     if (!page.data) return;
@@ -84,7 +93,7 @@ export function BlocksEditor({ pageKey, pageId, title }: { pageKey?: "home" | "a
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold leading-8">{title}</h1>
+          <Title className="text-2xl font-semibold leading-8">{title}</Title>
           <p className="text-[13px] text-[#4B5563]">{blocks.length} blocks{dirty ? " · unsaved changes" : ""}. Hidden blocks stay in the list but do not show on the site.</p>
         </div>
         <Button onClick={() => save.mutate()} disabled={!dirty || save.isPending} loading={save.isPending}><Save aria-hidden className="size-4" />Save blocks</Button>

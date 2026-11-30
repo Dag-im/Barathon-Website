@@ -9,6 +9,8 @@ import { Pagination } from "@/components/content/pagination";
 import { StatusEmpty } from "@/components/content/status-empty";
 import { PAGE_SIZES } from "@/lib/constants";
 import { JsonLd } from "@/components/seo-jsonld";
+import { ApiError } from "@/lib/api/errors";
+import { pageParam, type SearchParams } from "@/lib/query-params";
 import { breadcrumbList } from "@/lib/seo/jsonld";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,10 +18,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return listMetadata({ title: "News", description: "Company news, product launches and field updates from Baraton Group Co.", path: "/news" , siteName: siteDisplayName(site) });
 }
 
-export default async function NewsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function NewsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
-  const page = Math.max(1, Number(Array.isArray(sp.page) ? sp.page[0] : sp.page) || 1);
-  const data = await getPosts({ page, pageSize: PAGE_SIZES.news });
+  const page = pageParam(sp.page);
+  const data = await getPosts({ page, pageSize: PAGE_SIZES.news }).catch((e: unknown) => {
+    if (e instanceof ApiError && e.status >= 400 && e.status < 500) return { data: [], meta: { page: 1, pageSize: PAGE_SIZES.news, total: 0, totalPages: 1 } };
+    throw e;
+  });
   return (
     <>
       <PageHeader eyebrow="Newsroom" title="News" crumbs={[{ label: "News" }]} />

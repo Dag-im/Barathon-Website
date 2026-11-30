@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CmsImage } from "@/components/media/cms-image";
 import type { BlockDto } from "@/lib/api/types";
 import { Section } from "./section";
+import { ImagePlaceholder } from "@/components/media/image-placeholder";
 
 type Block = Extract<BlockDto, { type: "BRANDS_MARQUEE" }>;
 
@@ -10,8 +11,16 @@ export function BrandsMarqueeSection({ block }: { block: Block }) {
   if (!block.brands.length) return null;
   const cell = (b: Block["brands"][number]) => (
     <li key={b.id} className="flex h-20 w-[140px] shrink-0 items-center justify-center px-4 md:w-[180px]">
-      <Link href={b.href} aria-label={`${b.name}, ${b.country.name ?? ""}`.trim()} className="relative block h-10 w-full">
-        <CmsImage media={b.logo} sizes="180px" fit="contain" variant="logo" caption={b.name} className="opacity-70 grayscale transition duration-150 hover:opacity-100 hover:grayscale-0" />
+      <Link href={b.href} aria-label={`${b.name}, ${b.country.name ?? ""}`.trim()} className="relative block h-12 w-full">
+        {b.logo ? (
+          <CmsImage media={b.logo} sizes="180px" fit="contain" variant="logo" caption={b.name} className="opacity-80 grayscale transition duration-150 hover:opacity-100 hover:grayscale-0" />
+        ) : (
+          // Missing logo: a wordmark tile in the brand colour set, not a faded broken image (defect N16).
+          <span className="flex size-full items-center justify-center gap-2 border border-[#E5E7EB] bg-white px-3 transition-colors hover:border-[#BCC8E2]">
+            <span className="relative size-5 shrink-0 overflow-hidden"><ImagePlaceholder variant="logo" className="bg-transparent" /></span>
+            <span className="truncate font-display text-[15px] leading-5 font-semibold text-[#111827]">{b.name}</span>
+          </span>
+        )}
       </Link>
     </li>
   );

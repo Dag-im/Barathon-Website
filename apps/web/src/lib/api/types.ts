@@ -104,7 +104,11 @@ export interface VideoDto {
   durationSeconds: number | null;
   mimeType?: string | null;
   sizeBytes?: number | null;
-  updatedAt: ISODate;
+  /** Publication date when the API provides it (used for VideoObject uploadDate). */
+  publishedAt?: ISODate | null;
+  /** The API's own VideoObject node, when present. */
+  jsonLd?: Record<string, unknown> | null;
+  updatedAt?: ISODate | null;
 }
 
 /* ---------- catalogue ---------- */
@@ -279,4 +283,19 @@ export interface DashboardDto {
   upcomingScheduled: { entityType: string; id: UUID; title: string; scheduledAt: ISODate }[];
   health: { db: "ok" | "failing"; storage: "ok" | "failing"; mail: "unconfigured"; jobsBacklog: number; lastRevalidation: { status: string; at: ISODate } | null };
   warnings: { missingImages: { entityType: string; id: UUID; title: string }[]; missingSeoDescription: number; unusedMedia: number; draftOlderThan30d: number; socialLinksMissing: boolean };
+}
+
+/** GET /public/search response (backend plan 6.2.4). Brands, services, posts use title and excerpt. */
+export interface SearchProductHitDto {
+  id: UUID; slug: string; title: string; shortDescription: string | null; image: MediaDto | null;
+  brand: { slug: string; name: string } | null; href: string;
+}
+export interface SearchHitDto { id: UUID; title: string; href: string; excerpt: string | null }
+export interface SearchPageHitDto { id: UUID; title: string; href: string }
+export interface SearchResultsDto {
+  products: SearchProductHitDto[];
+  brands: SearchHitDto[];
+  services: SearchHitDto[];
+  posts: SearchHitDto[];
+  pages: SearchPageHitDto[];
 }

@@ -385,7 +385,6 @@ model SiteSettings {
   search                Json
   footerBlurb           String?
   copyrightText         String   @db.VarChar(300)
-  footerCredit          Json
   seoDefaults           Json
   analytics             Json
   maintenance           Json
@@ -632,6 +631,7 @@ model TimelineEntry {
   icon         String?   @db.VarChar(40)
   sortOrder    Int       @default(0)
   visible      Boolean   @default(true)
+  version      Int       @default(1)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
@@ -648,6 +648,8 @@ model CoreValue {
   sortOrder   Int            @default(0)
   status      ContentStatus  @default(PUBLISHED)
   publishedAt DateTime?
+  scheduledAt DateTime?
+  version     Int            @default(1)
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
   deletedAt   DateTime?
@@ -665,6 +667,8 @@ model LeaderMessage {
   messageHtml      String
   isPrimary        Boolean       @default(false)
   status           ContentStatus @default(PUBLISHED)
+  publishedAt      DateTime?
+  scheduledAt      DateTime?
   sortOrder        Int           @default(0)
   version          Int           @default(1)
   createdAt        DateTime      @default(now())
@@ -994,6 +998,7 @@ model Testimonial {
   version      Int           @default(1)
   status       ContentStatus @default(PUBLISHED)
   publishedAt  DateTime?
+  scheduledAt  DateTime?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   deletedAt    DateTime?
@@ -1002,15 +1007,17 @@ model Testimonial {
 }
 
 model FaqGroup {
-  id        String        @id @default(uuid(7)) @db.Uuid
-  title     String        @db.VarChar(160)
-  slug      String        @unique @db.Citext
-  sortOrder Int           @default(0)
-  version   Int           @default(1)
-  status    ContentStatus @default(PUBLISHED)
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
-  deletedAt DateTime?
+  id          String        @id @default(uuid(7)) @db.Uuid
+  title       String        @db.VarChar(160)
+  slug        String        @unique @db.Citext
+  sortOrder   Int           @default(0)
+  version     Int           @default(1)
+  status      ContentStatus @default(PUBLISHED)
+  publishedAt DateTime?
+  scheduledAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  deletedAt   DateTime?
 
   faqs Faq[]
 

@@ -12,7 +12,6 @@ export const env = {
   mediaBaseUrl: trimSlash(process.env.NEXT_PUBLIC_MEDIA_BASE_URL ?? ""),
   defaultLocale: process.env.NEXT_PUBLIC_DEFAULT_LOCALE ?? "en",
   enableIndexing: (process.env.NEXT_PUBLIC_ENABLE_INDEXING ?? "true") !== "false",
-  developerUrl: process.env.NEXT_PUBLIC_DEVELOPER_URL ?? "",
   revalidateSecret: process.env.REVALIDATE_SECRET ?? "",
   previewSecret: process.env.PREVIEW_SECRET ?? "",
 } as const;

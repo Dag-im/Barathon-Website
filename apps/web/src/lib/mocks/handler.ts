@@ -187,7 +187,7 @@ function site(): SiteDto {
     footer: {
       blurb: ABOUT_STRINGS.storyParagraphs[0]?.split(". ")[0] ? "Founded in 2007, BARATON Group started with importing Tata-Daewoo trucks spare parts and has grown into a diversified importer and distributor." : null,
       copyright: `© ${new Date().getFullYear()} Baraton Group Co. All rights reserved.`,
-      credit: { enabled: true, prefix: "Developed by", name: "Dagim Meseret", url: env.developerUrl || null },
+      credit: { enabled: true, prefix: "Developed by", name: "Dagim Meseret", url: null },
     },
     announcement: null, maintenance: { enabled: false, message: null },
     analytics: { ga4Id: null, gtmId: null, searchConsoleVerification: null },

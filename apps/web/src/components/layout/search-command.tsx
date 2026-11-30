@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { Search, Clock } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
 import { apiRequest } from "@/lib/api/client";
-import type { BrandCardDto, PostCardDto, ProductCardDto, ServiceCardDto } from "@/lib/api/types";
+import { normalizeSearch, searchCount } from "@/lib/api/search";
+import type { SearchResultsDto } from "@/lib/api/types";
 import { Kbd } from "@/components/content/kbd";
 
-type Hits = { products: ProductCardDto[]; brands: BrandCardDto[]; services: ServiceCardDto[]; posts: PostCardDto[] };
+type Hits = SearchResultsDto;
 const RECENT_KEY = "bt.recentSearches";
 
 /** Global search palette (plan 7.2 SearchCommand). Opened by the header trigger, "/" or Ctrl/Cmd+K. */
@@ -33,8 +34,8 @@ export function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenCha
     }
     const ctl = new AbortController();
     const t = setTimeout(() => {
-      apiRequest<Hits>("/public/search", { query: { q: q.trim(), limit: 5 }, cache: "no-store" })
-        .then((r) => !ctl.signal.aborted && setHits(r))
+      apiRequest<unknown>("/public/search", { query: { q: q.trim(), limit: 5 }, cache: "no-store" })
+        .then((r) => !ctl.signal.aborted && setHits(normalizeSearch(r)))
         .catch(() => !ctl.signal.aborted && setHits(null));
     }, 250);
     return () => {
@@ -57,7 +58,7 @@ export function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenCha
   };
 
   const submitAll = () => q.trim().length >= 2 && go(`/search?q=${encodeURIComponent(q.trim())}`, q.trim());
-  const empty = q.trim().length >= 2 && hits && !hits.products.length && !hits.brands.length && !hits.services.length && !hits.posts.length;
+  const empty = q.trim().length >= 2 && hits !== null && searchCount(hits) === 0;
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange} title="Search" description="Search products, brands, services and news" className="sm:max-w-[640px] rounded-md">
@@ -77,7 +78,7 @@ export function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenCha
             {hits.products.map((p) => (
               <CommandItem key={p.id} value={`product ${p.title}`} onSelect={() => go(p.href, q)}>
                 <span className="flex-1 truncate">{p.title}</span>
-                <span className="text-xs text-[#6B7280]">{p.country.name}</span>
+                {p.brand ? <span className="text-xs text-[#6B7280]">{p.brand.name}</span> : null}
               </CommandItem>
             ))}
           </CommandGroup>
@@ -85,9 +86,8 @@ export function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenCha
         {hits?.brands.length ? (
           <CommandGroup heading="Brands">
             {hits.brands.map((b) => (
-              <CommandItem key={b.id} value={`brand ${b.name}`} onSelect={() => go(b.href, q)}>
-                <span className="flex-1 truncate">{b.name}</span>
-                <span className="text-xs text-[#6B7280]">{b.country.name}</span>
+              <CommandItem key={b.id} value={`brand ${b.title}`} onSelect={() => go(b.href, q)}>
+                <span className="flex-1 truncate">{b.title}</span>
               </CommandItem>
             ))}
           </CommandGroup>

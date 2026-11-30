@@ -1,3 +1,4 @@
+import { slugInput } from '../common/utils/slug';
 import { Controller, Get, Injectable, Param } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -23,7 +24,7 @@ const id = z.string().uuid();
 export const categoryInput = z
   .object({
     name: z.string().trim().min(1).max(120),
-    slug: z.string().max(96).optional(),
+    slug: slugInput,
     description: z.string().max(5000).nullable().optional(),
     imageMediaId: id.nullable().optional(),
     parentId: id.nullable().optional(),
@@ -95,6 +96,7 @@ export class CategoriesService extends PublishableCrud<any> {
       sortOrder: row.sortOrder,
       status: row.status,
       publishedAt: row.publishedAt?.toISOString() ?? null,
+      scheduledAt: row.scheduledAt?.toISOString() ?? null,
       version: row.version,
       productCount,
       seo: seo ?? null,

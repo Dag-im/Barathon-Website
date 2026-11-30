@@ -159,7 +159,9 @@ function cn2(wide: boolean) {
 
 export function humanize(key: string): string {
   const spaced = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ").replace(/\bIds?\b|\bMedia\b|\bId\b/g, (m) => (m.trim() === "Id" || m.trim() === "Ids" ? "" : m)).replace(/\s+/g, " ").trim();
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1).toLowerCase().replace(/^(.)/, (c) => c.toUpperCase());
+  // Lower-case once, then capitalise the first letter only ("title" -> "Title", not "TItle").
+  const lower = spaced.toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
 function MediaIdField({ label, value, onChange }: { label: string; value: string | null; onChange: (v: unknown) => void }) {

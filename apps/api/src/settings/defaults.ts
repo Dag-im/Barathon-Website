@@ -9,7 +9,6 @@ export const SETTINGS_DEFAULTS = {
   footerBlurb:
     'Founded in 2007, Baraton Group started with importing Tata-Daewoo truck spare parts and has grown into a diversified importer and distributor.',
   copyrightText: '© {year} Baraton Group Co. All rights reserved.',
-  footerCredit: { enabled: true, prefix: 'Developed by', name: 'Dagim Meseret', url: null },
   seoDefaults: { titleTemplate: '%s | Baraton Group Co.', defaultTitle: 'Baraton Group Co.', defaultDescription: null, twitterHandle: null, siteNoindex: false },
   analytics: { ga4Id: null, gtmId: null, searchConsoleVerification: null },
   maintenance: { enabled: false, message: null },

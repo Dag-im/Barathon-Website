@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm, type Control, type FieldValues } from "react-hook-form";
-import { Plus, Pencil, Trash2, Eye, EyeOff } from "lucide-react";
+import { Plus, Pencil, Trash2, Eye, EyeOff, ArrowDown, ArrowUp } from "lucide-react";
 import { toast } from "sonner";
 import { adminApi, type AdminRow } from "@/lib/api/admin";
 import { apiRequest } from "@/lib/api/client";
@@ -19,7 +19,7 @@ import { StatusEmpty } from "@/components/content/status-empty";
 import { Badge } from "@/components/ui/badge";
 import { MediaField, type MediaValue } from "@/components/admin/media-picker";
 import { RichTextField } from "@/components/admin/rich-text-field";
-import { apiFieldMessages } from "@/components/admin/forms/form-kit";
+import { saveProblems, htmlIsEmpty } from "@/lib/admin/form-errors";
 import { cn } from "@/lib/utils";
 import { SeoPanel, seoBody, seoDefaults, type SeoValues } from "@/components/admin/seo-panel";
 import { RESTORABLE, RevisionsButton } from "@/components/admin/revisions-drawer";
@@ -50,7 +50,7 @@ const STATUS_TONE: Record<string, string> = {
 
 /** Generic CRUD list (plan 8.1). Editors can replace the dialog with `renderForm` for complex resources. */
 export function ResourceScreen({
-  title, resource, singular, columns, fields, emptyTitle, canPublish = true, canCreate = true, canDelete = true, extraQuery, toForm, fromForm, renderForm, searchPlaceholder, nameKey = "title", seo,
+  title, resource, singular, columns, fields, emptyTitle, canPublish = true, canCreate = true, canDelete = true, extraQuery, toForm, fromForm, renderForm, searchPlaceholder, nameKey = "title", seo, reorderable = false, visibleField, titleAs,
 }: {
   title: string; resource: string; singular: string; columns: ColumnDef[]; fields: FieldDef[];
   emptyTitle: string; canPublish?: boolean; canCreate?: boolean; canDelete?: boolean; extraQuery?: Record<string, string>;
@@ -62,15 +62,35 @@ export function ResourceScreen({
   nameKey?: string;
   /** When set, the form shows the SEO panel and sends `seo` (SeoInput) with the record. */
   seo?: { basePath: string; entity: string };
+  /** Shows Move up and Move down buttons that call PATCH /reorder with the full list (backend plan 6.3.0). */
+  reorderable?: boolean;
+  /** Boolean field toggled from the row (for example "visible"). */
+  visibleField?: string;
+  /** Heading level of the screen title (use h2 when the screen sits inside a tab panel). */
+  titleAs?: "h1" | "h2";
 }) {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [editing, setEditing] = useState<AdminRow | "new" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AdminRow | null>(null);
-  const list = useQuery({ queryKey: ["admin", resource, q, status, extraQuery ?? {}], queryFn: () => adminApi.list(resource, { q, status, ...extraQuery }) });
+  const list = useQuery({
+    queryKey: ["admin", resource, q, status, extraQuery ?? {}, reorderable ? "ordered" : "paged"],
+    queryFn: () => adminApi.list(resource, { q, status, ...extraQuery, ...(reorderable ? { pageSize: 100 } : {}) }),
+  });
+  const Title = titleAs ?? "h1";
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ["admin", resource] });
+  const reorder = useMutation({
+    mutationFn: (ids: string[]) => adminApi.reorder(resource, ids),
+    onSuccess: () => invalidate(),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : "Could not change the order"),
+  });
+  const toggleVisible = useMutation({
+    mutationFn: (r: AdminRow) => adminApi.update(resource, r.id, { [visibleField as string]: !r[visibleField as string], expectedVersion: r.version }),
+    onSuccess: () => { toast.success("Visibility updated"); invalidate(); },
+    onError: (e) => toast.error(e instanceof ApiError && e.status === 409 ? "This item was changed elsewhere. Reload and try again." : "Could not change visibility"),
+  });
   const transition = useMutation({
     mutationFn: ({ id, action }: { id: string; action: "publish" | "unpublish" }) => adminApi.transition(resource, id, action),
     onSuccess: (_d, v) => { toast.success(v.action === "publish" ? "Published" : "Unpublished"); invalidate(); },
@@ -84,11 +104,18 @@ export function ResourceScreen({
 
   const rows = list.data?.data ?? [];
   const nameOf = (r: AdminRow) => String(r[nameKey] ?? r.title ?? r.name ?? r.question ?? r.quote ?? singular);
+  const moveRow = (i: number, d: -1 | 1) => {
+    const j = i + d;
+    if (j < 0 || j >= rows.length) return;
+    const ids = rows.map((x) => x.id);
+    [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+    reorder.mutate(ids);
+  };
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold leading-8">{title}</h1>
+          <Title className="text-2xl font-semibold leading-8">{title}</Title>
           <p className="text-[13px] text-[#4B5563]">{list.data ? `${list.data.meta.total} records` : " "}</p>
         </div>
         {canCreate ? <Button onClick={() => setEditing("new")}><Plus aria-hidden className="size-4" />New {singular}</Button> : null}
@@ -116,12 +143,23 @@ export function ResourceScreen({
               <tr>{columns.map((c) => <th key={c.key} scope="col" className="h-10 px-3 font-medium">{c.label}</th>)}<th scope="col" className="px-3 text-right font-medium">Actions</th></tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {rows.map((r, i) => (
                 <tr key={r.id} className="border-t border-[#E5E7EB] align-top hover:bg-[#F8F9FA]">
                   {columns.map((c) => <td key={c.key} className="px-3 py-2.5">{c.render ? c.render(r) : String(r[c.key] ?? "")}</td>)}
                   <td className="px-3 py-2.5">
                     <div className="flex flex-wrap justify-end gap-1">
                       {r.status ? <span className={cn("me-2 inline-flex h-6 items-center px-2 text-xs font-medium", STATUS_TONE[String(r.status)] ?? "bg-[#F1F3F5]")}>{String(r.status).toLowerCase()}</span> : null}
+                      {visibleField ? (
+                        <Button variant="ghost" size="icon-sm" aria-label={`${r[visibleField] ? "Hide" : "Show"} ${nameOf(r)}`} aria-pressed={Boolean(r[visibleField])} onClick={() => toggleVisible.mutate(r)} disabled={toggleVisible.isPending}>
+                          {r[visibleField] ? <Eye aria-hidden className="size-4" /> : <EyeOff aria-hidden className="size-4" />}
+                        </Button>
+                      ) : null}
+                      {reorderable ? (
+                        <>
+                          <Button variant="ghost" size="icon-sm" aria-label={`Move ${nameOf(r)} up`} disabled={i === 0 || reorder.isPending} onClick={() => moveRow(i, -1)}><ArrowUp aria-hidden className="size-4" /></Button>
+                          <Button variant="ghost" size="icon-sm" aria-label={`Move ${nameOf(r)} down`} disabled={i === rows.length - 1 || reorder.isPending} onClick={() => moveRow(i, 1)}><ArrowDown aria-hidden className="size-4" /></Button>
+                        </>
+                      ) : null}
                       {canPublish && r.status ? (
                         <Button variant="ghost" size="icon-sm" aria-label={r.status === "PUBLISHED" ? `Unpublish ${nameOf(r)}` : `Publish ${nameOf(r)}`} onClick={() => transition.mutate({ id: r.id, action: r.status === "PUBLISHED" ? "unpublish" : "publish" })}>
                           {r.status === "PUBLISHED" ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
@@ -210,7 +248,12 @@ function ResourceForm({ resource, singular, fields, row, toForm, fromForm, onClo
     ? (toForm ? toForm(row) : Object.fromEntries(fields.map((f) => [f.key, valueFromRow(row, f)])))
     : Object.fromEntries(fields.map((f) => [f.key, f.defaultValue !== undefined ? f.defaultValue : f.type === "checkbox" ? false : f.type === "media" || f.type === "relation" ? null : ""]));
   if (seo) initial.seo = seoDefaults(row?.seo as Record<string, unknown> | undefined);
-  const { register, handleSubmit, setError, control, watch, formState: { errors } } = useForm<Record<string, unknown>>({ defaultValues: initial });
+  const { register, handleSubmit, setError, clearErrors, control, watch, formState: { errors, isDirty } } = useForm<Record<string, unknown>>({ defaultValues: initial });
+  // Server problems that do not belong to a field on this form, listed in full above the fields (defect N6).
+  const [issues, setIssues] = useState<string[]>([]);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const fieldNames = fields.map((f) => f.key);
+
   const save = useMutation({
     mutationFn: (values: Record<string, unknown>) => {
       const body: Record<string, unknown> = { ...(fromForm ? fromForm(values) : defaultPayload(fields, values)) };
@@ -220,24 +263,50 @@ function ResourceForm({ resource, singular, fields, row, toForm, fromForm, onClo
     onSuccess: () => { toast.success("Saved"); onSaved(); },
     onError: (e) => {
       if (e instanceof ApiError && e.status === 422) {
-        for (const d of e.details) if (d.field && d.field !== "body") setError(d.field, { message: d.message });
-        toast.error(apiFieldMessages(e.details).slice(0, 2).join(" · ") || "Please correct the highlighted fields");
-      } else toast.error(e instanceof ApiError && e.status === 409 ? "This item was changed elsewhere. Reload and try again." : e instanceof ApiError ? e.message : "Could not save");
+        const { mapped, problems } = saveProblems(e, fieldNames);
+        for (const [k, m] of Object.entries(mapped)) setError(k, { message: m });
+        setIssues(problems);
+        toast.error(Object.keys(mapped).length ? "Check the highlighted fields" : problems[0] ?? "Please correct the form");
+      } else if (e instanceof ApiError && e.status === 409) {
+        setIssues(["This item was changed elsewhere. Close the form, reload and try again."]);
+        toast.error("This item was changed elsewhere. Reload and try again.");
+      } else {
+        const message = e instanceof ApiError ? e.message : "Could not save. Check your connection and try again.";
+        setIssues([message]);
+        toast.error(message);
+      }
     },
   });
+
+  const requestClose = () => (isDirty && !save.isPending ? setConfirmDiscard(true) : onClose());
   const errorOf = (k: string) => (errors[k] as { message?: string } | undefined)?.message;
+
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && requestClose()}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-[760px]">
         <DialogHeader>
           <DialogTitle>{row ? `Edit ${singular}` : `New ${singular}`}</DialogTitle>
-          <DialogDescription>Changes are saved as a draft until you publish.</DialogDescription>
+          <DialogDescription>Changes are saved as a draft until you publish. Fields marked * are required.</DialogDescription>
         </DialogHeader>
+        {issues.length ? (
+          <div role="alert" className="border border-[#FCA5A5] bg-[#FEE2E2] p-3 text-sm text-[#991B1B]">
+            <p className="font-medium">The change was not saved:</p>
+            <ul className="mt-1 list-disc ps-5">{issues.map((m) => <li key={m}>{m}</li>)}</ul>
+          </div>
+        ) : null}
         <form id="resource-form" noValidate className="grid gap-4" onSubmit={handleSubmit((v) => {
-          for (const f of fields) {
-            if (!f.required) continue;
-            const empty = f.type === "media" || f.type === "relation" ? !v[f.key] : f.type === "checkbox" ? false : !String(v[f.key] ?? "").trim();
-            if (empty) { setError(f.key, { message: `${f.label} is required` }); return; }
+          clearErrors();
+          setIssues([]);
+          const missing = fields.filter((f) => {
+            if (!f.required) return false;
+            const raw = v[f.key];
+            return f.type === "media" || f.type === "relation" ? !raw : f.type === "checkbox" ? false : f.type === "html" ? htmlIsEmpty(raw) : !String(raw ?? "").trim();
+          });
+          if (missing.length) {
+            for (const f of missing) setError(f.key, { message: `${f.label} is required` });
+            setIssues(missing.map((f) => `${f.label} is required`));
+            document.getElementById(`f-${missing[0]!.key}`)?.focus();
+            return;
           }
           save.mutate(v);
         })}>
@@ -254,11 +323,11 @@ function ResourceForm({ resource, singular, fields, row, toForm, fromForm, onClo
               );
             }
             if (f.type === "html") {
-              return <Controller key={f.key} control={control} name={f.key} render={({ field }) => <RichTextField id={id} label={f.label} value={String(field.value ?? "")} onChange={field.onChange} help={f.help} />} />;
+              return <Controller key={f.key} control={control} name={f.key} render={({ field }) => <RichTextField id={id} label={f.label} required={f.required} value={String(field.value ?? "")} onChange={(v) => { field.onChange(v); if (errorOf(f.key)) clearErrors(f.key); }} help={f.help} error={err} />} />;
             }
             if (f.type === "media") {
               return <Controller key={f.key} control={control} name={f.key} render={({ field }) => (
-                <MediaField label={f.label} value={(field.value as MediaValue | null) ?? null} onChange={(m) => field.onChange(m)} kind={f.mediaKind} help={f.help} required={f.required} />
+                <MediaField label={f.label} value={(field.value as MediaValue | null) ?? null} onChange={(m) => field.onChange(m)} kind={f.mediaKind} help={f.help} required={f.required} error={err} />
               )} />;
             }
             if (f.type === "relation") return <RelationSelect key={f.key} f={f} control={control} error={err} />;
@@ -294,11 +363,30 @@ function ResourceForm({ resource, singular, fields, row, toForm, fromForm, onClo
           ) : null}
         </form>
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" type="button" onClick={requestClose}>Cancel</Button>
           <Button type="submit" form="resource-form" loading={save.isPending} disabled={save.isPending}>Save</Button>
         </DialogFooter>
+        <DiscardPrompt open={confirmDiscard} onCancel={() => setConfirmDiscard(false)} onDiscard={onClose} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Confirms before closing a form with unsaved changes (defect N18). */
+export function DiscardPrompt({ open, onCancel, onDiscard }: { open: boolean; onCancel: () => void; onDiscard: () => void }) {
+  return (
+    <AlertDialog open={open} onOpenChange={(o) => !o && onCancel()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
+          <AlertDialogDescription>Your edits to this form have not been saved. Closing now loses them.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={onCancel}>Keep editing</AlertDialogCancel>
+          <AlertDialogAction className="bg-[#B91C1C] text-white hover:bg-[#991B1B]" onClick={onDiscard}>Discard</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
@@ -323,6 +411,11 @@ function defaultPayload(fields: FieldDef[], values: Record<string, unknown>): Re
     else if (f.type === "media") out[f.key] = (v as MediaValue | null)?.id ?? null;
     else if (f.type === "relation") out[f.key] = v || null;
     else if (f.type === "checkbox") out[f.key] = Boolean(v);
+    else if (f.type === "slug") {
+      // An empty slug is left out so the API generates one (defect N4); it is never sent as null.
+      const slug = String(v ?? "").trim().toLowerCase();
+      if (slug) out[f.key] = slug;
+    }
     else if (typeof v === "string") out[f.key] = f.nullable || f.type === "url" ? (v.trim() || null) : v;
     else out[f.key] = v;
   }

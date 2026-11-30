@@ -3,6 +3,7 @@ import { cache } from "react";
 import { apiRequest } from "./client";
 import { TAGS } from "./tags";
 import { normalizeBrand, normalizeMenus, normalizePage, normalizeProduct, normalizeService, normalizeSite, normalizeVideo } from "./normalize";
+import { normalizeSearch } from "./search";
 import type {
   BrandDto, CategoryDto, FaqGroupDto, MenuDto, PageDto, Paginated, PostCardDto, PostDto,
   ProductDto, ProductListResponse, ProductCardDto, RedirectRule, ServiceDto, ServiceCardDto,
@@ -83,10 +84,7 @@ export const getPost = cache((slug: string) =>
 );
 
 export const searchSite = cache((q: string, types?: string) =>
-  apiRequest<{ products: ProductCardDto[]; brands: BrandCardDto[]; services: ServiceCardDto[]; posts: PostCardDto[]; pages: { slug: string; title: string; href: string }[] }>(
-    "/public/search",
-    { query: { q, types, limit: 10 }, cache: "no-store" },
-  ),
+  apiRequest<unknown>("/public/search", { query: { q, types, limit: 10 }, cache: "no-store" }).then(normalizeSearch),
 );
 
 export const submitContact = (body: SubmitContactDto) =>

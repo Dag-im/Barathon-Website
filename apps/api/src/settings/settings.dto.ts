@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a 6-digit hex colour such as #2F3E7E');
-const https = z.string().url().regex(/^https:\/\//);
 
 /** Every group body is the flat object of its fields (backend-plan 6.3.6). */
 export const groupSchemas = {
@@ -30,7 +29,6 @@ export const groupSchemas = {
     .object({
       footerBlurb: z.string().max(1000).nullable(),
       copyrightText: z.string().min(1).max(300),
-      footerCredit: z.object({ enabled: z.boolean(), prefix: z.string().max(40), name: z.string().max(80), url: https.nullable() }).strict(),
     })
     .partial()
     .strict(),

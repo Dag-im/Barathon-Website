@@ -95,6 +95,12 @@ export class SiteService {
     };
   }
 
+  /** Ids of rows whose SEO panel is noindex for one entity type. */
+  private async noindexIds(entityType: 'PAGE' | 'PRODUCT' | 'BRAND' | 'SERVICE' | 'POST' | 'PRODUCT_CATEGORY'): Promise<Set<string>> {
+    const rows = (await this.db.seoMeta.findMany({ where: { entityType, noindex: true }, select: { entityId: true } })) as Array<{ entityId: string }>;
+    return new Set(rows.map((r) => r.entityId));
+  }
+
   async sitemapEntries(): Promise<SitemapEntry[]> {
     const base = this.config.env.PUBLIC_SITE_URL.replace(/\/$/, '');
     const settings = await this.db.siteSettings.findUnique({ where: { id: 'singleton' } });
@@ -108,27 +114,51 @@ export class SiteService {
     const add = (path: string, lastmod: Date | string, t: { changefreq: string; priority: number }) =>
       out.push({ loc: `${base}${path}`, lastmod: typeof lastmod === 'string' ? lastmod : lastmod.toISOString(), changefreq: t.changefreq, priority: t.priority });
 
-    add('/', now, per('HOME', { changefreq: 'weekly', priority: 1 }));
-    for (const p of ['/about', '/products', '/brands', '/services', '/news', '/contact']) add(p, now, { changefreq: 'monthly', priority: 0.7 });
+    // Entries whose SEO panel marks them noindex never appear in the sitemap (backend-plan 6.2.5).
+    const noindex = {
+      page: await this.noindexIds('PAGE'),
+      product: await this.noindexIds('PRODUCT'),
+      brand: await this.noindexIds('BRAND'),
+      service: await this.noindexIds('SERVICE'),
+      post: await this.noindexIds('POST'),
+      category: await this.noindexIds('PRODUCT_CATEGORY'),
+    };
+    const systemPages = await this.db.page.findMany({ where: { slug: { in: ['home', 'about'] } }, select: { id: true, slug: true } });
+    const noindexSystem = new Set(systemPages.filter((p: { id: string }) => noindex.page.has(p.id)).map((p: { slug: string }) => p.slug));
+
+    if (!noindexSystem.has('home')) add('/', now, per('HOME', { changefreq: 'weekly', priority: 1 }));
+    for (const p of ['/about', '/products', '/brands', '/services', '/news', '/contact']) {
+      if (p === '/about' && noindexSystem.has('about')) continue;
+      add(p, now, { changefreq: 'monthly', priority: 0.7 });
+    }
 
     if (!exclude.has('PRODUCT')) {
-      for (const r of await this.db.product.findMany({ where: LIVE(), select: { slug: true, updatedAt: true } })) add(`/products/${r.slug}`, r.updatedAt, per('PRODUCT', { changefreq: 'monthly', priority: 0.8 }));
+      for (const r of await this.db.product.findMany({ where: LIVE(), select: { id: true, slug: true, updatedAt: true } })) {
+        if (!noindex.product.has(r.id)) add(`/products/${r.slug}`, r.updatedAt, per('PRODUCT', { changefreq: 'monthly', priority: 0.8 }));
+      }
     }
     if (!exclude.has('BRAND')) {
-      for (const r of await this.db.brand.findMany({ where: LIVE(), select: { slug: true, updatedAt: true } })) add(`/brands/${r.slug}`, r.updatedAt, per('BRAND', { changefreq: 'monthly', priority: 0.7 }));
+      for (const r of await this.db.brand.findMany({ where: LIVE(), select: { id: true, slug: true, updatedAt: true } })) {
+        if (!noindex.brand.has(r.id)) add(`/brands/${r.slug}`, r.updatedAt, per('BRAND', { changefreq: 'monthly', priority: 0.7 }));
+      }
     }
     if (!exclude.has('SERVICE')) {
-      for (const r of await this.db.service.findMany({ where: LIVE(), select: { slug: true, updatedAt: true } })) add(`/services/${r.slug}`, r.updatedAt, per('SERVICE', { changefreq: 'monthly', priority: 0.7 }));
+      for (const r of await this.db.service.findMany({ where: LIVE(), select: { id: true, slug: true, updatedAt: true } })) {
+        if (!noindex.service.has(r.id)) add(`/services/${r.slug}`, r.updatedAt, per('SERVICE', { changefreq: 'monthly', priority: 0.7 }));
+      }
     }
     if (!exclude.has('POST')) {
-      for (const r of await this.db.post.findMany({ where: LIVE(), select: { slug: true, updatedAt: true } })) add(`/news/${r.slug}`, r.updatedAt, per('POST', { changefreq: 'monthly', priority: 0.6 }));
+      for (const r of await this.db.post.findMany({ where: LIVE(), select: { id: true, slug: true, updatedAt: true } })) {
+        if (!noindex.post.has(r.id)) add(`/news/${r.slug}`, r.updatedAt, per('POST', { changefreq: 'monthly', priority: 0.6 }));
+      }
     }
-    for (const p of await this.db.page.findMany({ where: { ...LIVE(), showInSitemap: true }, select: { slug: true, updatedAt: true } })) {
+    for (const p of await this.db.page.findMany({ where: { ...LIVE(), showInSitemap: true }, select: { id: true, slug: true, updatedAt: true } })) {
       if (p.slug === 'home' || p.slug === 'about') continue;
+      if (noindex.page.has(p.id)) continue;
       add(`/${p.slug}`, p.updatedAt, per('PAGE', { changefreq: 'monthly', priority: 0.5 }));
     }
-    for (const c of await this.db.productCategory.findMany({ where: LIVE(), select: { slug: true, updatedAt: true } })) {
-      add(`/products/category/${c.slug}`, c.updatedAt, per('PRODUCT_CATEGORY', { changefreq: 'monthly', priority: 0.6 }));
+    for (const c of await this.db.productCategory.findMany({ where: LIVE(), select: { id: true, slug: true, updatedAt: true } })) {
+      if (!noindex.category.has(c.id)) add(`/products/category/${c.slug}`, c.updatedAt, per('PRODUCT_CATEGORY', { changefreq: 'monthly', priority: 0.6 }));
     }
 
     // VideoObject entries (A6): each brand page lists its live videos with player/content locations.

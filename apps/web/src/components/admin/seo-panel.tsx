@@ -13,7 +13,7 @@ import { nn } from "@/components/admin/forms/form-kit";
  */
 export type SeoValues = {
   metaTitle: string; metaDescription: string; ogTitle: string; ogDescription: string;
-  ogImageId: string | null; canonicalUrl: string; noindex: boolean; nofollow: boolean;
+  ogImageId: string | null; canonicalUrl: string; noindex: boolean; nofollow: boolean; focusKeyword: string;
 };
 
 export function SeoPanel({
@@ -36,6 +36,16 @@ export function SeoPanel({
         <p className="line-clamp-2 text-sm text-[#4D5156]">{description ? description.slice(0, 160) : "Add a description so search results explain this page."}</p>
         <p className="mt-2 text-xs text-[#6B7280]">Title {title.length}/60 characters · Description {description.length}/160 characters</p>
       </div>
+      <TextInput id={f("focusKeyword")} label="Focus keyword" {...register(f("focusKeyword"))} help="The phrase this page should rank for. The checks below show where it appears." />
+      <ul aria-label="Focus keyword checks" className="grid gap-1 text-sm">
+        {keywordChecks(watch(f("focusKeyword")) as string, [
+          { label: "in the meta title", text: title },
+          { label: "in the meta description", text: description },
+          { label: "in the page address", text: slug ?? "" },
+        ]).map((c) => (
+          <li key={c.label} className={c.ok ? "text-[#166534]" : "text-[#6B7280]"}>{c.ok ? "Yes" : "Not yet"}: keyword {c.label}</li>
+        ))}
+      </ul>
       <TextInput id={f("metaTitle")} label="Meta title" {...register(f("metaTitle"))} help="Leave empty to use the page title." />
       <TextAreaInput id={f("metaDescription")} label="Meta description" rows={2} {...register(f("metaDescription"))} help="120 to 160 characters. Leave empty to use the short description." />
       <TextInput id={f("ogTitle")} label="Social title" {...register(f("ogTitle"))} />
@@ -52,12 +62,20 @@ export function SeoPanel({
   );
 }
 
+/** Live focus keyword checks: a keyword is found when every word of it appears (case and accent insensitive). */
+export function keywordChecks(keyword: string | undefined, targets: { label: string; text: string }[]) {
+  const norm = (t: string) => t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const words = norm(keyword ?? "").split(/\s+/).filter(Boolean);
+  return targets.map((t) => ({ label: t.label, ok: words.length > 0 && words.every((w) => norm(t.text).includes(w)) }));
+}
+
 /** Maps the SEO form values to the API SeoInput (empty strings become null). */
 export function seoBody(s: SeoValues | undefined) {
   if (!s) return undefined;
   return {
     metaTitle: nn(s.metaTitle), metaDescription: nn(s.metaDescription), ogTitle: nn(s.ogTitle), ogDescription: nn(s.ogDescription),
     ogImageId: s.ogImageId ?? null, canonicalUrl: nn(s.canonicalUrl), noindex: Boolean(s.noindex), nofollow: Boolean(s.nofollow),
+    focusKeyword: nn(s.focusKeyword),
   };
 }
 
@@ -67,5 +85,6 @@ export function seoDefaults(row: Record<string, unknown> | null | undefined): Se
   return {
     metaTitle: (r.metaTitle as string) ?? "", metaDescription: (r.metaDescription as string) ?? "", ogTitle: (r.ogTitle as string) ?? "", ogDescription: (r.ogDescription as string) ?? "",
     ogImageId: (r.ogImageId as string) ?? null, canonicalUrl: (r.canonicalUrl as string) ?? "", noindex: Boolean(r.noindex), nofollow: Boolean(r.nofollow),
+    focusKeyword: (r.focusKeyword as string) ?? "",
   };
 }

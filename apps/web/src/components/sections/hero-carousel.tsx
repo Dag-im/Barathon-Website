@@ -100,7 +100,7 @@ export function HeroCarousel({ slides, headline, subheadline, autoplayMs, eyebro
               ) : null}
             </div>
           ) : null}
-          <button type="button" onClick={() => setPaused((p) => !p)} className="mt-2 inline-flex items-center gap-2 text-sm text-[#D1D5DB] hover:text-white focus-visible:outline-2 focus-visible:outline-[#60A5FA]" aria-pressed={paused}>
+          <button type="button" onClick={() => setPaused((p) => !p)} className="mt-2 inline-flex min-h-11 items-center gap-2 px-1 text-sm text-[#D1D5DB] hover:text-white focus-visible:outline-2 focus-visible:outline-[#60A5FA]" aria-pressed={paused}>
             {paused || reduced ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
             {paused || reduced ? "Play slides" : "Pause slides"}
           </button>

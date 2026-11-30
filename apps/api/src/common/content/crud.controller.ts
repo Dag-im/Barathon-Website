@@ -1,6 +1,6 @@
 import { Body, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { z, ZodTypeAny } from 'zod';
+import { z, ZodRawShape, ZodTypeAny } from 'zod';
 import { AuthUser, CurrentUser } from '../decorators/current-user.decorator';
 import { requestContext } from '../../auth/auth.types';
 import { ApiError } from '../utils/errors';
@@ -26,11 +26,34 @@ export const listSchema = z
   })
   .strict();
 
-/** Parses a request body or query with a zod schema (422 on failure). */
+/**
+ * Field path of one zod issue below `base`. An unknown key names the key itself, so the admin form can
+ * point at the field that must go.
+ */
+export function issueField(issue: z.ZodIssue, base: string[] = []): string {
+  const path = [...base, ...issue.path.map(String)];
+  if (issue.code === 'unrecognized_keys' && issue.keys.length) path.push(issue.keys[0]);
+  return path.join('.') || 'body';
+}
+
+/** Readable message for one zod issue: required fields and enum choices are spelled out for the admin forms. */
+export function issueMessage(issue: z.ZodIssue, field: string): string {
+  if (issue.code === 'invalid_type' && (issue.received === 'undefined' || issue.received === 'null')) return `${field} is required`;
+  if (issue.code === 'invalid_enum_value') return `${field} must be one of ${issue.options.join(', ')}`;
+  if (issue.code === 'unrecognized_keys') return `${field} is not an editable field`;
+  return issue.message;
+}
+
+/** Parses a request body or query with a zod schema (422 VALIDATION_FAILED with a field path per issue). */
 export function parse<T extends ZodTypeAny>(schema: T, value: unknown): z.output<T> {
   const r = schema.safeParse(value ?? {});
   if (!r.success) {
-    throw ApiError.validation(r.error.issues.map((i) => ({ field: i.path.join('.') || 'body', message: i.message, code: i.code })));
+    throw ApiError.validation(
+      r.error.issues.map((i) => {
+        const field = issueField(i);
+        return { field, message: issueMessage(i, field), code: i.code };
+      }),
+    );
   }
   return r.data;
 }
@@ -49,9 +72,17 @@ export abstract class CrudAdminController {
   protected abstract readonly createSchema: ZodTypeAny;
   protected abstract readonly updateSchema: ZodTypeAny;
 
+  /** Query keys that narrow a list and its reorder (for example `group`). Empty by default. */
+  protected readonly scopeShape: ZodRawShape = {};
+
+  /** Turns the parsed scope query into the Prisma filter of the list and reorder. */
+  protected scopeOf(_parsed: Record<string, unknown>): Record<string, unknown> {
+    return {};
+  }
+
   @Get()
   list(@Query() query: unknown) {
-    const q = parse(listSchema, query);
+    const q = parse(listSchema.extend(this.scopeShape), query) as Record<string, unknown> & z.infer<typeof listSchema>;
     return this.crud.list({
       q: q.q,
       status: q.status ? q.status.split(',').map((s) => s.trim()).filter(Boolean) : undefined,
@@ -59,6 +90,7 @@ export abstract class CrudAdminController {
       page: q.page,
       pageSize: q.pageSize,
       sort: q.sort,
+      extra: this.scopeOf(q),
     });
   }
 
@@ -70,7 +102,8 @@ export abstract class CrudAdminController {
   @Patch('reorder')
   @HttpCode(HttpStatus.OK)
   async reorder(@Body() body: unknown, @CurrentUser() user: AuthUser, @Req() req: Request) {
-    await this.crud.reorder(parse(reorderSchema, body).ids, crudContext(req, user));
+    const scope = this.scopeOf(parse(z.object(this.scopeShape), req.query) as Record<string, unknown>);
+    await this.crud.reorder(parse(reorderSchema, body).ids, crudContext(req, user), scope);
     return { ok: true };
   }
 

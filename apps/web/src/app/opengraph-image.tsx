@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { ogFontData } from "@/lib/og/afacad-700-font";
 
 export const alt = "Baraton Group Co.";
 export const size = { width: 1200, height: 630 };
@@ -8,7 +7,6 @@ export const contentType = "image/png";
 
 /** Default OG image (design 10.4): ring mark, tagline on the deep navy base. */
 export default async function Image() {
-  const font = await readFile(join(process.cwd(), "src/lib/og/afacad-700.woff"));
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: "#111B38", color: "#fff", padding: 80, fontFamily: "Afacad" }}>
@@ -22,6 +20,6 @@ export default async function Image() {
         </div>
       </div>
     ),
-    { ...size, fonts: [{ name: "Afacad", data: font, weight: 700, style: "normal" }] },
+    { ...size, fonts: [{ name: "Afacad", data: ogFontData(), weight: 700, style: "normal" }] },
   );
 }

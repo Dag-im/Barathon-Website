@@ -1,4 +1,5 @@
 /** Fixed site constants. The developer credit is intentionally not CMS-editable. */
+/** Developer credit (amendment A4): fixed text, not editable in the CMS, no link. */
 export const DEVELOPER_CREDIT = {
   text: "Developed by",
   name: "Dagim Meseret",
