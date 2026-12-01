@@ -102,7 +102,7 @@ export default async function ProductPage({ params }: Props) {
             <h1 className="t-h1 mt-5 text-foreground">{p.title}</h1>
             {p.tagline ? <p className="mt-2 text-[#4B5563]">{p.tagline}</p> : null}
             {p.brand ? (
-              <p className="mt-3 text-[#374151]">by <Link href={`/brands/${p.brand.slug}`} className="font-semibold text-[#2F447D] underline underline-offset-[3px]">{p.brand.name}</Link></p>
+              <p className="mt-3 text-[#374151]">by <Link href={`/brands/${p.brand.slug}`} className="py-3.5 -my-3.5 font-semibold text-[#2F447D] underline underline-offset-[3px]">{p.brand.name}</Link></p>
             ) : null}
             <p className="t-lead mt-5 text-[#374151]">{p.shortDescription}</p>
             {features.length ? (
@@ -123,9 +123,9 @@ export default async function ProductPage({ params }: Props) {
               {phone || email ? (
                 <p className="flex flex-wrap items-center gap-2 text-sm text-[#4B5563]">
                   <Phone aria-hidden className="size-4" /><span>Questions?</span>
-                  {phone ? <><span>Call</span> <a href={phone.href} className="font-medium text-[#0D5380]">{phone.displayValue}</a></> : null}
+                  {phone ? <><span>Call</span> <a href={phone.href} className="py-3.5 -my-3.5 font-medium text-[#0D5380]">{phone.displayValue}</a></> : null}
                   {phone && email ? <span>or</span> : null}
-                  {email ? <a href={email.href} className="font-medium text-[#0D5380]">{email.displayValue}</a> : null}
+                  {email ? <a href={email.href} className="py-3.5 -my-3.5 font-medium text-[#0D5380]">{email.displayValue}</a> : null}
                 </p>
               ) : null}
             </div>
@@ -187,7 +187,7 @@ export default async function ProductPage({ params }: Props) {
             <p className="mt-2 text-[#D1D5DB]">Send us the details of your site and we will confirm availability.</p>
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            {phone ? <a href={phone.href} className="font-display text-2xl font-semibold text-white hover:underline">{phone.displayValue}</a> : null}
+            {phone ? <a href={phone.href} className="inline-block py-1.5 -my-1.5 font-display text-2xl font-semibold text-white hover:underline">{phone.displayValue}</a> : null}
             {p.inquiryEnabled ? <Button asChild variant="primary" className="bg-white text-[#111827] hover:bg-[#EEF1F8]"><Link href={`/contact?product=${p.slug}&subject=quote`}>Request a quote</Link></Button> : null}
           </div>
         </div>

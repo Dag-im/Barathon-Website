@@ -12,9 +12,7 @@ import { NavigationService } from '../navigation/navigation.service';
 import { MediaService } from '../media/media.service';
 import { AppConfig, APP_CONFIG } from '../config/config';
 import { ProductsReadService } from '../catalogue/products.read';
-
-/** Legal pages linked from the consent text and the footer, in display order (F5). */
-export const LEGAL_SLUGS = ['privacy-policy', 'terms-of-service'] as const;
+import { LEGAL_SLUGS } from './legal';
 
 const contactHref = (type: string, value: string): string => {
   if (type === 'PHONE' || type === 'FAX') return `tel:${value}`;

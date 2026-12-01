@@ -17,7 +17,7 @@ services:
     entrypoint:
       - /bin/sh
       - -c
-      - ". /opt/barathon/load-secrets.sh && load_barathon_secrets && exec docker-entrypoint.sh postgres -c shared_buffers=256MB -c max_connections=50"
+      - ". /secrets/load-secrets.sh && load_barathon_secrets && exec docker-entrypoint.sh postgres -c shared_buffers=256MB -c max_connections=50"
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
     security_opt: ["no-new-privileges:true"]

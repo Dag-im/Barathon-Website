@@ -10,7 +10,7 @@ import { API, ADMIN_EMAIL, ADMIN_PASSWORD } from "./helpers";
 export const E2E_PREFIX = "E2E ";
 
 /** Admin content resources the specs can create rows in (the CRUD purge route exists for each). */
-const RESOURCES = ["products", "brands", "services", "product-categories", "posts", "faq-groups", "testimonials", "leader-messages", "subsidiaries", "videos"];
+const RESOURCES = ["products", "brands", "services", "product-categories", "posts", "faq-groups", "testimonials", "leader-messages", "subsidiaries", "videos", "pages"];
 
 type Row = { id: string; title?: unknown; name?: unknown; heading?: unknown; question?: unknown };
 

@@ -28,7 +28,7 @@ compose exec -T postgres sh -c 'pg_dump --format=custom --no-owner --compress=9 
 echo "[2/4] object storage (MinIO buckets)"
 compose --profile tools run --rm -T --no-deps --user root -v "$ROOT_DIR/$WORK/minio:/backup" --entrypoint sh minio-client -c '
   set -e
-  . /opt/barathon/load-secrets.sh && load_barathon_secrets
+  . /secrets/load-secrets.sh && load_barathon_secrets
   export MC_CONFIG_DIR=/tmp/mc
   mc alias set barathon http://minio:9000 "$MINIO_ACCESS_KEY" "$MINIO_SECRET_KEY" >/dev/null
   mc mirror --overwrite "barathon/$MINIO_BUCKET_PUBLIC" "/backup/$MINIO_BUCKET_PUBLIC"

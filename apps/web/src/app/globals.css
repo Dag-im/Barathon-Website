@@ -326,6 +326,11 @@
 .prose-site h4 { font-size: 20px; line-height: 26px; margin-top: 32px; margin-bottom: 8px; color: #111827; }
 .prose-site a { color: #0D5380; text-decoration: underline; text-underline-offset: 3px; }
 .prose-site a:hover { color: #2F447D; text-decoration-thickness: 2px; }
+/* Touch targets on phones (390 px): a link in running text gets a 44 px hit area. The padding is invisible and the negative
+   margin cancels its layout effect, so the text does not move. */
+@media (max-width: 767px) {
+  .prose-site a { padding-block: 0.875rem; margin-block: -0.875rem; }
+}
 .prose-site img { width: 100%; height: auto; border: 1px solid #E5E7EB; }
 .prose-site blockquote { border-left: 3px solid #843C40; padding-left: 24px; font-family: var(--font-display); font-weight: 500; font-size: 22px; line-height: 32px; }
 .prose-site ul { list-style: none; }

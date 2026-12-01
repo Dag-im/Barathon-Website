@@ -5,22 +5,44 @@
 #   everything else -> web     (pages, Next.js assets, and the web app's own /api/contact, /api/preview
 #                               and /api/health routes)
 #
-# Upload limits: 210 MB for the video upload (MAX_VIDEO_UPLOAD_MB defaults to 200), 30 MB for other API calls.
+# Request body limits (Caddy answers 413 above them). They follow the API's configured sizes; if MAX_VIDEO_UPLOAD_MB or
+# MAX_IMAGE_UPLOAD_MB change, change the 230MB values here too (230 MB is above 217 MiB in either unit base).
+#   /api/v1/admin/videos/upload      230MB  one video (MAX_VIDEO_UPLOAD_MB = 200 MiB) plus its poster (12 MiB) and overhead
+#   /api/v1/admin/media              230MB  a batch of up to 10 files (images up to 12 MiB each; or one 200 MiB video)
+#   /api/v1/admin/media/:id/file     230MB  replacing one file (same per-kind limits as above)
+#   every other /api/v1 and web route  2MB  the API accepts JSON bodies up to 1 MB and urlencoded forms up to 64 KB
+# A batch whose total is above 230MB is refused: upload it in smaller groups. The API still enforces the per-file limits.
 
 @video_upload path /api/v1/admin/videos/upload
+@media_upload path /api/v1/admin/media
+@media_file path_regexp media_file ^/api/v1/admin/media/[^/]+/file$
 @api path /api/v1/*
 @media path /media/*
 
 handle @video_upload {
 	request_body {
-		max_size 210MB
+		max_size 230MB
+	}
+	reverse_proxy api:4000
+}
+
+handle @media_upload {
+	request_body {
+		max_size 230MB
+	}
+	reverse_proxy api:4000
+}
+
+handle @media_file {
+	request_body {
+		max_size 230MB
 	}
 	reverse_proxy api:4000
 }
 
 handle @api {
 	request_body {
-		max_size 30MB
+		max_size 2MB
 	}
 	reverse_proxy api:4000
 }
@@ -31,5 +53,8 @@ handle @media {
 }
 
 handle {
+	request_body {
+		max_size 2MB
+	}
 	reverse_proxy web:3000
 }

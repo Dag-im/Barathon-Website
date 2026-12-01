@@ -149,6 +149,8 @@ Optional: test the TLS setup at https://www.ssllabs.com/ssltest/ (expect A or A+
 
 Go through the checklist in [first-launch-checklist.md](first-launch-checklist.md) before you share the link.
 
+Uploads pass through the Caddy proxy with request size limits: 230 MB for the video upload, the media library upload (up to 10 files per request) and replacing a file; 2 MB for every other request. A larger request gets `413` from the proxy. These match the API's `MAX_VIDEO_UPLOAD_MB` (200) and `MAX_IMAGE_UPLOAD_MB` (12) defaults. If you change those values in `.env.production`, change the limits in `docker/caddy/routes.caddy` as well and restart the proxy with `docker compose ... restart proxy` (Compose does not reload a changed bind-mounted file by itself).
+
 ## 11. Backups
 
 `scripts/backup.sh` writes `backups/barathon-<UTC time>.tar.gz`. It contains a PostgreSQL dump (custom format), a mirror of both MinIO buckets (uploaded media and private documents), and a copy of `.env.production`. The archive holds secrets: encrypt it and copy it off the server.
@@ -263,7 +265,8 @@ The public URL is inlined into the web image at build time. Changing `PUBLIC_SIT
 - [ ] The OpenAPI document and Swagger UI return 404 through the proxy (`/api/docs`, `/api/v1/openapi.json`).
 - [ ] `COOKIE_SECURE=true` (set by the production overlay). Cookies use the `__Host-` and `__Secure-` prefixes.
 - [ ] `TRUST_PROXY=1`: the rate limits see the visitor's address through Caddy. Keep exactly one proxy in front of the API.
-- [ ] Content: no demo content (`SEED_DEMO_CONTENT=false`), and the QA test rows removed (`docker compose ... exec api node dist/cli.js db:clean-test-data --dry-run`, then without `--dry-run`).
+- [ ] Content: no demo content. A new VPS database is seeded with `SEED_DEMO_CONTENT=false` (the default in `.env.production`), so the legal pages start as drafts and nothing is published as a template. Check the admin lists once. If a demo was seeded on this server (`SEED_DEMO_CONTENT=true`, for example on a test server), unpublish and delete the template Privacy Policy and Terms of Service pages in the admin, or replace their text with yours and publish them, and delete any sample rows you do not keep. A delete in the admin moves the row to the trash and takes it off the public site once the cache refreshes. The legacy company content imported by the seed is real content, not demo content.
+- [ ] `db:clean-test-data` is not part of production maintenance. It refuses `NODE_ENV=production` by design and only removes rows whose names start with `E2E`, `QA`, `e2e-` or `qa-`. A fresh VPS database has none of them. If you must start from an empty database, set `SEED_DEMO_CONTENT=false` and recreate the volumes (`docker compose ... down -v` deletes all data, so only do it before any real content exists).
 
 ### Known items to decide before launch
 

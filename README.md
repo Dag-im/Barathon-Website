@@ -52,7 +52,7 @@ Or read the log of the one-time secrets service: `docker compose logs init-secre
 | `docker compose down -v` | Stops everything and deletes the database, uploads and secrets. The next start creates a fresh site and a new admin password. |
 | `docker compose logs -f api` | Follows the API log. Use `web`, `proxy`, `postgres`, `minio` or `init-secrets` for the others. |
 
-**Settings.** Copy `.env.example` to `.env` to change the port (`HTTP_PORT`), the admin e-mail, or the demo content switch. Full guide: [docs/deployment/local.md](docs/deployment/local.md).
+**Settings.** Copy `.env.example` to `.env` to change the port (`HTTP_PORT`), the admin e-mail, or the demo content switch. Every comment in `.env.example` is on its own line: keep it that way, because a comment after a value becomes the value. To use an external PostgreSQL database, set `BARATHON_DATABASE_URL` in `.env`. The `DATABASE_URL` of your shell is intentionally ignored. Full guide: [docs/deployment/local.md](docs/deployment/local.md).
 
 **Troubleshooting (short list)**
 
@@ -62,6 +62,14 @@ Or read the log of the one-time secrets service: `docker compose logs init-secre
 - *Apple Silicon (M1/M2/M3).* Images are multi-architecture. The local stack runs natively on arm64.
 - *Low memory.* Give Docker at least 4 GB (Docker Desktop: Settings, Resources).
 - *The API stays "starting" for a while.* The first start migrates the database and imports the content. Follow `docker compose logs -f api`.
+
+**First real build: check these in order** (details in [local.md](docs/deployment/local.md#check-first-on-the-first-real-build)):
+
+1. `docker compose build` finishes, and `docker compose ps` shows every service healthy.
+2. `docker compose logs init-secrets` shows the banner, and you can sign in at http://localhost:8080/admin with no `.env` file.
+3. Upload an image in the media library and check that it shows on the home page.
+4. Submit the contact form and find the message in Messages.
+5. Publish the Privacy Policy and check the consent link and the footer link.
 
 Production on a VPS (HTTPS, backups, updates): [docs/deployment/vps.md](docs/deployment/vps.md).
 

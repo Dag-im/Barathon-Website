@@ -22,7 +22,7 @@ export function ProductTocNav({ items }: { items: { id: string; label: string }[
     <ul className="sticky top-32 flex gap-2 overflow-x-auto lg:flex-col lg:gap-0 lg:border-s lg:border-[#E5E7EB]">
       {items.map((i) => (
         <li key={i.id}>
-          <a href={`#${i.id}`} aria-current={active === i.id ? "location" : undefined} className={cn("block border-b-2 border-transparent px-3 py-2 text-sm text-[#4B5563] hover:text-[#111827] lg:border-b-0 lg:border-s-2 lg:-ms-px", active === i.id && "border-[#2F447D] font-medium text-[#111827] lg:border-s-2")}>
+          <a href={`#${i.id}`} aria-current={active === i.id ? "location" : undefined} className={cn("block border-b-2 border-transparent px-3 py-3 text-sm text-[#4B5563] hover:text-[#111827] lg:border-b-0 lg:py-2 lg:border-s-2 lg:-ms-px", active === i.id && "border-[#2F447D] font-medium text-[#111827] lg:border-s-2")}>
             {i.label}
           </a>
         </li>

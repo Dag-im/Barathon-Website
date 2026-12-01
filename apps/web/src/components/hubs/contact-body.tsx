@@ -64,14 +64,14 @@ export async function ContactBody({ sp }: { sp: SP }) {
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/8"><Phone aria-hidden className="size-4" /></span>
                   <div>
                     <p className="font-display text-lg font-semibold">Phone</p>
-                    <ul className="mt-1 space-y-1 text-[#D1D5DB]">{phones.map((p) => <li key={p.id}><a href={p.href} className="whitespace-nowrap hover:text-white">{p.displayValue}</a></li>)}</ul>
+                    <ul className="mt-1 space-y-1 text-[#D1D5DB]">{phones.map((p) => <li key={p.id}><a href={p.href} className="inline-flex min-h-11 items-center whitespace-nowrap hover:text-white">{p.displayValue}</a></li>)}</ul>
                   </div>
                 </li>
               ) : null}
               {email ? (
                 <li className="flex gap-4">
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/8"><Mail aria-hidden className="size-4" /></span>
-                  <div><p className="font-display text-lg font-semibold">Email</p><a href={email.href} className="break-all text-[#D1D5DB] hover:text-white">{email.displayValue}</a></div>
+                  <div><p className="font-display text-lg font-semibold">Email</p><a href={email.href} className="inline-block break-all py-3.5 -my-3.5 text-[#D1D5DB] hover:text-white">{email.displayValue}</a></div>
                 </li>
               ) : null}
               {offices.map((o) => (

@@ -13,6 +13,8 @@ import { faqPage } from "@/lib/seo/jsonld";
 import { stripTags } from "@/lib/utils/html";
 import { Button } from "@/components/ui/button";
 
+export const revalidate = 600;
+
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite().catch(() => null);
   return listMetadata({ title: "Frequently Asked Questions", description: "Answers to common questions about ordering, parts, service and delivery.", path: "/faq" , siteName: siteDisplayName(site) });

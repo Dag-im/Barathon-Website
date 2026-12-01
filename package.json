@@ -14,7 +14,8 @@
   "pnpm": {
     "overrides": {
       "postcss": ">=8.5.23",
-      "sanitize-html>htmlparser2": "^10.0.0"
+      "sanitize-html>htmlparser2": "^10.0.0",
+      "cross-spawn@<7.1.0": "^7.1.2"
     }
   }
 }

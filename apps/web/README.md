@@ -41,6 +41,11 @@ The API does not have to be reachable while the build runs. Two build modes foll
   them on request). The first request for each page reads the API and fills the fetch cache; detail routes are then
   cached as ISR pages (`dynamicParams = true`, `revalidate` set). Nothing is baked into the image as an error or an empty
   state.
+  The base hub pages (`/`, `/about`, `/products`, `/brands`, `/news`, `/contact`, `/services`, `/faq`) are dynamic in this
+  build, so they send `Cache-Control: private, no-cache, no-store` on every response, the successful ones included. Their
+  data still comes from Next's fetch cache, and a tagged revalidation updates it. The trade-off: a CDN in front of the
+  Docker or VPS stack will not cache the hub pages. Caddy does not cache, so the default stack is unaffected.
+  Verified with the API stopped: every hub answers 500 with `no-store`.
 
 Runtime behaviour when the API later stops (`lib/api/client.ts`):
 
@@ -52,6 +57,20 @@ Runtime behaviour when the API later stops (`lib/api/client.ts`):
 `API_INTERNAL_URL`, `MEDIA_PROXY_TARGET`, `REVALIDATE_SECRET` and `PREVIEW_SECRET` are read at runtime. Only the
 `NEXT_PUBLIC_*` values are inlined into the build (see Environment), so one image runs in any compose network.
 
+### Images
+
+CMS images are not passed to `next/image`. The API generates WebP and AVIF variants (widths 320 to 1920) and returns
+them in `srcset`, so `CmsImage` (`src/components/media/cms-image.tsx`) renders a `<picture>` with one `<source>` per
+format and the original file as the `<img>` fallback. The browser chooses the size from `sizes`. The image URLs are the
+`/media/...` URLs of the API, so the browser loads them from the same origin as the page: through the proxy in Docker and on
+the VPS, or through the `/media` route in development. No request goes to `/_next/image` for media.
+
+The reason: the optimiser runs inside the web container, where the public URL (`http://localhost:8080/media/...` in local
+Docker) is not reachable. The `remotePatterns` for the media host were removed for the same reason. Only the static files
+under `public/` still go through the Next.js optimiser.
+
+The API also returns `blurhash`, `lqip` and `dominantColor`. They are not used yet.
+
 ## Environment
 
 See `.env.example`, which lists each variable as build-time or runtime.
@@ -59,7 +78,8 @@ See `.env.example`, which lists each variable as build-time or runtime.
 Build-time (inlined by `next build`, so they must be set when the image is built):
 
 - `NEXT_PUBLIC_SITE_URL`: canonical origin (metadata, sitemaps, JSON-LD).
-- `NEXT_PUBLIC_MEDIA_BASE_URL`: public media base used for `next/image` remote patterns (media is served at `/media`).
+- `NEXT_PUBLIC_MEDIA_BASE_URL`: public media base (media is served at `/media`). CMS images use the absolute URLs the API
+  returns, which the API builds from its own `PUBLIC_MEDIA_BASE_URL`, so the two values must name the same origin.
 - `NEXT_PUBLIC_API_BASE_PATH`, `NEXT_PUBLIC_DEFAULT_LOCALE`, `NEXT_PUBLIC_ENABLE_INDEXING`, `NEXT_PUBLIC_DEVELOPER_URL`,
   `NEXT_PUBLIC_CAPTCHA_SITE_KEY` (optional).
 
@@ -86,7 +106,9 @@ pnpm --filter web test:e2e
 ```
 
 Specs live in `e2e/`. Every spec that creates content names it with the prefix `E2E ` and purges those rows through the
-admin API in `test.afterAll` (`e2e/cleanup.ts`), so repeated runs leave the database as they found it. Seeded rows are
+admin API in `test.afterAll` (`e2e/cleanup.ts`), so repeated runs leave the database as they found it. `media-delivery.spec.ts`
+uploads `e2e/fixtures/media-sample.jpg` through the admin API and checks that the product page and an image-block page show
+it from `/media`, with no `/_next/image` request and no console error. Seeded rows are
 never touched. The forced password change test is skipped unless `E2E_ALLOW_PASSWORD_RESET=1` (it changes the admin
 password; restore it afterwards with `pnpm --filter api admin:reset-password`).
 
@@ -111,8 +133,9 @@ password; restore it afterwards with `pnpm --filter api admin:reset-password`).
   "${X-Revalidate-Timestamp}.${rawBody}")` and rejects timestamps more than five minutes away (401 for bad or stale
   signatures). Detail routes prerender the slugs known at build time (`generateStaticParams`, `[]` when the API is
   unreachable) and render others on demand, cached as ISR. Base hub pages (`/products`, `/brands`, `/news`, `/contact`,
-  `/about`, `/services`, `/faq`, `/`) never read `searchParams`, so they stay cacheable. Their edge cache header
-  (`public, s-maxage=600`) is set in `next.config.ts`, which also covers the build-without-API case.
+  `/about`, `/services`, `/faq`, `/`) never read `searchParams`, so they stay cacheable. Each sets
+  `export const revalidate = 600`, so a build with the API reachable makes them ISR pages with `s-maxage=600`.
+  There is no global header for them: a header that applies to every response would also apply to the 500 of an outage.
 - **Query strings**: a request to `/products`, `/brands`, `/news`, `/contact` or `/products/category/<slug>` with a query
   string is rewritten by `src/middleware.ts` to the matching `src/app/(public)/filtered/...` route, which reads the filters
   and paging. The URL the visitor sees is unchanged. Filtered views are `noindex,follow` (canonical to the base page).
@@ -122,7 +145,8 @@ password; restore it afterwards with `pnpm --filter api admin:reset-password`).
   stored status code (301, 302, 307 or 308).
 - **Videos** (amendment A6): `VideoPlayer` shows a poster facade and loads the `youtube-nocookie` iframe on click;
   uploads use a native `<video controls preload="metadata">`.
-- **Images**: `CmsImage` renders next/image, or the ring placeholder when no media exists.
+- **Images**: `CmsImage` renders a `<picture>` from the API variants (see Images above), or the ring placeholder when no
+  media exists.
 - **SEO**: one `BreadcrumbList` (from `Breadcrumbs`), one `Product`/`Service`/`FAQPage` block from the API data, and
   `VideoObject` where videos appear. API JSON-LD is filtered so a second breadcrumb is never emitted. Every page gets an
   `og:image` and `twitter:image`: its own, else `/opengraph-image`, and on product pages the product's own generated

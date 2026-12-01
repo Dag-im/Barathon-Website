@@ -8,5 +8,5 @@ export function Logo({ variant = "full", tone = "color", className, href = "/" }
     // eslint-disable-next-line @next/next/no-img-element
     <img src={src} alt="Baraton Group Co." className={cn("h-11 w-auto", className)} width={variant === "mark" ? 222 : 720} height={212} />
   );
-  return href ? <Link href={href} className="inline-flex shrink-0 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2">{img}</Link> : img;
+  return href ? <Link href={href} className="inline-flex min-h-11 shrink-0 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2">{img}</Link> : img;
 }

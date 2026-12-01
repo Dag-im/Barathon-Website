@@ -8,6 +8,8 @@ import { aboutPage, seoJsonLd } from "@/lib/seo/jsonld";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { contentText, firstSentence } from "@/lib/seo/text";
 
+export const revalidate = 600;
+
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPage("about");
   return toMetadata(page.seo, { fallbackDescription: firstSentence(page.heroSubtitle) ?? firstSentence(contentText(page.blocks)) });
@@ -23,7 +25,7 @@ export default async function AboutPage() {
           <ul className="container-site flex h-14 gap-8 overflow-x-auto">
             {page.tabNav.map((t) => (
               <li key={t.anchorId} className="flex shrink-0 items-center">
-                <a href={`#${t.anchorId}`} className="font-display text-[17px] font-semibold text-[#4B5563] underline-offset-[6px] hover:text-[#111827] hover:underline hover:decoration-[#2F447D] hover:decoration-2">{t.label}</a>
+                <a href={`#${t.anchorId}`} className="inline-flex min-h-11 items-center font-display text-[17px] font-semibold text-[#4B5563] underline-offset-[6px] hover:text-[#111827] hover:underline hover:decoration-[#2F447D] hover:decoration-2">{t.label}</a>
               </li>
             ))}
           </ul>

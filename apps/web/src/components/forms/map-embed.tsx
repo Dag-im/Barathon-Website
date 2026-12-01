@@ -40,7 +40,7 @@ export function MapEmbed({ offices }: { offices: SiteDto["offices"] }) {
         <address className="not-italic lg:col-span-4">
           <p className="font-display text-xl font-semibold">{office.name}</p>
           {office.lines.map((l) => <span key={l} className="block text-[#374151]">{l}</span>)}
-          <a href={directions} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1 font-medium text-[#0D5380] underline underline-offset-[3px]">Get directions<ArrowUpRight aria-hidden className="size-4" /></a>
+          <a href={directions} target="_blank" rel="noopener noreferrer" className="mt-[6px] -mb-2.5 inline-flex items-center gap-1 py-2.5 font-medium text-[#0D5380] underline underline-offset-[3px]">Get directions<ArrowUpRight aria-hidden className="size-4" /></a>
         </address>
       </div>
     </div>

@@ -19,6 +19,7 @@ import { mediaOf } from '../catalogue/shared';
 import { blockDefaults, blockSchemas, BLOCK_TYPES } from './block-schemas';
 import { BlocksResolver } from './blocks.resolver';
 import { buildSeo, descriptionFromCandidates } from '../catalogue/seo-public';
+import { isLegalSlug } from '../site/legal';
 
 export const pageInput = z
   .object({
@@ -90,9 +91,14 @@ export class PagesService extends PublishableCrud<any> {
     return slug === 'home' ? '/' : `/${slug}`;
   }
 
+  /**
+   * A legal page also feeds `/public/site` (legalLinks: the consent link and the footer legal row), which is tagged `site`
+   * and `menus`, so publishing, unpublishing or editing one must invalidate those tags too (release check N1).
+   */
   protected tags(row: any): TagSet {
     const slug = row.slug as string | undefined;
-    return { tags: ['pages', 'sitemap', ...(slug ? [`page:${slug}`] : [])], paths: slug ? [this.publicPath(slug)] : [] };
+    const legal = isLegalSlug(slug) ? ['site', 'menus'] : [];
+    return { tags: ['pages', 'sitemap', ...(slug ? [`page:${slug}`] : []), ...legal], paths: slug ? [this.publicPath(slug)] : [] };
   }
 
   protected async mediaIndex(row: any) {

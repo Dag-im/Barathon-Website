@@ -21,13 +21,16 @@ services:
     network_mode: none
     restart: "no"
     logging: *logging
-    command: ["node", "/init/init-secrets.mjs"]
+    # The loader is copied into the secrets volume here, as root, with mode 0644. Other services source it from there.
+    # A bind mount would inherit the checkout's file mode: a restrictive umask on Linux gives 0600, which the postgres
+    # and minio users cannot read. Nothing depends on the executable bit (the loader is sourced, not run).
+    command: ["sh", "-c", "cp /init/load-secrets.sh /secrets/load-secrets.sh && chmod 0644 /secrets/load-secrets.sh && exec node /init/init-secrets.mjs"]
     environment:
       BARATHON_MODE: local
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@barathon.local}
     volumes:
       - secrets:/secrets
-      - ./docker/init/init-secrets.mjs:/init/init-secrets.mjs:ro
+      - ./docker/init:/init:ro
 
   postgres:
     image: postgres:16-alpine
@@ -43,11 +46,10 @@ services:
     entrypoint:
       - /bin/sh
       - -c
-      - ". /opt/barathon/load-secrets.sh && load_barathon_secrets && exec docker-entrypoint.sh postgres"
+      - ". /secrets/load-secrets.sh && load_barathon_secrets && exec docker-entrypoint.sh postgres"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - secrets:/secrets:ro
-      - ./docker/init/load-secrets.sh:/opt/barathon/load-secrets.sh:ro
     networks: [backend]
     healthcheck:
       test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
@@ -68,11 +70,10 @@ services:
     entrypoint:
       - /bin/sh
       - -c
-      - ". /opt/barathon/load-secrets.sh && load_barathon_secrets && export MINIO_ROOT_USER=$${MINIO_ROOT_USER:-$$MINIO_ACCESS_KEY} MINIO_ROOT_PASSWORD=$${MINIO_ROOT_PASSWORD:-$$MINIO_SECRET_KEY} && exec /opt/bitnami/scripts/minio/entrypoint.sh /opt/bitnami/scripts/minio/run.sh"
+      - ". /secrets/load-secrets.sh && load_barathon_secrets && export MINIO_ROOT_USER=$${MINIO_ROOT_USER:-$$MINIO_ACCESS_KEY} MINIO_ROOT_PASSWORD=$${MINIO_ROOT_PASSWORD:-$$MINIO_SECRET_KEY} && exec /opt/bitnami/scripts/minio/entrypoint.sh /opt/bitnami/scripts/minio/run.sh"
     volumes:
       - minio-data:/bitnami/minio/data
       - secrets:/secrets:ro
-      - ./docker/init/load-secrets.sh:/opt/barathon/load-secrets.sh:ro
     networks: [backend]
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null || exit 1"]
@@ -208,7 +209,6 @@ services:
       MINIO_BUCKET_PRIVATE: ${MINIO_BUCKET_PRIVATE:-private-docs}
     volumes:
       - secrets:/secrets:ro
-      - ./docker/init/load-secrets.sh:/opt/barathon/load-secrets.sh:ro
 
 networks:
   # Reachable from the host only through proxy. Web and API talk over "edge".

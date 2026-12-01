@@ -41,16 +41,16 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
             <div className="mt-12 space-y-12">
               <p className="text-[#374151]" aria-live="polite">{total} results for &lsquo;{q}&rsquo;</p>
               {results.products.length ? (
-                <div><h2 className="eyebrow mb-4">Products ({results.products.length})</h2><ul className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">{results.products.map((p) => <li key={p.id} className="py-4"><Link href={p.href} className="text-lg font-semibold hover:underline">{p.title}</Link><p className="text-sm text-[#4B5563] line-clamp-2">{p.shortDescription}</p></li>)}</ul></div>
+                <div><h2 className="eyebrow mb-4">Products ({results.products.length})</h2><ul className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">{results.products.map((p) => <li key={p.id} className="relative py-4"><Link href={p.href} className="text-lg font-semibold hover:underline after:absolute after:inset-0">{p.title}</Link><p className="text-sm text-[#4B5563] line-clamp-2">{p.shortDescription}</p></li>)}</ul></div>
               ) : null}
               {results.brands.length ? (
-                <div><h2 className="eyebrow mb-4">Brands ({results.brands.length})</h2><ul className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">{results.brands.map((b) => <li key={b.id} className="py-4"><Link href={b.href} className="text-lg font-semibold hover:underline">{b.title}</Link><p className="text-sm text-[#4B5563] line-clamp-2">{b.excerpt}</p></li>)}</ul></div>
+                <div><h2 className="eyebrow mb-4">Brands ({results.brands.length})</h2><ul className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">{results.brands.map((b) => <li key={b.id} className="relative py-4"><Link href={b.href} className="text-lg font-semibold hover:underline after:absolute after:inset-0">{b.title}</Link><p className="text-sm text-[#4B5563] line-clamp-2">{b.excerpt}</p></li>)}</ul></div>
               ) : null}
               {results.posts.length ? (
-                <div><h2 className="eyebrow mb-4">News ({results.posts.length})</h2><ul className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">{results.posts.map((n) => <li key={n.id} className="py-4"><Link href={n.href} className="text-lg font-semibold hover:underline">{n.title}</Link>{n.excerpt ? <p className="text-sm text-[#4B5563] line-clamp-2">{n.excerpt}</p> : null}</li>)}</ul></div>
+                <div><h2 className="eyebrow mb-4">News ({results.posts.length})</h2><ul className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">{results.posts.map((n) => <li key={n.id} className="relative py-4"><Link href={n.href} className="text-lg font-semibold hover:underline after:absolute after:inset-0">{n.title}</Link>{n.excerpt ? <p className="text-sm text-[#4B5563] line-clamp-2">{n.excerpt}</p> : null}</li>)}</ul></div>
               ) : null}
               {results.services.length ? (
-                <div><h2 className="eyebrow mb-4">Services ({results.services.length})</h2><ul className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">{results.services.map((s) => <li key={s.id} className="py-4"><Link href={s.href} className="text-lg font-semibold hover:underline">{s.title}</Link>{s.excerpt ? <p className="text-sm text-[#4B5563] line-clamp-2">{s.excerpt}</p> : null}</li>)}</ul></div>
+                <div><h2 className="eyebrow mb-4">Services ({results.services.length})</h2><ul className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">{results.services.map((s) => <li key={s.id} className="relative py-4"><Link href={s.href} className="text-lg font-semibold hover:underline after:absolute after:inset-0">{s.title}</Link>{s.excerpt ? <p className="text-sm text-[#4B5563] line-clamp-2">{s.excerpt}</p> : null}</li>)}</ul></div>
               ) : null}
             </div>
           ) : (

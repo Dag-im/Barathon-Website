@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { JsonLd } from "@/components/seo-jsonld";
 import { breadcrumbList } from "@/lib/seo/jsonld";
 
+export const revalidate = 600;
+
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite().catch(() => null);
   return listMetadata({ title: "Our Services", description: "Genuine parts and accessories, maintenance and service for rock drilling, compressed air and construction machinery in Ethiopia.", path: "/services" , siteName: siteDisplayName(site) });
@@ -30,9 +32,9 @@ export default async function ServicesPage() {
                   <p className="index-numeral text-[96px] leading-none">{String(i + 1).padStart(2, "0")}</p>
                 </div>
                 <div className="lg:col-span-5">
-                  <h2 className="t-h2 text-foreground"><Link href={s.href} className="hover:underline">{s.title}</Link></h2>
+                  <h2 className="t-h2 text-foreground"><Link href={s.href} className="py-1 -my-1 hover:underline">{s.title}</Link></h2>
                   <p className="mt-4 text-[18px] leading-7 text-[#374151]">{s.shortDescription}</p>
-                  <Link href={s.href} className="mt-6 inline-block font-medium text-[#0D5380] underline underline-offset-[3px]">Learn more about {s.title}</Link>
+                  <Link href={s.href} className="mt-[14px] -mb-2.5 inline-block py-2.5 font-medium text-[#0D5380] underline underline-offset-[3px]">Learn more about {s.title}</Link>
                 </div>
                 <div className="rounded-none border border-[#E5E7EB] bg-[#F8F9FA] p-6 lg:col-span-4">
                   <h3 className="eyebrow">What is included</h3>

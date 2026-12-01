@@ -9,6 +9,8 @@ import { absoluteUrl } from "@/lib/seo/urls";
 import type { BlockDto, VideoDto } from "@/lib/api/types";
 
 /** The home title is the site name only (defect F4): no "Home |" prefix, and og:title and twitter:title match. */
+export const revalidate = 600;
+
 export async function generateMetadata(): Promise<Metadata> {
   const [page, site] = await Promise.all([getPage("home"), getSite()]);
   return toMetadata(page.seo, { title: site.siteName, fallbackDescription: site.tagline ?? contentText(page.blocks) });
