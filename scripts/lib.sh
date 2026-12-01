@@ -40,7 +40,8 @@ active_env_file() {
 
 env_value() {
   [ -f "$1" ] || return 0
-  sed -n "s/^$2=//p" "$1" | tail -n 1
+  # last assignment wins; drop any trailing "  # comment" and surrounding whitespace
+  sed -n "s/^$2=//p" "$1" | tail -n 1 | sed -e 's/[[:space:]]\{1,\}#.*$//' -e 's/[[:space:]]*$//'
 }
 
 die() {
