@@ -1,6 +1,7 @@
-# API image: NestJS, Prisma migrations, legacy seed source, ffmpeg for video posters.
+# API image: NestJS, Prisma migrations, legacy seed source (docs/source), ffmpeg for video posters.
+# ffmpeg comes from Debian and adds a large package set (check the size with: docker image ls barathon-api).
 #
-# Build context is the repository root (the workspace lockfile and the shared pnpm config are needed):
+# Build context is the repository root (the pnpm workspace lockfile is needed, so the root is the context):
 #   docker build -f apps/api/Dockerfile -t barathon-api .
 # Compose does this automatically (docker compose build api).
 #

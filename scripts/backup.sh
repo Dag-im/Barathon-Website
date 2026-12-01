@@ -18,7 +18,7 @@ STAMP=$(date -u +%Y%m%d-%H%M%S)
 NAME="barathon-$STAMP"
 WORK="backups/$NAME"
 
-mkdir -p "$WORK/minio"
+mkdir -p "$WORK/minio/public-media" "$WORK/minio/private-docs"
 trap 'rm -rf "$ROOT_DIR/$WORK"' EXIT
 
 echo "[1/4] database"
@@ -26,7 +26,7 @@ compose exec -T postgres sh -c 'pg_dump --format=custom --no-owner --compress=9 
 [ -s "$WORK/db.dump" ] || die "pg_dump produced no output"
 
 echo "[2/4] object storage (MinIO buckets)"
-compose --profile tools run --rm -T --no-deps -v "$ROOT_DIR/$WORK/minio:/backup" --entrypoint sh minio-client -c '
+compose --profile tools run --rm -T --no-deps --user root -v "$ROOT_DIR/$WORK/minio:/backup" --entrypoint sh minio-client -c '
   set -e
   . /opt/barathon/load-secrets.sh && load_barathon_secrets
   export MC_CONFIG_DIR=/tmp/mc

@@ -17,7 +17,17 @@ ARCHIVE=${1:-}
 
 TMP="backups/.restore-$$"
 mkdir -p "$TMP"
-trap 'rm -rf "$ROOT_DIR/$TMP"' EXIT
+on_exit() {
+  status=$?
+  rm -rf "$ROOT_DIR/$TMP"
+  if [ "$status" -ne 0 ]; then
+    echo "" >&2
+    echo "The restore stopped with an error. api, web and proxy may be stopped." >&2
+    echo "Fix the cause above, then start the stack with: $(compose_hint) up -d" >&2
+    echo "or run the restore again." >&2
+  fi
+}
+trap on_exit EXIT
 
 case "$ARCHIVE" in
   *.enc)
@@ -45,14 +55,18 @@ compose exec -T postgres sh -c 'pg_restore --clean --if-exists --no-owner -U "$P
   die "pg_restore reported errors. Review the output above. The API has not been started."
 
 echo "[4/6] object storage"
-compose --profile tools run --rm -T --no-deps -v "$ROOT_DIR/$DIR/minio:/backup" --entrypoint sh minio-client -c '
+compose --profile tools run --rm -T --no-deps --user root -v "$ROOT_DIR/$DIR/minio:/backup" --entrypoint sh minio-client -c '
   set -e
   . /opt/barathon/load-secrets.sh && load_barathon_secrets
   export MC_CONFIG_DIR=/tmp/mc
   mc alias set barathon http://minio:9000 "$MINIO_ACCESS_KEY" "$MINIO_SECRET_KEY" >/dev/null
   for bucket in "$MINIO_BUCKET_PUBLIC" "$MINIO_BUCKET_PRIVATE"; do
     mc mb --ignore-existing "barathon/$bucket" >/dev/null
-    mc mirror --overwrite --remove "/backup/$bucket" "barathon/$bucket"
+    if [ -d "/backup/$bucket" ]; then
+      mc mirror --overwrite --remove "/backup/$bucket" "barathon/$bucket"
+    else
+      mc rm --recursive --force "barathon/$bucket" >/dev/null 2>&1 || true
+    fi
   done
 '
 

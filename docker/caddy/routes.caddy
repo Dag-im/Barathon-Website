@@ -1,7 +1,7 @@
 # Routing shared by Caddyfile.local and Caddyfile.prod (imported inside the site block).
 #
 #   /api/v1/*      -> api      (JSON API; the web app calls it server to server on the same network)
-#   /media/*       -> api      (public media served from MinIO by the API, Range requests pass through)
+#   /media/*       -> api      (public media served from MinIO by the API; Range requests and caching pass through)
 #   everything else -> web     (pages, Next.js assets, and the web app's own /api/contact, /api/preview
 #                               and /api/health routes)
 #
@@ -25,13 +25,9 @@ handle @api {
 	reverse_proxy api:4000
 }
 
+# The API sets "Cache-Control: public, max-age=31536000, immutable" on media responses; the proxy passes it through.
 handle @media {
-	reverse_proxy api:4000 {
-		@cacheable status 200 206
-		handle_response @cacheable {
-			header Cache-Control "public, max-age=31536000, immutable"
-		}
-	}
+	reverse_proxy api:4000
 }
 
 handle {
