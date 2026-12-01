@@ -1,0 +1,26 @@
+# Build context rules for apps/web/Dockerfile (context = repository root).
+# BuildKit reads this file because it sits next to the Dockerfile.
+**/.git
+.git
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+**/*.log
+**/.DS_Store
+**/.env
+**/.env.*
+!**/.env.example
+**/seed-report.json
+**/assets-manifest.json
+apps/api/*
+!apps/api/package.json
+apps/web/e2e
+docs
+backups
+scripts
+docker-compose*.yml
+.github

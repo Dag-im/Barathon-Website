@@ -1,0 +1,594 @@
+{"id":"B9.1","status":"PASS","ev":"200 {\"status\":\"ok\"}"}
+{"id":"B9.2","status":"PASS","ev":"200 {\"status\":\"ok\",\"info\":{\"database\":\"up\",\"storage\":\"up\"}} (503-on-DB-stop not exercised: shared Postgres)"}
+{"id":"B9.3","status":"PASS","ev":"echo=qa-req-12345678"}
+{"id":"B9.4","status":"PASS","ev":"404 {\"statusCode\":404,\"code\":\"NOT_FOUND\",\"message\":\"Cannot GET /api/v1/nope\",\"requestId\":\"qa-req-12345679\",\"timestamp\":\"2026-11-30T14:01:03.294Z\",\"path\":\"/api/v1/nope\"}"}
+{"id":"B9.6","status":"PASS","ev":"openapi 3.0.0, 272 paths"}
+{"id":"B9.6b","status":"INFO","ev":"swagger /api/docs status 200 (SWAGGER_ENABLED from env)"}
+{"id":"B9.7","status":"PASS","ev":"{\"xcto\":\"nosniff\",\"rp\":\"no-referrer\",\"csp\":\"default-src 'none';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'none';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests\",\"xpb\":null}"}
+{"id":"B9.8","status":"PASS","ev":"evil=null ok=http://localhost:3800/true"}
+{"id":"B9.9","status":"NOT TESTED","ev":"no safe way to force a 500 on a running API; no 500 observed in any probe in this run (see api.log)"}
+{"id":"B9.10","status":"PASS","ev":"413 {\"statusCode\":413,\"code\":\"PAYLOAD_TOO_LARGE\",\"message\":\"The request body is larger than the allowed limit\",\"requestId\":\""}
+{"id":"B9.11a","status":"PASS","ev":"malformed json -> 400 BAD_REQUEST"}
+{"id":"B9.12/auth/register","status":"PASS","ev":"404"}
+{"id":"B9.12/auth/signup","status":"PASS","ev":"404"}
+{"id":"B9.12/users","status":"PASS","ev":"404"}
+{"id":"B9.14","status":"PASS","ev":"bt_at=<v>; Max-Age=900; Path=/; Expires=Mon, 30 Nov 2026 14:16:03 GMT; HttpOnly; SameSite=Lax || bt_rt=<v>; Max-Age=1209600; Path=/api/v1/auth; Expires=Mon, 14 Dec 2026 14:01:03 GMT; HttpOnly; SameSite=Strict || bt_csrf=<v>; Max-Age=2592000; Path=/; Expires=Wed, 30 Dec 2026 14:01:03 GMT; SameSite=Lax bodyHasJwt=false"}
+{"id":"B9.15","status":"PASS","ev":"401/401 INVALID_CREDENTIALS/INVALID_CREDENTIALS"}
+{"id":"B9.15t","status":"PASS","ev":"median known=201ms unknown=205ms (4 tries each; known account locks after 5 failures)"}
+{"id":"B9.16pre","status":"INFO","ev":"after 4+2 wrong attempts correct login status=200  (limits off on this instance; lockout verified on :4810 instance)"}
+{"id":"B9.19a","status":"PASS","ev":"me 200"}
+{"id":"B9.19b","status":"PASS","ev":"401 UNAUTHENTICATED"}
+{"id":"B9.20","status":"PASS","ev":"[\"sub\",\"sid\",\"role\",\"tv\",\"iat\",\"exp\",\"aud\",\"iss\",\"jti\"] ttl=900"}
+{"id":"B9.20b","status":"PASS","ev":"alg:none 401, bad sig 401"}
+{"id":"B9.21","status":"PASS","ev":"Bearer 401"}
+{"id":"B9.22","status":"PASS","ev":"200 rotated=true (DB usedAt/parentId not inspected directly)"}
+{"id":"B9.25","status":"PASS","ev":"403 CSRF_INVALID"}
+{"id":"B9.24","status":"PASS","ev":"401 REFRESH_RACE"}
+{"id":"B9.24b","status":"PASS","ev":"session still valid after race: 200"}
+{"id":"B9.23","status":"PASS","ev":"401 REFRESH_REUSE"}
+{"id":"B9.23b","status":"PASS","ev":"me after reuse (access token still valid up to 15min?) 401"}
+{"id":"B9.41a","status":"PASS","ev":"403 CSRF_INVALID"}
+{"id":"B9.41b","status":"PASS","ev":"403 CSRF_INVALID"}
+{"id":"B9.42a","status":"PASS","ev":"403 FORBIDDEN"}
+{"id":"B9.42b","status":"PASS","ev":"403 ORIGIN_REQUIRED"}
+{"id":"B9.43a","status":"PASS","ev":"33 admin GET routes without cookie; non-401: none"}
+{"id":"B9.43b","status":"FAIL","ev":"31 public GET routes; unexpected: /api/v1/public/redirects/resolve 422, /api/v1/public/products/search 422, /api/v1/public/search 422, /api/v1/public/search/suggest 422"}
+{"id":"B9.30a","status":"PASS","ev":"200 current count 1 of 169"}
+{"id":"B9.30b","status":"PASS","ev":"delete other 204"}
+{"id":"B9.30c","status":"PASS","ev":"unknown id 404"}
+{"id":"B9.28a","status":"PASS","ev":"logout 204 jar after="}
+{"id":"B9.28b","status":"PASS","ev":"old access token after logout: immediately 401, after 11s 401"}
+{"id":"B9.29","status":"PASS","ev":"logout-all 204; other device me 401"}
+{"id":"B9.31","status":"NOT IMPLEMENTED","ev":"superseded by amendment A2 (no tokens/email); constant reset verified in rt-api-auth-limits"}
+{"id":"B9.32","status":"NOT IMPLEMENTED","ev":"superseded by amendment A2 (no tokens/email); constant reset verified in rt-api-auth-limits"}
+{"id":"B9.33","status":"NOT IMPLEMENTED","ev":"superseded by amendment A2 (no tokens/email); constant reset verified in rt-api-auth-limits"}
+{"id":"B9.34","status":"SEE","ev":"forgot-password limit checked on :4810 instance"}
+{"id":"B9.35a","status":"PASS","ev":"401 INVALID_CREDENTIALS"}
+{"id":"B9.37","status":"NOT IMPLEMENTED","ev":"2FA deferred (amendment A3)"}
+{"id":"B9.38","status":"NOT IMPLEMENTED","ev":"2FA deferred (amendment A3)"}
+{"id":"B9.39","status":"NOT IMPLEMENTED","ev":"2FA deferred (amendment A3)"}
+{"id":"B9.40","status":"NOT IMPLEMENTED","ev":"2FA deferred (amendment A3)"}
+{"id":"B9.13/44","status":"PASS","ev":"$argon2id$v=19$m=65536,t=3,p=1$cMo3BWyZ3"}
+{"id":"B9.27","status":"PASS","ev":"refresh_tokens.tokenHash sha256 hex: 64|t ; 64|t ; 64|t"}
+{"id":"B9.45","status":"INFO","ev":"audit actions: CREATE|174; UPDATE|31; DELETE|44; RESTORE|1; PURGE|27; PUBLISH|96; UNPUBLISH|37; SCHEDULE|31; ARCHIVE|30; LOGIN|213; LOGIN_FAILED|78; LOGOUT|4; REFRESH_REUSE_DETECTED|4; PASSWORD_CHANGE|3; PASSWORD_RESET|8; SESSION_REVOKE|2; ACCOUNT_LOCKED|4; ACCOUNT_UNLOCKED|5; SETTINGS_UPDATE|9; MESSAGE_STATUS|3; MEDIA_UPLOAD|24; MEDIA_DELETE|2"}
+{"id":"B9.47","status":"PASS","ev":"siteName=\"Baraton Group Co.\" (plan default says \"Barathon Trading\" in 9.3 but amendments/seed use \"Baraton Group Co.\"), search={\"enabled\":true,\"placeholder\":\"Search Products...\"}, channels=4, offices=1, social=0, logoLight=null, headerCta={\"href\":\"/contact\",\"icon\":\"phone\",\"label\":\"Let's Talk\",\"enabled\":true,\"hrefType\":\"PATH\"}"}
+{"id":"B9.48","status":"INFO","ev":"menus shape: [\"HEADER\",\"FOOTER_QUICK\",\"FOOTER_PRODUCTS\",\"FOOTER_LEGAL\"] header=[{\"id\":\"01a22c8c-54ab-7773-8907-a61038b42a82\",\"label\":\"Home\",\"href\":\"/\",\"target\":\"SELF\",\"icon\":null,\"children\":[]},{\"id\":\"01a22c8c-54ad-7663-87d6-519de895cdb7\",\"label\":\"About Us\",\"href\":\"/about\",\"target\":\"SELF\",\"icon\":null,\"children\":[]},{\"id\":\"01a22c8c-54ae-76a2-8011-2f1cd80b01fc\",\"label\":\"Products"}
+{"id":"B9.48a","status":"PASS","ev":"header labels Home|About Us|Products|Service|Contact Us"}
+{"id":"B9.48b","status":"PASS","ev":"Products children 8"}
+{"id":"B9.49","status":"FAIL","ev":"FOOTER_PRODUCTS items 1"}
+{"id":"B9.50pre","status":"INFO","ev":"{\"location\":\"HEADER\",\"title\":\"Header\",\"items\":[{\"id\":\"01a22c8c-54ab-7773-8907-a61038b42a82\",\"type\":\"PAGE\",\"label\":\"Home\",\"pageId\":\"01a21d61-ea6c-7263-b6f0-228423a70042\",\"entityType\":null,\"entityId\":null,\"href\":null,\"target\":\"SELF\",\"icon\":null,\"config"}
+{"id":"B9.51","status":"PASS","ev":"xyberlabs in public API: none"}
+{"id":"B9.52pre","status":"INFO","ev":"settings groups: version,updatedAt,branding,header,footer,seo,analytics,maintenance,announcement,contact-form,robots,sitemap"}
+{"id":"B9.52","status":"INFO","ev":"PATCH header 422 {\"statusCode\":422,\"code\":\"VALIDATION_FAILED\",\"message\":\"Validation failed\",\"details\":[{\"field\":\"header.headerCta.enabled\",\"message\":\"header.headerCta.enabled is required\",\"code\":\"invalid_type\"},{\"fiel"}
+{"id":"B9.59a","status":"PASS","ev":"bad hex 422 {\"statusCode\":422,\"code\":\"VALIDATION_FAILED\",\"message\":\"Validation failed\",\"details\":[{\"field\":\"branding.brandColors.primary\",\"message\":\"Use a 6-digit hex colou"}
+{"id":"B9.53a","status":"PASS","ev":"visible without url 422 {\"statusCode\":422,\"code\":\"VALIDATION_FAILED\",\"message\":\"Validation failed\",\"details\":[{\"field\":\"visible\",\"message\":\"A social link needs a URL before i"}
+{"id":"B9.53b","status":"PASS","ev":"with url 201 {\"id\":\"01a22cc2-d17f-7e02-bd87-0a933ae2b7fc\",\"platform\":\"FACEBOOK\",\"url\":\"https://facebook.com/qa-retest\",\"label\":null,\"showInFooter\":true,\"showOnCont"}
+{"id":"B9.53c","status":"PASS","ev":"social in /public/site: 1"}
+{"id":"B9.54a","status":"PASS","ev":"201 {\"id\":\"01a22cc2-d2fb-7ab0-8ab0-dcbb44cd0c54\",\"type\":\"PHONE\",\"label\":\"QA hidden\",\"value\":\"+251900000000\",\"displayValue\":null,\"isPrimary\":false,\"showOnContactPage"}
+{"id":"B9.54b","status":"PASS","ev":"hidden channel excluded"}
+{"id":"B9.55","status":"PASS","ev":"422 {\"statusCode\":422,\"code\":\"VALIDATION_FAILED\",\"message\":\"Validation failed\",\"details\":[{\"field\":\"addressLine1\",\"message\":\"addressLine1 is required\",\"code\":\"invalid_type\"},{\"field\":\"city\",\"message\":\"cit"}
+{"id":"B9.56","status":"INFO","ev":"contact.submit=\"Send Message\""}
+{"id":"B9.59b","status":"INFO","ev":"stale expectedVersion -> 409 {\"statusCode\":409,\"code\":\"VERSION_CONFLICT\",\"message\":\"Settings were changed by someone else\",\"details\":[{\"field\":\"version\",\"message\":\"10\",\"code\":\"current\"}],\"r"}
+{"id":"B9.60","status":"INFO","ev":"settings revisions list 200 {\"data\":[{\"id\":\"01a22c8c-8156-7372-9d2a-72a50a999189\",\"versionNo\":10,\"changeNote\":\"Updated footer\",\"author\":{\"id\":\"01a21d62-1425-7ed2-8baf-e379165effa (restore endpoint not in OpenAPI: no restore for settings)"}
+{"id":"B9.61","status":"PASS","ev":"HERO_CAROUSEL,BRANDS_MARQUEE,IMAGE_TEXT,VIDEOS_GRID,SERVICES_GRID | block keys id,type,anchorId,navLabel,showInTabNav,autoplayMs,showThumbnails,showCounter,slides"}
+{"id":"B9.61b","status":"INFO","ev":"hero data: {\"id\":\"01a22c8a-cc67-7fa0-b298-82fc3aa9ba1d\",\"type\":\"HERO_CAROUSEL\",\"anchorId\":null,\"navLabel\":null,\"showInTabNav\":false,\"autoplayMs\":6000,\"showThumbnails\":true,\"showCounter\":true,\"slides\":[{\"id\":\"01a21d61-e9f2-7b61-9efe-907b8bebc9dd\",\"eyebrow\":\"Rock Drills\",\"heading\":\"FURUKAWA Rock Drills\",\"subheading\":\"FURUKAWA Co., began as a copper mining developer and established in 1875, has since"}
+{"id":"B9.62pre","status":"INFO","ev":"home page id 01a21d61-ea6c-7263-b6f0-228423a70042 blocks 5"}
+{"id":"B9.62pre2","status":"INFO","ev":"{\"id\":\"01a22c8a-cc67-7fa0-b298-82fc3aa9ba1d\",\"pageId\":\"01a21d61-ea6c-7263-b6f0-228423a70042\",\"type\":\"HERO_CAROUSEL\",\"anchorId\":null,\"navLabel\":null,\"showInTabNav\":false,\"visible\":true,\"sortOrder\":0,\"data\":{\"limit\":8,\"source\":\"FEATURED_PRODUCTS\",\"autoplayMs\":6000,\"showCounter\":true,\"showThumbnails\":t"}
+{"id":"B9.62a","status":"PASS","ev":"hide block 200; public blocks 4"}
+{"id":"B9.62b","status":"FAIL","ev":"reorder 422 {\"statusCode\":422,\"code\":\"VALIDATION_FAILED\",\"message\":\"Validation failed\",\"details\":[{\"field\":\"order\",\"message\":\"order  first=HERO_CAROUSEL"}
+{"id":"B9.63a","status":"PASS","ev":"422 {\"statusCode\":422,\"code\":\"BLOCK_INVALID\",\"message\":\"Block data is invalid\",\"details\":[{\"field\":\"data.source\",\"message\":\"Required\",\"code\":\"invalid_type\"},{\"field\":\"data.autoplayMs\",\"message\":\"Number mu"}
+{"id":"B9.64","status":"PASS","ev":"block types 21: HERO_CAROUSEL,BRANDS_MARQUEE,IMAGE_TEXT,STATS,FEATURED_PRODUCTS,VIDEOS_GRID,SERVICES_GRID,TESTIMONIALS,LATEST_POSTS,CTA_BANNER,TIMELINE,LEADER_MESSAGE,MISSION_VISION,CORE_VALUES,SUBSIDIARIES,TEAM,FAQ,RICH_TEXT,IMAGE_GALLERY,CONTACT_STRIP,BRAND_GRID (plan says 21)"}
+{"id":"B9.65","status":"PASS","ev":"tabNav [\"CEO Message\",\"Philosophy\",\"Baraton Trade LLC\",\"Baraton Trade PLC\"] blocks LEADER_MESSAGE,TIMELINE,MISSION_VISION,SUBSIDIARIES"}
+{"id":"B9.66","status":"INFO","ev":"about blocks: [\"LEADER_MESSAGE\",\"TIMELINE\",\"MISSION_VISION\",\"SUBSIDIARIES\"]"}
+{"id":"B9.69a","status":"PASS","ev":"delete system page 409 {\"statusCode\":409,\"code\":\"SYSTEM_RESOURCE_PROTECTED\",\"message\":\"System pages cannot be deleted\",\"requestId\":\"664e2d13-2491-4c3e-810f-511becbc0ea8\",\"ti"}
+{"id":"B9.69b","status":"PASS","ev":"slug change 409 {\"statusCode\":409,\"code\":\"SYSTEM_RESOURCE_PROTECTED\",\"message\":\"The slug of a system page cannot be changed\",\"requestId\":\"dc3d7ed2-8663-4155-b12b-9a7d"}
+{"id":"B9.70pre","status":"INFO","ev":"201 {\"id\":\"01a22cc2-d7ec-7562-9964-acc03354f774\",\"key\":null,\"slug\":\"qa-privacy-policy\",\"title\":\"QA Privacy Policy\",\"isSystem\":false,\"template\":\"DEFAULT\",\"heroTitle\":null,\"heroSubtitle\":null,\"heroImageMediaId\":null,\"heroImage\":null,\"status\":\"DRAFT\",\"publi"}
+{"id":"B9.70c","status":"PASS","ev":"409 {\"statusCode\":409,\"code\":\"SLUG_RESERVED\",\"message\":\"The slug \\\"admin\\\" is reserved\",\"requestId\":\"a827e7ed-5cfc-4267-bf10-c8acfd1c4661\",\"timestamp\":\"2026-11-30T1"}
+{"id":"B9.71pre","status":"INFO","ev":"201 {\"id\":\"01a22cc2-d805-71a2-a418-ff3cab413212\",\"pageId\":\"01a22cc2-d7ec-7562-9964-acc03354f774\",\"type\":\"RICH_TEXT\",\"anchorId\":null,\"navLabel\":null,\"showInTabNav\":false,\"visible\":true,\"sortOrder\":0,\"data\":{\"html\":\"<p>safe</p><img src=\\\"x\\\" /><a>j</a><iframe></iframe>\"},\"createdAt\":\"2026-11-30T14:01:36.5"}
+{"id":"B9.70a","status":"PASS","ev":"draft public status 404"}
+{"id":"B9.70b","status":"PASS","ev":"publish 200; public 200"}
+{"id":"B9.71","status":"FAIL","ev":"public body contains script/onerror/javascript:/iframe: true sample=\"html\":\"<p>safe</p><img src=\\"}
+{"id":"B9.72pre","status":"INFO","ev":"200 {\"id\":\"01a22cc2-d7ec-7562-9964-acc03354f774\",\"key\":null,\"slug\":\"qa-privacy-policy\",\"title\":\"QA Privacy Policy\",\"isSystem\":false,\"template\":\"DEFAULT\",\"heroTitle\":null,\"heroSubtitle\":null,\"heroImageMedi"}
+{"id":"B9.72a","status":"PASS","ev":"seo={\"title\":\"QA SEO\",\"description\":\"QA description\",\"canonical\":\"http://localhost:3800/qa-privacy-policy\",\"robots\":\"noindex,follow\",\"openGraph\":{\"title\":\"QA SEO\",\"description\":\"QA description\",\"type\":\"website\",\"url\":\"http://localhost:3800/qa-privacy-policy\",\"image\":null,\"siteName\":\"Baraton Group Co.\",\""}
+{"id":"B9.72b","status":"PASS","ev":"noindex page excluded from sitemap"}
+{"id":"B9.73","status":"NOT TESTED","ev":"block referencing unpublished product omitted/warnings: not exercised via API"}
+{"id":"B9.74pre","status":"INFO","ev":"create post 201 {\"id\":\"01a22cc2-d8a4-7cc2-8632-61e4ffe79a9b\",\"title\":\"QA Scheduled Post\",\"slug\":\"qa-scheduled-post\",\"excerpt\":\"Scheduled post excerpt for testing.\",\"bodyHtml\":\"<p>Body of scheduled post for the retest"}
+{"id":"B9.74a","status":"PASS","ev":"schedule 200 {\"id\":\"01a22cc2-d8a4-7cc2-8632-61e4ffe79a9b\",\"title\":\"QA Scheduled Post\",\"slug\":\"qa-scheduled-post\",\"excerpt\":\"Scheduled"}
+{"id":"B9.75","status":"PASS","ev":"products 8 total 8 first furukawa-rock-drills facets true"}
+{"id":"B9.76","status":"PASS","ev":"canonical=http://localhost:3800/products/furukawa-rock-drills jsonLd types=\"@type\":\"Product\",\"@type\":\"Brand\",\"@type\":\"BreadcrumbList\",\"@type\":\"ListItem\",\"@type\":\"ListItem\",\"@type\":\"ListItem\" h1inContent=false"}
+{"id":"B9.77","status":"PASS","ev":"404"}
+{"id":"B9.78a","status":"INFO","ev":"category=filtration -> elsasser"}
+{"id":"B9.78b","status":"INFO","ev":"brand=montabert -> montabert"}
+{"id":"B9.78c","status":"INFO","ev":"country=JP -> furukawa-rock-drills,air-compressor,nakayama-crushers"}
+{"id":"B9.78d","status":"INFO","ev":"q=compressor -> air-compressor,elsasser"}
+{"id":"B9.78e","status":"PASS","ev":"pageSize=1000 -> 422"}
+{"id":"B9.79a","status":"PASS","ev":"q=mont 200"}
+{"id":"B9.79b","status":"PASS","ev":"q=a 422 (plan says 400; API gives 422)"}
+{"id":"B9.79c","status":"PASS","ev":"case-insens 200"}
+{"id":"B9.79d","status":"PASS","ev":"carmix 200"}
+{"id":"B9.80","status":"PASS","ev":"earthquake -> {\"data\":[{\"id\":\"01a21d61-ea2f-7920-8057-464d505ff50c\",\"slug\":\"nakayama-crushers\",\"title\":\"Nakayama crushers\",\"shortDescription\":\"The northern part of Japan expe"}
+{"id":"B9.81","status":"PASS","ev":"typo q=montabrt -> {\"data\":[{\"id\":\"01a21d61-ea08-7c93-96e0-f2e7973ec0f1\",\"slug\":\"montabert\",\"title\":\"Montabert\",\"shortDescription\":\"Since 1921, montabert products have been produc"}
+{"id":"B9.82a","status":"PASS","ev":"201 DRAFT qa-lifecycle-product"}
+{"id":"B9.82b","status":"PASS","ev":"draft hidden"}
+{"id":"B9.82c","status":"PASS","ev":"publish 200 {\"id\":\"01a22cc2-d953-7f93-85f4-a535bdcec696\",\"title\":\"QA Lifecycle Product\",\"slug\":\"qa-lifecycle-product\",\"shortDescription\":\"Lifecycle product short description for retest.\",\"contentHtml\":\"\",\"tagline"}
+{"id":"B9.82d","status":"PASS","ev":"published visible"}
+{"id":"B9.83a","status":"PASS","ev":"dup slug qa-lifecycle-product-2"}
+{"id":"B9.83b","status":"PASS","ev":"409 SLUG_TAKEN"}
+{"id":"B9.84a","status":"PASS","ev":"slug change 200 {\"id\":\"01a22cc2-d953-7f93-85f4-a535bdcec696\",\"title\":\"QA Lifecycle Product\",\"slug\":\"qa-lifecycle-renamed\",\"shortDescription\":\"Lifecycle product short "}
+{"id":"B9.84b","status":"PASS","ev":"200 {\"match\":true,\"target\":\"/products/qa-lifecycle-renamed\",\"type\":\"MOVED_301\",\"id\":\"01a22cc2-db25-7e30-8389-4bd3e4d03463\"}"}
+{"id":"B9.90","status":"PASS","ev":"200/409 VERSION_CONFLICT"}
+{"id":"B9.91a","status":"PASS","ev":"revisions 4"}
+{"id":"B9.91b","status":"PASS","ev":"restore 201 {\"id\":\"01a22cc2-d953-7f93-85f4-a535bdcec696\",\"title\":\"QA Lifecycle Product\",\"slug\":\"qa-lifecycle-renamed\",\"shortDescription\":\"Lifecycle product short "}
+{"id":"B9.88a","status":"PASS","ev":"delete 204, trash list has it: true"}
+{"id":"B9.88b","status":"PASS","ev":"purge non-trashed -> 404"}
+{"id":"B9.88c","status":"PASS","ev":"restore 201 status PUBLISHED"}
+{"id":"B9.88d","status":"PASS","ev":"purge trashed 204"}
+{"id":"B9.89a","status":"PASS","ev":"missing id -> 422 {\"statusCode\":422,\"code\":\"VALIDATION_FAILED\",\"message\":\"Validation failed\",\"details\":[{\"field\":\"ids\",\"message\":\"ids must"}
+{"id":"B9.89b","status":"PASS","ev":"extra id -> 422"}
+{"id":"B9.92a","status":"PASS","ev":"brands 9"}
+{"id":"B9.92b","status":"INFO","ev":"kind=PRINCIPAL -> furukawa-rock-drill-co-ltd,airman 200"}
+{"id":"B9.92c","status":"PASS","ev":"video={\"id\":\"01a21d61-e9bd-7e41-87e6-190a3e14bfbd\",\"title\":\"Montabert overview\",\"description\":null,\"sourceType\":\"YOUTUBE\",\"youtubeId\":\"tW0_L_POXeM\",\"startSeconds\":null,\"embedUrl\":\"https://www.youtube-nocookie.com/embed/tW0_L_POXeM\",\"mediaUrl\":null,\"posterU country={\"code\":\"FR\",\"name\":\"France\",\"city\":null}"}
+{"id":"B9.93","status":"INFO","ev":"walter 200 0"}
+{"id":"B9.95","status":"PASS","ev":"services 2 features 5/4 redictive false"}
+{"id":"B9.96a","status":"INFO","ev":"featured videos 12; first={\"id\":\"01a21d61-e9e0-7b52-a2c9-53484fb38012\",\"title\":\"Furukawa Rock Drill Co., Ltd. overview\",\"description\":null,\"sourceType\":\"YOUTUBE\",\"youtubeId\":\"AJSPVh_fCoY\",\"startSeconds\":null,\"embedUrl\":\"https://www.youtube-nocookie.com/embed/AJSPVh_fCoY\",\"mediaUrl\":null,\"posterUrl\":\"https://i.ytimg.com/vi/AJSPVh_fCoY/hqdefault.jpg\",\"thumbnailUrl\":\"https://i"}
+{"id":"B9.99a","status":"INFO","ev":"redirects list 200 23"}
+{"id":"B9.99b","status":"FAIL","ev":"legacy product/comapny redirect rows: 8"}
+{"id":"B9.100pre","status":"INFO","ev":"posts public 200 {\"data\":[],\"meta\":{\"page\":1,\"pageSize\":12,\"total\":0,\"totalPages\":1}}"}
+{"id":"B9.102","status":"PASS","ev":"faqs jsonLd FAQPage true"}
+{"id":"B9.103","status":"PASS","ev":"rating 9 -> 422 {\"statusCode\":422,\"code\":\"VALIDATION_FAILED\",\"message\":\"Validation failed\",\"details\":[{\"field\":\"personName\",\"message\":\"personName is required\",\"code\":\"invalid_t"}
+{"id":"B9.104","status":"PASS","ev":"subsidiaries 2 Baraton Trade LLC|Baraton Trade PLC partnerBrands [2,2]"}
+{"id":"B9.172","status":"PASS","ev":"q=' OR 1=1-- -> 200"}
+{"id":"B9.172","status":"PASS","ev":"sort=title;drop table -> 422"}
+{"id":"B9.172","status":"PASS","ev":"category=%27 -> 200"}
+{"id":"B9.172b","status":"PASS","ev":"invalid sort -> 422"}
+{"id":"B9.176","status":"PASS","ev":"mass assign -> 422"}
+{"id":"SAN.rich.api","status":"FAIL","ev":"bad pattern in public html: true"}
+{"id":"SAN.rich.keep","status":"PASS","ev":"legit formatting kept: true"}
+{"id":"SAN.rich.web","status":"FAIL","ev":"web page status ok, injected payload present in HTML: true"}
+{"id":"SAN.post.admin","status":"FAIL","ev":"admin stored bodyHtml bad=true"}
+{"id":"SAN.rich.api","status":"FAIL","ev":"bad pattern in public html: true"}
+{"id":"SAN.rich.keep","status":"PASS","ev":"legit formatting kept: true"}
+{"id":"SAN.rich.web","status":"FAIL","ev":"web page status ok, injected payload present in HTML: true"}
+{"id":"SAN.post.admin","status":"FAIL","ev":"admin stored bodyHtml bad=true"}
+{"id":"SAN.rich.api","status":"PASS","ev":"dangerous constructs in public API html: false; evil iframe src removed, youtube-nocookie iframe kept=true"}
+{"id":"SAN.rich.web","status":"FAIL","ev":"dialogs=0 badAttrs=0 scripts in main=2 iframes=[\"\",\"https://www.youtube-nocookie.com/embed/AJSPVh_fCoY\"]"}
+{"id":"SAN.rich.api","status":"PASS","ev":"dangerous constructs in public API html: false; evil iframe src removed, youtube-nocookie iframe kept=true"}
+{"id":"SAN.rich.web","status":"PASS","ev":"dialogs=0 badAttrs=0 scripts in main=0 iframes=[\"\",\"https://www.youtube-nocookie.com/embed/AJSPVh_fCoY\"]"}
+{"id":"SAN.svg.upload","status":"PASS","ev":"sanitised svg served; dangerous constructs=false; csp=default-src 'none';base-uri 'self';font-src 'self' https: data:;form-action 'sel"}
+{"id":"B9.107a","status":"PASS","ev":"201 keys=id,kind,url,alt,caption,width,height,blurhash,dominantColor,lqip,focal,variants,srcset,mimeType,sizeBytes,originalName,sha256,visibility,folderId,processingStatus,createdAt,uploadedBy,usageCount,usage,duplicates variants=[\"w320.webp\",\"w320.avif\",\"w640.webp\",\"w640.avif\",\"w960.webp\",\"w960.avif\",\"w1280.webp\",\"w1280.avif\",\"w1920.webp\",\"w1920.avif\",\"thumb.webp\"]"}
+{"id":"B9.107b","status":"INFO","ev":"blurhash=L05=6a%QfQ%Q%Qj]fQj]fQfQfQfQ dominant=#383858 status=READY url=http://localhost:3800/media/2026/11/01a22cc3-eef1-76ab-a1d5-3109f9edc215/v1/original.jpg"}
+{"id":"B9.107c","status":"PASS","ev":"status READY variants [\"w320.webp\",\"w320.avif\",\"w640.webp\",\"w640.avif\",\"w960.webp\",\"w960.avif\",\"w1280.webp\",\"w1280.avif\",\"w1920.webp\",\"w1920.avif\",\"thumb.webp\"]"}
+{"id":"B9.108","status":"PASS","ev":"http://localhost:3800/media/2026/11/01a22cc3-eef1-76ab-a1d5-3109f9edc215/v1/original.jpg http://localhost:3800/media/2026/11/01a22cc3-eef1-76ab-a1d5-3109f9edc215/v1/w320.webp http://localhost:3800/media/2026/11/01a22cc3-eef1-76ab-a1d5-3109f9edc215/v1/w320.avif"}
+{"id":"B9.123","status":"PASS","ev":"web /media proxy 200 cc=public, max-age=31536000, immutable ct=image/jpeg len=17957"}
+{"id":"B9.110","status":"PASS","ev":"served original has exif block: false"}
+{"id":"B9.media-range","status":"PASS","ev":"range via web proxy 206 bytes 0-99/17957"}
+{"id":"B9.109","status":"PASS","ev":"variants of 500px image: [{\"label\":\"w320\",\"format\":\"webp\",\"width\":320,\"height\":192,\"url\":\"http://localhost:3800/media/2026/11/01a22cc3-fff6-7078-a941-eca2f03dde58/v1/w320.webp\"},{\"label\":\"w320\",\"format\":\"avif\",\"width\":320,\"height\":192,\"url\":\"http://localhost:3800/media/2026/11/01a22cc3-fff6-7078-a941-eca2f03dde58/v1/w320.av"}
+{"id":"B9.111a","status":"PASS","ev":"exe as jpg 415 UNSUPPORTED_MEDIA_TYPE"}
+{"id":"B9.111b","status":"PASS","ev":"png named .jpg 415 UNSUPPORTED_MEDIA_TYPE"}
+{"id":"B9.111c","status":"PASS","ev":"13MB 415 UNSUPPORTED_MEDIA_TYPE"}
+{"id":"B9.111d","status":"PASS","ev":"26MB pdf 413 PAYLOAD_TOO_LARGE"}
+{"id":"B9.111e","status":"PASS","ev":"corrupt 422 VALIDATION_FAILED"}
+{"id":"B9.112pre","status":"INFO","ev":"201 {\"data\":[{\"ok\":true,\"file\":\"x.svg\",\"media\":{\"id\":\"01a22cc4-064f-753c-acb5-195ed35575ae\",\"kind\":\"SVG\",\"url\":\"http://localhost:3800/media/2026/11/01a22cc4-064f-753c-acb5-195ed35575ae/v1/original.svg\",\"a"}
+{"id":"B9.112","status":"PASS","ev":"stored svg: <svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0 0 10 10\"><a><rect width=\"5\" height=\"5\"/></a><image/></svg> | ct=image/svg+xml csp=default-src 'none';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'none';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'u"}
+{"id":"B9.113a","status":"PASS","ev":"pdf with /JavaScript 415 UNSUPPORTED_MEDIA_TYPE"}
+{"id":"B9.113b","status":"PASS","ev":"ok pdf 201 kind=DOCUMENT visibility=PUBLIC url=http://localhost:3800/media/2026/11/01a22cc4-0666-721a-b996-0cdfe776b020/v1/ok.pdf"}
+{"id":"B9.115","status":"INFO","ev":"multi-file POST /admin/media -> 400 {\"statusCode\":400,\"code\":\"BAD_REQUEST\",\"message\":\"Unexpected file field - files\",\"requestId\":\"52dd34e0-85dd-4a46-a84f-351225237311\",\"timestamp\":\"2026-11-30T14:02:53.937Z\",\"path\":\"/api/v1/admin/media\"}"}
+{"id":"B9.115b","status":"INFO","ev":"/admin/media/bulk (json) -> 422 {\"statusCode\":422,\"code\":\"VALIDATION_FAILED\",\"message\":\"Validation failed\",\"details\":[{\"field\":\"ids\",\"message\":\"Required"}
+{"id":"B9.116","status":"PASS","ev":"200 {\"id\":\"01a22cc3-eef1-76ab-a1d5-3109f9edc215\",\"kind\":\"IMAGE\",\"url\":\"http://localhost:3800/media/2026/11/01a22cc3-eef1-76ab-a1d5-3109f9edc215/v1/original.jpg\",\"alt\":\"QA alt text\",\"caption\":\"cap\",\"width\":3000,\"height\":2000,\"blurhash\":\"L05=6a%QfQ%Q%Qj]fQ"}
+{"id":"B9.120","status":"PASS","ev":"usage=[{\"entityType\":\"product\",\"entityId\":\"01a22cc4-068c-7ea3-b602-16c87ff6cf00\",\"field\":\"contentHtml\"},{\"entityType\":\"product\",\"entityId\":\"01a22cc4-068c-7ea3-b602-16c87ff6cf00\",\"field\":\"heroImageMediaId\"}]"}
+{"id":"B9.117a","status":"PASS","ev":"409 {\"statusCode\":409,\"code\":\"MEDIA_IN_USE\",\"message\":\"Media is used by other content\",\"details\":[{\"field\":\"usage\",\"message\":\"product:01a22cc4-068c-7ea3-b602-16c87ff6cf00\",\"code\":\"contentHtml\"},{\"field\":\"usage\",\"message\":\"product:01a22cc4-068c-7ea3-b602-"}
+{"id":"B9.117b","status":"PASS","ev":"force delete 204; product heroImageMediaId=null"}
+{"id":"B9.117c","status":"PASS","ev":"delete unused 204; object fetch after 404"}
+{"id":"B9.118","status":"PASS","ev":"replace 200 same id true newUrl=http://localhost:3800/media/2026/11/01a22cc4-079f-71bc-9bfa-68ebc12fa28b/v2/original.png old url status 404"}
+{"id":"B9.119","status":"PASS","ev":"dup upload 201 duplicates=[\"01a22cc3-fff6-7078-a941-eca2f03dde58\"]"}
+{"id":"B9.121","status":"PASS","ev":"unused filter 200 items 0"}
+{"id":"B9.114","status":"BLOCKED","ev":"real MinIO bucket policies not available (STORAGE_DRIVER=memory)"}
+{"id":"B9.122","status":"BLOCKED","ev":"MinIO failure injection not possible"}
+{"id":"B9.113c","status":"BLOCKED","ev":"PRIVATE pdf via MinIO anonymous denial needs MinIO; admin download route at /admin/media/{id}/download exists in OpenAPI"}
+{"id":"B9.124","status":"FAIL","ev":"422 {\"statusCode\":422,\"code\":\"VALIDATION_FAILED\",\"message\":\"Validation failed\",\"details\":[{\"field\":\"formStartedAt\",\"message\""}
+{"id":"B9.124b","status":"NOT IMPLEMENTED","ev":"notification email by design removed (amendment A1)"}
+{"id":"B9.125a","status":"PASS","ev":"422 fields=name,email,phone,message,formStartedAt,body"}
+{"id":"B9.125b","status":"PASS","ev":"extra field 422"}
+{"id":"B9.126","status":"FAIL","ev":"honeypot 422; count 0->0"}
+{"id":"B9.127","status":"FAIL","ev":"fast submit stored as SPAM: false status 422"}
+{"id":"B9.132a","status":"PASS","ev":"stored name=undefined message=\"Resource not found\""}
+{"id":"B9.134a","status":"FAIL","ev":"status after open undefined"}
+{"id":"B9.138","status":"FAIL","ev":"csv ct=text/csv; charset=utf-8 bom=false head=reference,createdAt,status,name,email,phone,product,message\r\\n"}
+{"id":"B9.132b","status":"PASS","ev":"csv formula neutralised: n/a"}
+{"id":"B9.130","status":"FAIL","ev":"multi-url spam stored as SPAM: false"}
+{"id":"B9.131","status":"FAIL","ev":"product link undefined"}
+{"id":"B9.131b","status":"FAIL","ev":"unknown product ignored 422"}
+{"id":"B9.134","status":"PASS","ev":"meta.counts={\"NEW\":0,\"READ\":0,\"REPLIED\":0,\"ARCHIVED\":0,\"SPAM\":6}"}
+{"id":"B9.124","status":"PASS","ev":"201 {\"id\":\"01a22cc4-0ad5-7252-a64f-bb493018ce97\",\"reference\":\"BT-261130-D1L1\",\"message\":\"Thank you.\"}"}
+{"id":"B9.124b","status":"NOT IMPLEMENTED","ev":"notification email by design removed (amendment A1)"}
+{"id":"B9.125a","status":"PASS","ev":"422 fields=name,email,phone,message"}
+{"id":"B9.125b","status":"PASS","ev":"extra field 422"}
+{"id":"B9.126","status":"PASS","ev":"honeypot 201; count 7->7"}
+{"id":"B9.127","status":"PASS","ev":"fast submit stored as SPAM: true status 201"}
+{"id":"B9.132a","status":"PASS","ev":"stored name=\"Bold alert(1) Name\" message=\"alert(1) =cmd|calc message text\""}
+{"id":"B9.134a","status":"PASS","ev":"status after open READ"}
+{"id":"B9.138","status":"FAIL","ev":"csv ct=text/csv; charset=utf-8 bom=false head=reference,createdAt,status,name,email,phone,product,message\r\\nBT-261130-MAKG,2026-11-30T14:02:55.120Z,READ,Bold alert(1) "}
+{"id":"B9.132b","status":"PASS","ev":"csv formula neutralised: 11000000,,alert(1) =cmd|calc message t"}
+{"id":"B9.130","status":"PASS","ev":"multi-url spam stored as SPAM: true"}
+{"id":"B9.131","status":"FAIL","ev":"product link undefined"}
+{"id":"B9.131b","status":"PASS","ev":"unknown product ignored 201"}
+{"id":"B9.134","status":"PASS","ev":"meta.counts={\"NEW\":2,\"READ\":2,\"REPLIED\":0,\"ARCHIVED\":0,\"SPAM\":8}"}
+{"id":"B9.134c","status":"PASS","ev":"star 200 {\"id\":\"01a22cc4-0b53-7720-8bde-0d26ee6318b1\",\"reference\":\"BT-261130-ZV4Y\",\"name\":\"QA Tester\",\"email\":\"prod2@example.com\""}
+{"id":"B9.136a","status":"PASS","ev":"add note 201 {\"id\":\"01a22cc4-0b6e-75d0-950a-dd6d6dac112f\",\"kind\":\"NOTE\",\"body\":\"QA note\",\"author\":{\"id\":\"01a21d62-1425-7ed2-8baf-e379"}
+{"id":"B9.137","status":"PASS","ev":"mark-spam 200 not-spam 200"}
+{"id":"B9.135","status":"NOT IMPLEMENTED","ev":"reply-by-email removed by amendment A1"}
+{"id":"B9.136b","status":"PASS","ev":"bulk archive 200 {\"affected\":2}"}
+{"id":"B9.139","status":"NOT TESTED","ev":"IP truncation after 90 days needs time travel"}
+{"id":"B9.133","status":"NOT IMPLEMENTED","ev":"no email path (amendment A1)"}
+{"id":"B9.129","status":"NOT TESTED","ev":"captcha provider not configured"}
+{"id":"B9.140","status":"PASS","ev":"title=\"Montabert | Baraton Group Co.\" canonical=http://localhost:3800/products/montabert og.image=null"}
+{"id":"B9.141a","status":"FAIL","ev":"home jsonLd types \"@type\":\"BreadcrumbList\",\"@type\":\"ListItem\""}
+{"id":"B9.141b","status":"PASS","ev":"post jsonLd \"@type\":\"Article\",\"@type\":\"BreadcrumbList\",\"@type\":\"ListItem\",\"@type\":\"ListItem\",\"@type\":\"ListItem\" readingMinutes=2 prev/next=[false,false]"}
+{"id":"B9.101","status":"PASS","ev":"readingMinutes 2 for ~452 words at 200wpm (expect 3)"}
+{"id":"B9.100a","status":"PASS","ev":"published post listed 1"}
+{"id":"B9.142","status":"PASS","ev":"noindex product in sitemap.xml: false"}
+{"id":"B9.143a","status":"PASS","ev":"indexable published product appears: true"}
+{"id":"B9.143b","status":"INFO","ev":"sitemap url count 37; has /about true, /contact true, brands 9, services 2, lastmod true"}
+{"id":"B9.144","status":"PASS","ev":"User-agent: * | Allow: / | Disallow: /admin | Disallow: /api | Disallow: /search |  | Sitemap: http://localhost:3800/sitemap.xml | "}
+{"id":"B9.145a","status":"PASS","ev":"create 201 {\"id\":\"01a22cc4-1102-72b2-a3ae-cbbd4a85dc03\",\"sourcePath\":\"/qa-old\",\"matchType\":\"EXACT\",\"targetPath\":\"/about\",\"type\":\"MOVED_301\",\"auto\":false,\"enabled"}
+{"id":"B9.145b","status":"PASS","ev":"{\"match\":true,\"target\":\"/about\",\"type\":\"MOVED_301\",\"id\":\"01a22cc4-1102-72b2-a3ae-cbbd4a85dc03\"}"}
+{"id":"B9.145c","status":"PASS","ev":"loop 409 {\"statusCode\":409,\"code\":\"REDIRECT_LOOP\",\"message\":\"This redirect would create a loop\",\"requestId\":\"62c80297-39c9-40a4-9"}
+{"id":"B9.145d","status":"PASS","ev":"target //evil.com -> 422"}
+{"id":"B9.145d","status":"PASS","ev":"target javascript:alert(1) -> 422"}
+{"id":"B9.145d","status":"PASS","ev":"target https://evil.example/x -> 422"}
+{"id":"B9.147","status":"PASS","ev":"200 {\"chain\":[\"/qa-old\",\"/about\"],\"loop\":false}"}
+{"id":"B9.146a","status":"INFO","ev":"import dry-run 422 {\"statusCode\":422,\"code\":\"VALIDATION_FAILED\",\"message\":\"Validation failed\",\"details\":[{\"field\":\"csv\",\"message\":\"csv is required\",\"code\":\"invalid_type\"},{\"field\":\"dryRun\",\"message\":\"dryRun is not an editable field\",\"code\":\"unrecognized_keys\"}],\"requestId\":\"d0a0fd03-f1c4-4d97-ac6a-dbc228389861\",\"times"}
+{"id":"B9.146b","status":"PASS","ev":"export 200 source,target,type,match|/about-us,/about,MOVED_301,EXACT|/company/67e8f5735d8bb94eec4cdf2e,/brands/"}
+{"id":"B9.148a","status":"PASS","ev":"slugs 200 8"}
+{"id":"B9.148b","status":"PASS","ev":"unknown 404"}
+{"id":"B9.99","status":"PASS","ev":"{\"match\":true,\"target\":\"/products/furukawa-rock-drills\",\"type\":\"MOVED_301\",\"id\":\"01a21d61-eace-7203-bf32-ee5dac630bdb\"}"}
+{"id":"B9.152a","status":"FAIL","ev":"etag=W/\"1740-RIxwsmowypsLRtONDxwS/FOqI44\" 304=200"}
+{"id":"B9.152b","status":"PASS","ev":"public cache-control: public, s-maxage=60, stale-while-revalidate=300"}
+{"id":"B9.152c","status":"PASS","ev":"admin cc: no-store"}
+{"id":"B9.152d","status":"PASS","ev":"auth cc: no-store"}
+{"id":"B9.153a","status":"PASS","ev":"read after publish 200"}
+{"id":"B9.153b","status":"PASS","ev":"immediate read after edit: QA Cache Probe Changed"}
+{"id":"B9.151","status":"NOT IMPLEMENTED","ev":"POST /admin/revalidate not in OpenAPI/routes"}
+{"id":"B9.150","status":"NOT TESTED","ev":"covered partly: revalidation_logs table inspected in rt-web; web-down retry not exercised"}
+{"id":"B9.155","status":"NOT IMPLEMENTED","ev":"no email queue; in-process scheduler, jobs do not survive restart (README known difference)"}
+{"id":"B9.157","status":"PASS","ev":"keys counts,messages,recentMessages,recentActivity,upcomingScheduled,health,warnings ; warnings/missingImages present: {\"missingImages\":[{\"entityType\":\"product\",\"id\":\"01a21d61-e9f2-7b61-9efe-907b8bebc9dd\",\"title\":\"FURUKAWA Rock Drills\"},{\""}
+{"id":"B9.134b","status":"PASS","ev":"dashboard new=1 unread-count={\"count\":1}"}
+{"id":"B9.158","status":"PASS","ev":"audit filter 200 {\"id\":\"901\",\"action\":\"PUBLISH\",\"entityType\":\"product\",\"entityId\":\"01a22cc4-1193-7800-98a7-195230281eaa\",\"summary\":\"publish product \\\"QA Cache Probe\\\"\",\"diff\":null,\"actorEmail\":\"admin@example.com\",\"ip\":\"127.0.0.1\",\"requestId\":\"649a3e6e-b83b-484f-be14-"}
+{"id":"B9.158b","status":"PASS","ev":"secrets in audit-logs payload: none"}
+{"id":"B9.160","status":"NOT IMPLEMENTED","ev":"no /admin/export route in OpenAPI"}
+{"id":"B9.161","status":"NOT IMPLEMENTED","ev":"no /admin/import route in OpenAPI"}
+{"id":"B9.162","status":"NOT IMPLEMENTED","ev":"no /admin/preview token route in OpenAPI"}
+{"id":"B9.163","status":"NOT IMPLEMENTED","ev":"no /admin/trash route in OpenAPI"}
+{"id":"B9.164","status":"NOT IMPLEMENTED","ev":"no /admin/test-email route in OpenAPI"}
+{"id":"B9.167","status":"INFO","ev":"typo scan: 1 product rows; brands 0"}
+{"id":"B9.165","status":"INFO","ev":"counts: products|14 ; categories|14 ; brands|15 ; videos|12 ; services|8 ; subsidiaries|2"}
+{"id":"B9.169","status":"PASS","ev":"nakayama contentHtml len 6024 has structure true; literal ** left: false"}
+{"id":"B9.168","status":"INFO","ev":"monark country: {\"code\":\"SE\",\"name\":\"Sweden\",\"city\":\"Ockelbo\"} brand furukawa: {\"code\":\"JP\",\"name\":\"Japan\",\"city\":\"Tokyo\"}"}
+{"id":"B9.173","status":"SEE","ev":"stored XSS probes: see rt-ui xss results (pages RICH_TEXT, contact, SVG covered above)"}
+{"id":"B9.174","status":"NOT TESTED","ev":"SSRF: code review only. API never fetches admin-supplied URLs except seed:assets (allow-listed host)"}
+{"id":"B9.96b","status":"PASS","ev":"422 {\"statusCode\":422,\"code\":\"INVALID_YOUTUBE_URL\",\"message\":\"Enter a valid YouTube link\",\"requestId\":\"cbd87fc4-361f-4077-bed9-32da089496a9\",\"timestamp\":\""}
+{"id":"B9.96c","status":"PASS","ev":"201 id=dQw4w9WgXcQ start=42"}
+{"id":"B9.16a","status":"FAIL","ev":"#1:401 INVALID_CREDENTIALS #2:401 INVALID_CREDENTIALS #3:401 INVALID_CREDENTIALS #4:401 INVALID_CREDENTIALS #5:401 INVALID_CREDENTIALS #6:429 RATE_LIMITED ; correct pw while locked -> 429 RATE_LIMITED retryAfterSeconds=undefined Retry-After hdr=899"}
+{"id":"B9.16b","status":"FAIL","ev":"audit: CREATE|1; LOGIN|3; LOGIN_FAILED|11; PASSWORD_CHANGE|1; PASSWORD_RESET|6; ACCOUNT_LOCKED|1; ACCOUNT_UNLOCKED|1"}
+{"id":"F.111a","status":"PASS","ev":"forgot page text: Forgot Password Enter your email or username Reset password Back to sign in"}
+{"id":"A2.forgot-page-only-identifier","status":"PASS","ev":"inputs :text"}
+{"id":"F.111b","status":"PASS","ev":"If the account exists, its password was reset to the default password. Sign in and you will be asked to choose a new one. Back to sign in"}
+{"id":"F.111c","status":"PASS","ev":"unknown identifier shows the same message"}
+{"id":"A2.forced-redirect-login","status":"FAIL","ev":"after login with constant: http://localhost:3800/admin/login"}
+{"id":"A2.forced-redirect/admin","status":"FAIL","ev":"/admin -> http://localhost:3800/admin/login?next=%2Fadmin"}
+{"id":"A2.forced-redirect/admin/products","status":"FAIL","ev":"/admin/products -> http://localhost:3800/admin/login?next=%2Fadmin%2Fproducts"}
+{"id":"A2.forced-redirect/admin/settings","status":"FAIL","ev":"/admin/settings -> http://localhost:3800/admin/login?next=%2Fadmin%2Fsettings"}
+{"id":"A2.forced-redirect/admin/messages","status":"FAIL","ev":"/admin/messages -> http://localhost:3800/admin/login?next=%2Fadmin%2Fmessages"}
+{"id":"B9.36","status":"FAIL","ev":"admin route 401 UNAUTHENTICATED; /auth/me 401"}
+{"id":"A2.change-form-fields","status":"INFO","ev":"password inputs 1"}
+{"id":"A2.new-equals-constant","status":"FAIL","ev":"message: Sign in Email Enter your email Password Forgot Password? Sign in Baraton Group Co. administration"}
+{"id":"A2.weak-rejected","status":"FAIL","ev":"Sign in Email Enter your email Password Forgot Password? Sign in Baraton Group Co. administration"}
+{"id":"A2.mismatch-rejected","status":"FAIL","ev":"Sign in Email Enter your email Password Forgot Password? Sign in Baraton Group Co. administration"}
+{"id":"A2.change-success","status":"FAIL","ev":"after change url http://localhost:3800/admin/login?next=%2Fadmin%2Fchange-password-required"}
+{"id":"A2.dashboard-reachable","status":"FAIL","ev":"products page after change http://localhost:3800/admin/login?next=%2Fadmin%2Fproducts"}
+{"id":"A2.old-constant-no-longer-works","status":"PASS","ev":"login with constant after change 401"}
+{"id":"A2.cli-reset-password","status":"FAIL","ev":"\u001b[33m[Nest] 19171  - \u001b[39m11/30/2026, 2:03:39 PM \u001b[33m   WARN\u001b[39m \u001b[38;5;3m[Storage] \u001b[39m\u001b[33mbucket initialisation failed: connect ECONNREFUSED 127.0.0.1:9000\u001b[39m error: No account with this email ; login with constant -> 401 mustChange=undefined"}
+{"id":"B9.16a","status":"FAIL","ev":"#1:429 RATE_LIMITED #2:429 RATE_LIMITED #3:429 RATE_LIMITED #4:429 RATE_LIMITED #5:429 RATE_LIMITED #6:429 RATE_LIMITED ; correct pw while locked -> 429 RATE_LIMITED retryAfterSeconds=undefined Retry-After hdr=60"}
+{"id":"B9.16b","status":"FAIL","ev":"audit: CREATE|2; LOGIN|3; LOGIN_FAILED|15; PASSWORD_CHANGE|1; PASSWORD_RESET|6; ACCOUNT_LOCKED|1; ACCOUNT_UNLOCKED|1"}
+{"id":"B9.17","status":"FAIL","ev":"after admin:unlock login 429"}
+{"id":"B9.18","status":"PASS","ev":"codes 401,401,401,401,401,401,401,401,401,401,429,429,429 first429 {\"ra\":\"60\",\"code\":\"RATE_LIMITED\"} (D13: Retry-After now present)"}
+{"id":"B9.177a","status":"PASS","ev":"Retry-After on 429: 60"}
+{"id":"B9.34/A2.ratelimit-ip","status":"PASS","ev":"statuses 200,200,200,429,429 ; distinct 200-bodies 2 \"If the account exists, its password was reset to the default password. Sign in and you will be asked to choose a new on / \"Too many requests. Try again later.\""}
+{"id":"A2.ratelimit-global","status":"INFO","ev":"with distinct X-Forwarded-For per call: 200,200,429,429,429,429 (200s then 429 => global limit or XFF ignored; 429 straight away => per-IP key ignores XFF / counters already used)"}
+{"id":"B9.177b","status":"INFO","ev":"XFF honoured? yes: new IP not throttled"}
+{"id":"A2.must-change-set","status":"PASS","ev":"mustChangePassword for reset account = t"}
+{"id":"A2.audit","status":"PASS","ev":"PASSWORD_RESET audit rows 12"}
+{"id":"B9.16a","status":"PASS","ev":"#1:401 INVALID_CREDENTIALS #2:401 INVALID_CREDENTIALS #3:401 INVALID_CREDENTIALS #4:401 INVALID_CREDENTIALS #5:401 INVALID_CREDENTIALS #6:423 ACCOUNT_LOCKED ; correct pw while locked -> 423 ACCOUNT_LOCKED retryAfterSeconds=undefined hdr=null"}
+{"id":"B9.16b","status":"PASS","ev":"audit for account: CREATE|2; LOGIN|3; LOGIN_FAILED|20; PASSWORD_CHANGE|1; PASSWORD_RESET|10; ACCOUNT_LOCKED|2; ACCOUNT_UNLOCKED|3; "}
+{"id":"B9.17","status":"FAIL","ev":"after admin:unlock login 401"}
+{"id":"B9.16c","status":"PASS","ev":"limits-on API repeated wrong logins: 429 RATE_LIMITED | 429 RATE_LIMITED | 429 RATE_LIMITED | 429 RATE_LIMITED | 429 RATE_LIMITED | 429 RATE_LIMITED | 429 RATE_LIMITED"}
+{"id":"F.111a","status":"PASS","ev":"forgot page text: Forgot Password Enter your email or username Reset password Back to sign in"}
+{"id":"A2.forgot-page-only-identifier","status":"PASS","ev":"inputs :text"}
+{"id":"F.111b","status":"PASS","ev":"If the account exists, its password was reset to the default password. Sign in and you will be asked to choose a new one. Back to sign in"}
+{"id":"F.111c","status":"PASS","ev":"unknown identifier shows the same message"}
+{"id":"A2.forced-redirect-login","status":"PASS","ev":"after login with constant: http://localhost:3800/admin/change-password-required"}
+{"id":"A2.forced-redirect/admin","status":"PASS","ev":"/admin -> http://localhost:3800/admin/change-password-required"}
+{"id":"A2.forced-redirect/admin/products","status":"PASS","ev":"/admin/products -> http://localhost:3800/admin/change-password-required"}
+{"id":"A2.forced-redirect/admin/settings","status":"PASS","ev":"/admin/settings -> http://localhost:3800/admin/change-password-required"}
+{"id":"A2.forced-redirect/admin/messages","status":"PASS","ev":"/admin/messages -> http://localhost:3800/admin/change-password-required"}
+{"id":"B9.36","status":"PASS","ev":"admin route 403 PASSWORD_CHANGE_REQUIRED; /auth/me 200"}
+{"id":"A2.change-form-fields","status":"INFO","ev":"password inputs 2"}
+{"id":"A2.new-equals-constant","status":"PASS","ev":"message: sword At least 12 characters. It must differ from the default password. Choose a password different from the default password Confirm new password Save password"}
+{"id":"A2.weak-rejected","status":"PASS","ev":" least 12 characters. It must differ from the default password. Password is too guessable; use a longer or less common phrase Confirm new password Save password"}
+{"id":"A2.mismatch-rejected","status":"PASS","ev":"ew password At least 12 characters. It must differ from the default password. Confirm new password The passwords do not match. Save password"}
+{"id":"A2.change-success","status":"PASS","ev":"after change url http://localhost:3800/admin"}
+{"id":"A2.dashboard-reachable","status":"PASS","ev":"products page after change http://localhost:3800/admin/products"}
+{"id":"A2.old-constant-no-longer-works","status":"PASS","ev":"login with constant after change 401"}
+{"id":"A2.cli-reset-password","status":"PASS","ev":"\u001b[33m[Nest] 19578  - \u001b[39m11/30/2026, 2:07:49 PM \u001b[33m   WARN\u001b[39m \u001b[38;5;3m[Storage] \u001b[39m\u001b[33mbucket initialisation failed: connect ECONNREFUSED 127.0.0.1:9000\u001b[39m password reset to the configured default for qa-lock@example.com; the next sign-in must choose a new password ; login with constant -> 200 mustChange=true"}
+{"id":"F.167a","status":"PASS","ev":"valid signature 200 {\"revalidated\":true,\"tags\":[\"products\"],\"paths\":[\"/products\"],\"now\":1796047674736}"}
+{"id":"F.167b","status":"PASS","ev":"bad signature 401 {\"error\":\"unauthorised\"}"}
+{"id":"F.167c","status":"PASS","ev":"stale timestamp (10 min old, valid HMAC) 401 {\"error\":\"stale\"}"}
+{"id":"F.167d","status":"PASS","ev":"garbage signature 401 {\"error\":\"unauthorised\"}"}
+{"id":"F.167e","status":"PASS","ev":"no headers 401"}
+{"id":"F.167f","status":"INFO","ev":"GET method -> 405"}
+{"id":"F.167g","status":"PASS","ev":"valid HMAC, malformed body 400 {\"error\":\"malformed\"}"}
+{"id":"VID.upload","status":"PASS","ev":"201 {\"id\":\"01a22cc8-a17b-72d1-a38b-40ebb08f1556\",\"title\":\"QA Upload Video\",\"description\":null,\"sourceType\":\"UPLOAD\",\"youtubeId\":null,\"startSeconds\":null,\"embedUrl\":null,\"mediaUrl\":\"http://localhost:3800/media/2026/11/01a22cc8-9ee8-74ec-8714-32113844b270/v1/original.mp4\",\"posterUrl\":\"http://localhost:3800/media/2026/11/01a22cc8-9fe2-738b-b3f0-8017899a2723/v1/original.jpg\",\"thumbnailUrl\":\"http://loc"}
+{"id":"VID.public-dto","status":"PASS","ev":"{\"id\":\"01a22cc8-a17b-72d1-a38b-40ebb08f1556\",\"title\":\"QA Upload Video\",\"description\":null,\"sourceType\":\"UPLOAD\",\"youtubeId\":null,\"startSeconds\":null,\"embedUrl\":null,\"mediaUrl\":\"http://localhost:3800/media/2026/11/01a22cc8-9ee8-74ec-8714-32113844b270/v1/original.mp4\",\"posterUrl\":\"http://localhost:3800/media/2026/11/01a22cc8-9fe2-738b-b3f0-8017899a2723/v1/original.jpg\",\"thumbnailUrl\":\"http://localho"}
+{"id":"VID.range-stream-route","status":"PASS","ev":"206 bytes 0-99/43153 bytes ct=video/mp4 cc=public, max-age=86400"}
+{"id":"VID.range-media-proxy","status":"PASS","ev":"http://localhost:3800/media/2026/11/01a22cc8-9ee8-74ec-8714-32113844b270/v1/original.mp4 -> 206 bytes 100-199/43153 len=100"}
+{"id":"VID.range-416","status":"PASS","ev":"out of range -> 416"}
+{"id":"VID.poster","status":"PASS","ev":"poster http://localhost:3800/media/2026/11/01a22cc8-9fe2-738b-b3f0-8017899a2723/v1/original.jpg -> 200 image/jpeg (ffmpeg frame)"}
+{"id":"XSS.create","status":"PASS","ev":"201 {\"id\":\"01a22cc8-a388-70f1-912e-954c12b57da3\",\"title\":\"XSS Prod \\\"> window.__xss=2\",\"slug\":\"xss-prod\",\"shortDescription\":\"Short \\\"> window.__xss=2\",\"contentHtml\""}
+{"id":"XSS.contact-post","status":"INFO","ev":"contact with payload in subject/message -> 201"}
+{"id":"XSS.public-product","status":"FAIL","ev":"{\"injectedImg\":true,\"scripts\":2,\"jsHref\":0,\"svgOnload\":false,\"titleText\":\"XSS Prod \\\"> window.__xss=2\"}"}
+{"id":"XSS.public-head","status":"PASS","ev":"meta title/description/JSON-LD escaped: raw contains unescaped payload false"}
+{"id":"XSS.reflect/products?q=%2","status":"PASS","ev":"{\"img\":false}"}
+{"id":"XSS.reflect/search?q=%22%","status":"PASS","ev":"{\"img\":false}"}
+{"id":"XSS.reflect/contact?produ","status":"PASS","ev":"{\"img\":false}"}
+{"id":"XSS.reflect/news/tag/%22%","status":"PASS","ev":"{\"img\":false}"}
+{"id":"XSS.admin/products","status":"FAIL","ev":"{\"img\":true} dialogs=0"}
+{"id":"XSS.admin/messages","status":"PASS","ev":"{\"img\":false} dialogs=0"}
+{"id":"XSS.admin/","status":"PASS","ev":"{\"img\":false} dialogs=0"}
+{"id":"XSS.alerts","status":"PASS","ev":"JS dialogs fired: 0"}
+{"id":"IMG.set-hero","status":"PASS","ev":"PATCH hero 200 "}
+{"id":"IMG.gallery","status":"PASS","ev":"PUT images 200 {\"id\":\"01a21d61-ea08-7c93-96e0-f2e7973ec0f1\",\"title\":\"Montabert\",\"slug\":\"montabert\",\"shortDescription\":\"Since 1921, montabert products have "}
+{"id":"IMG.brand-logo","status":"PASS","ev":"PATCH brand logo 200 {\"id\":\"01a21d61-e9ba-7b00-9edc-3ffb2b76ec0a\",\"name\":\"Montabert\",\"slug\":\"montabert\",\"kind\":\"PARTNER\",\"shortDescription\":\""}
+{"id":"IMG.detail-render","status":"FAIL","ev":"[{\"src\":\"/_next/image?url=http%3A%2F%2Flocalhost%3A3800%2Fmedia%2F2026%2F11%2F01a22cc9-0c\",\"w\":835,\"alt\":\"QA hero alt\",\"loading\":\"auto\",\"sizes\":\"(min-width:1024px) 58vw, 100vw\",\"broken\":false},{\"src\":\"/_next/image?url=http%3A%2F%2Flocalhost%3A3800%2Fmedia%2F2026%2F11%2F01a22cc9-0c\",\"w\":119,\"alt\":\"QA hero alt\",\"loading\":\"lazy\",\"sizes\":\"120px\",\"broken\":false},{\"src\":\"/_next/image?url=http%3A%2F%2Flo"}
+{"id":"IMG.requests","status":"PASS","ev":"200 font/woff2 43136 /_next/static/media/de6476984585df9b-s.p.woff2 ; 200 image/avif 946 /_next/image?url=http%3A%2F%2Flocalhost%3A3800%2Fmedia%2F2026%2F11%2F01a22cc9-15ec-71ed-82 ; 200 image/avif 914 /_next/image?url=http%3A%2F%2Flocalhost%3A3800%2Fmedia%2F2026%2F11%2F01a22cc9-0c8a-70fa-99 ; 200 image/avif 4703 /_next/image?url=http%3A%2F%2Flocalhost%3A3800%2Fmedia%2F2026%2F11%2F01a22cc9-0c8a-70f"}
+{"id":"F.38","status":"FAIL","ev":"lightbox opens on click: false; focus after close on MAIN"}
+{"id":"F.33a","status":"PASS","ev":"pagination anchors [\"/products\",\"/products?page=2\",\"/products?page=2\"]"}
+{"id":"F.33b","status":"PASS","ev":"title Products - Page 2 | Baraton Group Co. canonical http://localhost:3800/products?page=2"}
+{"id":"PERF.weight","status":"FAIL","ev":"{\"/\":{\"kb\":1833,\"lcpMs\":12976,\"cls\":0.001,\"top\":\"application/javascript 834KB, text/x-component 497KB, text/html 176KB\"},\"/products\":{\"kb\":1647,\"lcpMs\":188,\"cls\":0,\"top\":\"application/javascript 848KB, text/x-component 401KB, text/html 174KB\"},\"/products/montabert\":{\"kb\":1464,\"lcpMs\":88,\"cls\":0,\"top\":\"application/javascript 841KB, text/x-component 273KB, text/css 137KB\"},\"/about\":{\"kb\":1292,\"lcpMs\""}
+{"id":"B9.128","status":"FAIL","ev":"same IP, 7 submissions in a row: 201,201,201,201,201,429(RA=3600),429(RA=3600) (plan: 6th within an hour -> 429)"}
+{"id":"B9.128b","status":"INFO","ev":"same email from 5 distinct IPs: 201,201,201,429,429"}
+{"id":"B9.167b","status":"INFO","ev":"typo rows: Walter|geratebou"}
+{"id":"B9.46","status":"PASS","ev":"secret-like strings in captured API logs (api.log, api2.log counts): /tmp/rt/api.log:0 /tmp/rt/api2.log:0"}
+{"id":"D10","status":"PASS","ev":"FURUKAWA Rock Drills | Furukawa Rock Drill Co., Ltd | Rock Drills | Japan | Yes | published Product has no her || Air Compressor | AIRMAN | Air Compressors | Japan | Yes | published Product has no her || Montabert | Montabert | Hydraulic Drilling Attachmen | France | Yes | published || Monark | Monark | Drilling Accessories | Sweden | Yes | published Product has no her"}
+{"id":"D5","status":"PASS","ev":"brand edit via UI saved: true ; public shortDescription edited true"}
+{"id":"D11/","status":"PASS","ev":"title=\"Home | Baraton Group Co.\" contains \"Barathon\": false"}
+{"id":"D11/about","status":"PASS","ev":"title=\"About Us | Baraton Group Co.\" contains \"Barathon\": false"}
+{"id":"D11/products","status":"PASS","ev":"title=\"Products | Baraton Group Co.\" contains \"Barathon\": false"}
+{"id":"D11/brands","status":"PASS","ev":"title=\"Brands We Work With | Baraton Group Co.\" contains \"Barathon\": false"}
+{"id":"D11/services","status":"PASS","ev":"title=\"Our Services | Baraton Group Co.\" contains \"Barathon\": false"}
+{"id":"D11/contact","status":"PASS","ev":"title=\"Contact Us | Baraton Group Co.\" contains \"Barathon\": false"}
+{"id":"D11/news","status":"PASS","ev":"title=\"News | Baraton Group Co.\" contains \"Barathon\": false"}
+{"id":"D11/faq","status":"PASS","ev":"title=\"Frequently Asked Questions | Baraton Group Co.\" contains \"Barathon\": false"}
+{"id":"D11/products/montabert","status":"PASS","ev":"title=\"Montabert | Baraton Group Co.\" contains \"Barathon\": false"}
+{"id":"F.38","status":"PASS","ev":"lightbox via expand button: true; click on the image itself does not open it; focus after Esc: BODY"}
+{"id":"D.1-4-tokens-fonts-1440","status":"INFO","ev":"/ @1440: {\"primary\":\"#2f447d\",\"bg\":\"rgb(248, 249, 250)\",\"color\":\"rgb(17, 24, 39)\",\"bodyFont\":\"roboto\",\"h1Font\":\"Afacad Flux\",\"h1Size\":\"72px/72px w700\",\"btnFont\":\"Afacad Flux\",\"hScroll\":false,\"bigRadius\":[],\"grads\":[\"absolute inset-0 bg-[linear-gradient(90d\",\"pointer-events-none absolute inset-x-0 b\"],\"bdf\":[],\"container\":\"1280px\",\"footerBg\":\"rgb(11, 18, 32)\"}"}
+{"id":"D.4-390","status":"INFO","ev":"/about @390: {\"primary\":\"#2f447d\",\"bg\":\"rgb(248, 249, 250)\",\"color\":\"rgb(17, 24, 39)\",\"bodyFont\":\"roboto\",\"h1Font\":\"Afacad Flux\",\"h1Size\":\"34px/36.618px w700\",\"btnFont\":\"Afacad Flux\",\"hScroll\":false,\"bigRadius\":[],\"grads\":[],\"bdf\":[\"NAV.sticky top-16 z-30 border-b bo\"],\"container\":\"0px\",\"footerBg\":\"rgb(11, 18, 32)\"}"}
+{"id":"D.4-1440-about","status":"INFO","ev":"/about @1440: {\"primary\":\"#2f447d\",\"bg\":\"rgb(248, 249, 250)\",\"color\":\"rgb(17, 24, 39)\",\"bodyFont\":\"roboto\",\"h1Font\":\"Afacad Flux\",\"h1Size\":\"52px/56.004px w700\",\"btnFont\":\"Afacad Flux\",\"hScroll\":false,\"bigRadius\":[],\"grads\":[],\"bdf\":[\"NAV.sticky top-16 z-30 border-b bo\"],\"container\":\"1280px\",\"footerBg\":\"rgb(11, 18, 32)\"}"}
+{"id":"D.6-css","status":"INFO","ev":"gradient strings in built CSS: [\"gradient(var(--tw-gradient-stops\",\"gradient(90deg,#111b38eb,#111b38c7 38%,#111b3840 70%,#111b3800\",\"gradient(#111b3859,#111b38eb 70%\",\"gradient(90deg,#0000,#000 64px calc(100% - 64px\",\"gradient(90deg,#0000,#000 64px calc(100% - 64px\"]; css bytes 140247; contains --color-primary true; fonts families in CSS: [\"font-family:roboto\",\"font-family:roboto Fallback\",\"font-f"}
+{"id":"REVAL.settings","status":"PASS","ev":"PATCH 200; tagline on /contact after 3s"}
+{"id":"REVAL.product.publish","status":"PASS","ev":"new product page live after 0s"}
+{"id":"REVAL.product.edit","status":"FAIL","ev":"PATCH 409; edit visible after -1s"}
+{"id":"REVAL.sitemap.product","status":"PASS","ev":"sitemap has product after 0s"}
+{"id":"REVAL.product.unpublish","status":"PASS","ev":"after unpublish status 404 (waited 3s)"}
+{"id":"REVAL.faq","status":"PASS","ev":"faq create 201 publish 200; visible after 3s"}
+{"id":"SEO.faq-jsonld","status":"PASS","ev":"FAQPage JSON-LD on /faq: true"}
+{"id":"REVAL.faq.unpublish","status":"PASS","ev":"hidden after 3s"}
+{"id":"REVAL.homepage.block-hide","status":"PASS","ev":"PATCH 200; home html changed (shorter) after 3s (len 178342)"}
+{"id":"REVAL.homepage.block-show","status":"PASS","ev":"restored after 3s"}
+{"id":"REVAL.about.leader","status":"FAIL","ev":"PATCH 200; leader name on /about after -1s"}
+{"id":"REVAL.about.timeline","status":"PASS","ev":"PATCH 200; timeline title on /about after 3s"}
+{"id":"REVAL.menu.info","status":"INFO","ev":"header menu items 5"}
+{"id":"REVAL.about.leader","status":"PASS","ev":"leader name on /about after 0s (seed row set primary again)"}
+{"id":"REVAL.product.edit","status":"PASS","ev":"PATCH 200; edit visible after 0s"}
+{"id":"ADM.product.create","status":"PASS","ev":"ok"}
+{"id":"ADM.product.list-brand-category-columns","status":"PASS","ev":"QA UI Product — — Japan No draft (D10 columns)"}
+{"id":"ADM.product.draft-hidden","status":"PASS","ev":"ok"}
+{"id":"ADM.product.publish","status":"PASS","ev":"public 200 and title shown, features: true"}
+{"id":"ADM.product.in-sitemap-and-list","status":"PASS","ev":"in sitemap.xml and /products"}
+{"id":"ADM.product.edit","status":"PASS","ev":"public page shows edited title (revalidated)"}
+{"id":"ADM.product.history","status":"PASS","ev":"History of “QA UI Product Edited” Restoring puts an earlier version back as a draft. The current version is kept in the history. Version 3 admin@example.com · 11/30/2026, 2:17:39 PM Restore Versi"}
+{"id":"ADM.product.unpublish","status":"PASS","ev":"ok"}
+{"id":"ADM.product.delete","status":"PASS","ev":"ok"}
+{"id":"ADM.category.create+publish+public","status":"PASS","ev":"public 200"}
+{"id":"ADM.category.delete","status":"PASS","ev":"ok"}
+{"id":"ADM.brand.create+publish+public","status":"PASS","ev":"public 200"}
+{"id":"ADM.brand.delete","status":"PASS","ev":"ok"}
+{"id":"ADM.service.create+publish+public","status":"PASS","ev":"public 200 with features"}
+{"id":"ADM.service.delete","status":"PASS","ev":"ok"}
+{"id":"ADM.subsidiary.create+delete","status":"FAIL","ev":"exception dialog still open after save: The change was not saved:Introduction is required / Introduction is required"}
+{"id":"ADM.testimonial.create+publish+delete","status":"PASS","ev":"created; public API shows it after publish: true"}
+{"id":"ADM.faq.create+items+public","status":"PASS","ev":"edit view: Edit FAQ group Changes are saved as a draft until you publish. Fields marked * are required. Group title * Slug Cancel Save Close"}
+{"id":"ADM.news.create+publish+public","status":"PASS","ev":"public 200"}
+{"id":"ADM.news.unpublish+delete","status":"PASS","ev":"after unpublish public status 404 (see N.soft404)"}
+{"id":"ADM.video.yt-youtu.be","status":"FAIL","ev":"exception Cannot read properties of undefined (reading 'slice')"}
+{"id":"ADM.video.yt-shorts","status":"FAIL","ev":"exception Cannot read properties of undefined (reading 'slice')"}
+{"id":"ADM.video.yt-watch+t","status":"FAIL","ev":"exception Cannot read properties of undefined (reading 'slice')"}
+{"id":"ADM.video.yt-embed","status":"FAIL","ev":"exception Cannot read properties of undefined (reading 'slice')"}
+{"id":"ADM.video.reject-nonyoutube","status":"PASS","ev":"rejected with message: YouTube link"}
+{"id":"ADM.redirect.create+public","status":"PASS","ev":"status 404 (middleware cache is 60 s; retrying)"}
+{"id":"ADM.redirect.public-after-60s","status":"PASS","ev":"301 after 61 s"}
+{"id":"ADM.redirect.loop-blocked","status":"FAIL","ev":"ok | api errors: 409 POST /api/v1/admin/redirects"}
+{"id":"ADM.redirect.cleanup","status":"PASS","ev":"cleaned"}
+{"id":"ADM.category.create+publish+public","status":"FAIL","ev":"exception dialog still open after save: The change was not saved:This item was changed elsewhere. Close the form, reload and try again. | api errors: 409 POST /api/v1/admin/product-categories"}
+{"id":"ADM.category.delete","status":"FAIL","ev":"exception page.click: Timeout 30000ms exceeded."}
+{"id":"ADM.brand.create+publish+public","status":"FAIL","ev":"exception dialog still open after save: The change was not saved:This item was changed elsewhere. Close the form, reload and try again. | api errors: 409 POST /api/v1/admin/brands"}
+{"id":"ADM.brand.delete","status":"FAIL","ev":"exception page.click: Timeout 30000ms exceeded."}
+{"id":"ADM.service.create+publish+public","status":"FAIL","ev":"exception dialog still open after save: The change was not saved:This item was changed elsewhere. Close the form, reload and try again. | api errors: 409 POST /api/v1/admin/services"}
+{"id":"ADM.service.delete","status":"FAIL","ev":"exception page.click: Timeout 30000ms exceeded."}
+{"id":"ADM.subsidiary.create+delete","status":"FAIL","ev":"exception dialog still open after save: The change was not saved:Introduction is required / Introduction is required"}
+{"id":"ADM.testimonial.create+publish+delete","status":"PASS","ev":"created; public API shows it after publish: true"}
+{"id":"ADM.faq.create+items+public","status":"FAIL","ev":"exception dialog still open after save: The change was not saved:This item was changed elsewhere. Close the form, reload and try again. | api errors: 409 POST /api/v1/admin/faq-groups"}
+{"id":"ADM.news.create+publish+public","status":"FAIL","ev":"exception dialog still open after save: The change was not saved:This item was changed elsewhere. Close the form, reload and try again. | api errors: 409 POST /api/v1/admin/posts"}
+{"id":"ADM.news.unpublish+delete","status":"FAIL","ev":"exception page.click: Timeout 30000ms exceeded."}
+{"id":"ADM.video.yt-youtu.be","status":"FAIL","ev":"exception Cannot read properties of undefined (reading 'slice')"}
+{"id":"ADM.video.yt-shorts","status":"FAIL","ev":"exception Cannot read properties of undefined (reading 'slice')"}
+{"id":"ADM.video.yt-watch+t","status":"FAIL","ev":"exception Cannot read properties of undefined (reading 'slice')"}
+{"id":"ADM.video.yt-embed","status":"FAIL","ev":"exception Cannot read properties of undefined (reading 'slice')"}
+{"id":"ADM.video.reject-nonyoutube","status":"PASS","ev":"rejected with message: YouTube link"}
+{"id":"ADM.redirect.create+public","status":"FAIL","ev":"exception dialog still open after save: The change was not saved:This item was changed elsewhere. Close the form, reload and try again. | api errors: 409 POST /api/v1/admin/redirects"}
+{"id":"ADM.redirect.public-after-60s","status":"PASS","ev":"301 after 61 s"}
+{"id":"ADM.redirect.loop-blocked","status":"FAIL","ev":"ok | api errors: 409 POST /api/v1/admin/redirects; 409 POST /api/v1/admin/redirects"}
+{"id":"ADM.redirect.cleanup","status":"PASS","ev":"cleaned"}
+{"id":"UI.dashboard","status":"PASS","ev":"cards: Dashboard New product New post Media Edit homepage Published products 8 8 total · 0 draft Published brands 9 15 total · 6 draft Published services 2 8 total · 6 draft Published videos 13 21 total · 8 draft Inbox 12 new messages · 16 total Open inbox Needs atte | published videos card=13"}
+{"id":"UI.product.create-full","status":"PASS","ev":"form populated; picker text: Choose from the media library Pick an existing file or upload a new one. Images need alt text. Search Alt text for new uploads Upload qa-logo.png QA gallery alt QA hero alt poster.jpg dup.png r2.png s"}
+{"id":"UI.product.save","status":"PASS","ev":"ok"}
+{"id":"UI.product.publish+public","status":"PASS","ev":"public 200; gallery img: true; features: true"}
+{"id":"UI.product.edit+history","status":"PASS","ev":"history drawer: restore buttons true History of “QA Full Product 844053” Restoring puts an earlier version back as a draft. The current version is kept in th"}
+{"id":"UI.product.unpublish+delete","status":"PASS","ev":"after unpublish public 404"}
+{"id":"UI.service.create-no-slug","status":"PASS","ev":"ok"}
+{"id":"UI.service.publish-delete","status":"PASS","ev":"public 200 features true"}
+{"id":"UI.subsidiary.create","status":"FAIL","ev":"exception dialog still open after save: The change was not saved:Country code is required / Country code is required"}
+{"id":"UI.subsidiary.delete","status":"FAIL","ev":"exception locator.click: Timeout 30000ms exceeded."}
+{"id":"UI.video.yt-youtu.be","status":"PASS","ev":"saved; preview text has: true"}
+{"id":"UI.video.yt-shorts","status":"PASS","ev":"saved; preview text has: true"}
+{"id":"UI.video.yt-watch+t","status":"PASS","ev":"saved; preview text has: true"}
+{"id":"UI.video.yt-embed","status":"PASS","ev":"saved; preview text has: true"}
+{"id":"UI.video.reject-vimeo","status":"PASS","ev":"message shown: true"}
+{"id":"UI.video.upload","status":"FAIL","ev":"exception locator.click: Timeout 30000ms exceeded."}
+{"id":"UI.subsidiary.create","status":"PASS","ev":"ok"}
+{"id":"UI.subsidiary.delete","status":"PASS","ev":"ok"}
+{"id":"UI.video.upload","status":"PASS","ev":"picker inputs 1: Choose from the media library Pick an existing file or upload a new one. Images need alt text. Search Alt text for new uploads Upload qa-logo.png QA gallery alt QA hero alt poster.jpg dup.png r2.png small.png Close Close | api errors: 422 POST /api/v1/admin/media"}
+{"id":"UI.video.upload-save","status":"FAIL","ev":"exception locator.click: Timeout 30000ms exceeded. | api errors: 422 POST /api/v1/admin/media"}
+{"id":"UI.video.upload-save","status":"FAIL","ev":"exception locator.click: Timeout 30000ms exceeded."}
+{"id":"UI.video.upload-public","status":"FAIL","ev":"exception Cannot read properties of undefined (reading 'find')"}
+{"id":"UI.video.upload-save","status":"PASS","ev":"saved"}
+{"id":"UI.video.upload-public","status":"FAIL","ev":"exception Cannot read properties of undefined (reading 'find')"}
+{"id":"UI.video.upload-publish-public","status":"FAIL","ev":"exception locator.getAttribute: Timeout 30000ms exceeded."}
+{"id":"UI.video.upload-publish-public","status":"PASS","ev":"UI form 'Upload and save' with mp4 file; row published; public API lists sourceType UPLOAD with mediaUrl, poster and jsonLd"}
+{"id":"VID.home-lists-upload","status":"PASS","ev":"upload video appears in home Featured Videos after publish/revalidate: true"}
+{"id":"VID.upload-native-markup","status":"PASS","ev":"{\"controls\":true,\"preload\":\"metadata\",\"poster\":\"http://localhost:3800/media/2026/11/01a22cc8-9fe2-738b-b3f0-8017899a2723/v1/original.jpg\",\"src\":\"http://localhost:3800/media/2026/11/01a22cc8-9ee8-74ec-8714-32113844b270/v1/original.mp4\",\"ready\":4,\"err\":null}"}
+{"id":"VID.upload-plays","status":"PASS","ev":"{\"current\":1.121127,\"paused\":false,\"dur\":3} (Chromium headless without h264: may fail codec)"}
+{"id":"VID.no-youtube-for-upload","status":"PASS","ev":"youtube requests: 0"}
+{"id":"VID.video-sitemap","status":"PASS","ev":"len 6330; video entries 14; has upload true; sample <?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:video=\"http://www.google.com/schemas/sitemap-video/1.1\"><url><loc>http://localhost:3800/brands/furukawa-rock-drill-co-ltd</loc><video:video><video:thumbnail_loc>https://i.ytimg.com/vi/AJSPVh_fCoY/hqdefault.jpg</video:thumbnail_loc><video:title>"}
+{"id":"VID.sitemap-index","status":"INFO","ev":"sitemap.xml mentions video-sitemap: false; robots mentions: true"}
+{"id":"VID.jsonld/","status":"PASS","ev":"VideoObject count 6; fields @type,name,description,thumbnailUrl,uploadDate,embedUrl,url; embedUrl https://www.youtube-nocookie.com/embed/AJSPVh_fCoY"}
+{"id":"VID.jsonld/brands/montabert","status":"PASS","ev":"VideoObject count 1; fields @type,name,description,thumbnailUrl,uploadDate,embedUrl,url; embedUrl https://www.youtube-nocookie.com/embed/tW0_L_POXeM"}
+{"id":"VID.jsonld/products/montabert","status":"FAIL","ev":"VideoObject count 0; fields ; embedUrl undefined"}
+{"id":"F.1","status":"PASS","ev":"{\"nav\":[\"Home\",\"About Us\",\"FURUKAWA Rock Drills\",\"Air Compressor\",\"Montabert\",\"Monark\",\"Carmix\",\"Elsasser\",\"Walter\",\"Nakayama crushers\",\"All products\",\"Service\",\"Contact Us\"],\"cta\":true}"}
+{"id":"F.2","status":"PASS","ev":"{\"t\":\"Skip to main content\",\"href\":\"#main\"} after Enter focus=MAIN#main"}
+{"id":"F.3a","status":"PASS","ev":"mega-menu words [\"Brands\",\"Featured\"]"}
+{"id":"F.3b","status":"PASS","ev":"closed with Esc: true"}
+{"id":"F.5","status":"FAIL","ev":"241ms true -> http://localhost:3800/search?q=mont"}
+{"id":"F.6","status":"PASS","ev":"{\"credit\":true,\"tel\":3,\"mail\":1,\"addr\":true,\"prods\":5,\"xy\":false,\"copy\":\"© 2026 Baraton Group Co. All rights reserved.\"}"}
+{"id":"F.7","status":"PASS","ev":"tel=3 mail=1 addr=true"}
+{"id":"F.8","status":"PASS","ev":"footer product links 5"}
+{"id":"F.9","status":"FAIL","ev":"http://localhost:3800/"}
+{"id":"F.10","status":"PASS","ev":"{\"cur\":\"Montabert\",\"n\":4}"}
+{"id":"F.4","status":"PASS","ev":"{\"dlg\":true,\"txt\":\"Site navigation\\nSearch products, brands...\\nHome\\nAbout Us\\nProducts\\nService\\nContact Us\\nLet's Talk\\n+251 911 514558\\n+251 911 175644\\n+251 114 709133\\naboma.taye@gmail\"}"}
+{"id":"D.37","status":"FAIL","ev":"home@390 targets under 40px: [\"Skip to main content 1x1\",\"A 122x36\",\"View FURUKAWA Rock Drill 224x24\",\"About the group 1x1\",\"Close 16x16\"]"}
+{"id":"F.13","status":"PASS","ev":"{\"counter\":true,\"pause\":true,\"h1\":\"Importer and distributor of rock drilling and construction machinery\",\"live\":true}"}
+{"id":"F.14","status":"PASS","ev":"counter 01 / 08 -> 02 / 08; aria-live=true"}
+{"id":"F.15","status":"INFO","ev":"marquee animationName=none"}
+{"id":"F.16","status":"PASS","ev":"brand link on home /brands/furukawa-rock-drill-co-ltd"}
+{"id":"F.17","status":"PASS","ev":"learn more -> /about,/services/parts-and-accessories,/services/maintenance-and-service"}
+{"id":"F.18a","status":"PASS","ev":"requests to youtube.com/nocookie before click: none; ytimg poster requests: 5"}
+{"id":"F.18b","status":"PASS","ev":"iframes after click: [\"https://www.youtube-nocookie.com/embed/AJSPVh_fCoY?rel=0&modestbranding=1&autoplay=1 | title=Furukawa Rock Drill Co., Ltd. overview\"]"}
+{"id":"F.19","status":"PASS","ev":"[\"/services/parts-and-accessories\",\"/services/maintenance-and-service\"]"}
+{"id":"F.console","status":"FAIL","ev":"console errors: [\"Failed to load resource: the server responded with a status of 401 (Unauthorized)\",\"Failed to load resource: the server responded with a status of 401 (Unauthorized)\"]"}
+{"id":"F.9","status":"PASS","ev":"header CTA href"}
+{"id":"F.home-failed","status":"PASS","ev":"failed responses on home: []"}
+{"id":"F.28","status":"INFO","ev":"products cards 16 filters: true search: true"}
+{"id":"F.29","status":"FAIL","ev":"q=air main text mentions Montabert: true robots=noindex, follow"}
+{"id":"F.30","status":"FAIL","ev":"country=japan main has Montabert true; h1 count 1"}
+{"id":"F.32","status":"FAIL","ev":"empty state: Home Products CATALOGUE Products Genuine machines and equipment from the principals we represent. Request a quote for an h1=1"}
+{"id":"F.32b","status":"PASS","ev":"HTTP 200"}
+{"id":"F.35","status":"PASS","ev":"mobile Filters button true"}
+{"id":"F.35b","status":"PASS","ev":"filters drawer opens"}
+{"id":"F.36","status":"PASS","ev":"category h1=Rock Drills"}
+{"id":"F.37","status":"PASS","ev":"{\"h1\":\"FURUKAWA Rock Drills\",\"brandLink\":true,\"badge\":true,\"quote\":\"/contact?product=furukawa-rock-drills&subject=quote\",\"imgs\":0,\"placeholder\":false,\"related\":true}"}
+{"id":"F.41","status":"PASS","ev":"quote href /contact?product=furukawa-rock-drills&subject=quote"}
+{"id":"F.47","status":"FAIL","ev":"product without cover image: main imgs=0 placeholder=false (screenshot shows empty gallery area)"}
+{"id":"F.42","status":"INFO","ev":"share dialog/menu: none"}
+{"id":"F.41b","status":"PASS","ev":"chip Inquiry about: FURUKAWA Rock Drills"}
+{"id":"F.69","status":"PASS","ev":"unknown product ignored"}
+{"id":"F.48","status":"FAIL","ev":"brand links 9 official badge false"}
+{"id":"F.50","status":"PASS","ev":"{\"h1\":\"Montabert\",\"video\":true,\"prods\":true,\"cta\":\"/contact?subject=partnership&brand=montabert\"}"}
+{"id":"F.53","status":"PASS","ev":"brand CTA /contact?subject=partnership&brand=montabert"}
+{"id":"F.51","status":"PASS","ev":"brand with no video renders no player; status Walter Gerätebau | Baraton Group Co."}
+{"id":"F.54","status":"PASS","ev":"service links"}
+{"id":"F.55","status":"PASS","ev":"{\"h1\":\"Parts and Accessories\",\"li\":8,\"cta\":\"/contact?service=parts-and-accessories&subject=service\"}"}
+{"id":"F.56","status":"PASS","ev":"typo corrected"}
+{"id":"F.57","status":"PASS","ev":"{\"fields\":[\"productSlug\",\"name\",\"email\",\"phone\",\"company\",\"subject\",\"message\",\"consent\",\"website\"],\"map\":true,\"iframe\":0,\"tel\":6}"}
+{"id":"F.58","status":"PASS","ev":"invalid [\"name\",\"email\",\"message\",\"consent\"] focus name describedby name-error"}
+{"id":"F.59","status":"PASS","ev":"email error shown true"}
+{"id":"F.60","status":"PASS","ev":"message error shown true"}
+{"id":"F.61","status":"PASS","ev":"after submit: Thank you. | api [\"200 0:{\\\"a\\\":\\\"$@1\\\",\\\"f\\\":\\\"\\\",\\\"b\\\":\\\"a-Jot3b7UClTzl2jg7RZz\\\"}\\n1:{\\\"ok\\\":true,\\\"reference\\\":\\\"BT-261130-YLDU\\\",\\\"message\\\":\\\"Thank you.\\\"}\\n\"]"}
+{"id":"F.62pre","status":"INFO","ev":"honeypot field present: true"}
+{"id":"F.67pre","status":"INFO","ev":"{\"action\":\"/api/contact\",\"method\":\"post\",\"names\":[\"productSlug\",\"name\",\"email\",\"phone\",\"company\",\"subject\",\"message\",\"consent\",\"website\"]}"}
+{"id":"F.67","status":"PASS","ev":"http://localhost:3800/thank-you :: Skip to main content Addis Ababa, Ethiopia Home About Us Products Service Contact Us Search products... / Let's Talk Search Search products, brands, services and news Thank you. Your message has been "}
+{"id":"F.66a","status":"PASS","ev":"map requests before click: 0 button=true"}
+{"id":"F.66b","status":"PASS","ev":"iframe after click, title=Map of Head Office|https://maps.google.com/maps?q=Head%20Office%2C%20Bole%20Roa"}
+{"id":"F.70","status":"INFO","ev":"news: rch Search products, brands, services and news Home News NEWSROOM News QA Scheduled Post QA Scheduled Post Scheduled post excerpt for testin"}
+{"id":"F.74","status":"INFO","ev":"faq page text: ... / Let's Talk Search Search products, brands, services and news Home FAQ HELP Frequently Asked Questions No questions published yet Ask us directly and we will answer by phone or email. Contact us Founded in 2007, Baraton Group | accordions 2"}
+{"id":"F.77","status":"PASS","ev":"query preserved"}
+{"id":"F.78","status":"PASS","ev":"empty search: ... / Let's Talk Search Search products, brands, services and news Home Search SEARCH Search Search "}
+{"id":"F.79","status":"PASS","ev":"zzzzzz"}
+{"id":"F.80","status":"PASS","ev":"status 404 search box true"}
+{"id":"F.83/85 /service","status":"PASS","ev":"308 -> /services"}
+{"id":"F.83/85 /about-us","status":"PASS","ev":"308 -> /about"}
+{"id":"F.83/85 /contact-us","status":"PASS","ev":"308 -> /contact"}
+{"id":"F.83/85 /About/","status":"PASS","ev":"301 -> /about"}
+{"id":"F.81/82 /company/67e8f5735d8bb","status":"PASS","ev":"301 -> /brands/furukawa-rock-drill-co-ltd expected /brands/furukawa-rock-drill-co-ltd"}
+{"id":"F.81/82 /company/67e8f5735d8bb","status":"PASS","ev":"301 -> /brands/airman expected /brands/airman"}
+{"id":"F.81/82 /company/68273aa7ebc88","status":"PASS","ev":"301 -> /brands/carmix expected /brands/carmix"}
+{"id":"F.81/82 /company/6828a7e0ebc88","status":"PASS","ev":"301 -> /brands/walter-geratebau expected /brands/walter-geratebau"}
+{"id":"F.82b","status":"INFO","ev":"rows with /comapny/ typo source: 0"}
+{"id":"A11Y.spot","status":"FAIL","ev":"{\"/\":{\"h1\":1,\"skipped\":0,\"unlabeled\":[],\"noalt\":0,\"noName\":0,\"lang\":\"en\",\"main\":true},\"/about\":{\"h1\":1,\"skipped\":0,\"unlabeled\":[],\"noalt\":0,\"noName\":0,\"lang\":\"en\",\"main\":true},\"/products\":{\"h1\":1,\"skipped\":0,\"unlabeled\":[],\"noalt\":0,\"noName\":0,\"lang\":\"en\",\"main\":true},\"/brands\":{\"h1\":1,\"skipped\":0,\"unlabeled\":[],\"noalt\":0,\"noName\":0,\"lang\":\"en\",\"main\":true},\"/services\":{\"h1\":1,\"skipped\":0,\"unlabel"}
+{"id":"D.35","status":"PASS","ev":"after 8s with reduced motion: {\"counter\":\"01 / 08\",\"anims\":[]}"}
+{"id":"F.12","status":"PASS","ev":"Skip to main conte [ring] > A [ring] > Home [ring] > About Us [ring] > Products [ring] > Service [ring] > Contact Us [ring] > Search products... [ring] > Let's Talk [ring] > Explore products [ring] > Request a quote [ring] > 01FURUKAWA Rock Dr [ring] > 02Air Compressor [ring] > 03Montabert [ring]"}
+{"id":"F.errors","status":"PASS","ev":"[]"}
+{"id":"UI.page.create","status":"FAIL","ev":"exception dialog still open after save: The change was not saved:Slug is required / Slug is required"}
+{"id":"UI.page.blocks","status":"FAIL","ev":"exception locator.click: Timeout 30000ms exceeded."}
+{"id":"UI.page.block-richtext+save","status":"FAIL","ev":"exception locator.click: Timeout 30000ms exceeded."}
+{"id":"UI.page.publish+public","status":"FAIL","ev":"exception locator.click: Timeout 30000ms exceeded."}
+{"id":"UI.page.delete","status":"FAIL","ev":"exception locator.click: Timeout 30000ms exceeded."}
+{"id":"UI.nav.add-save-public","status":"PASS","ev":"nav editor after add: Navigation Use the arrows to reorder. The arrow on the right nests an item under the one above it. Unsaved changes. Save menu Header Footer: quick links Footer: products Footer: legal About Uspage Our Productslink Our Serviceslink Contact Uslink New "}
+{"id":"UI.media.upload+edit","status":"PASS","ev":"media page: Media library 15 files. Images need alt text unless they are decorative. Alt text for uploads Upload files All files Images SVG Icons Documents Video posters and files Unused for 7+ days qa-b.png imag"}
+{"id":"UI.media.edit-alt","status":"FAIL","ev":"exception locator.fill: Timeout 30000ms exceeded."}
+{"id":"UI.media.delete-in-use-warning","status":"PASS","ev":"dialog: Delete this file? This file is used in 2 places (brand logoMediaId, product gallery). Deleting it removes the image from those pages and products. Cancel Delete"}
+{"id":"UI.redirect.create","status":"PASS","ev":"ok"}
+{"id":"UI.redirect.check-tool","status":"PASS","ev":"tool resolved: Test a path Path Check No redirect matches this path Redirects 26 records New redirect All statuses Published Draft Archived Redirects FROM TO TYPE MATCH HITS S"}
+{"id":"UI.redirect.delete","status":"FAIL","ev":"exception locator.click: Timeout 30000ms exceeded."}
+{"id":"UI.messages.open-marks-read+badge","status":"FAIL","ev":"exception locator.click: Timeout 30000ms exceeded."}
+{"id":"UI.settings.footer-no-credit","status":"PASS","ev":"no credit fields among 36 labels"}
+{"id":"UI.settings.save-branding","status":"PASS","ev":"after save: Saved"}
+{"id":"UI.seo.panel-counters+serp","status":"PASS","ev":"Search and social (Product) Search preview TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT http://localhost:3800/products/montabert Short Title 80/60 characters · Description 5/160 characters Focus keyword The phrase this page should rank for. The checks below show where it appears. Not yet: keyword in the meta title Not yet: keyword in the meta description Not yet: keyword in the pag"}
+{"id":"UI.audit.list+filter","status":"PASS","ev":"50 rows; filters []"}
+{"id":"UI.account.sessions+wrong-current","status":"PASS","ev":"sessions revoke buttons 38; Account Change password Change password Current password New password At least 12 characters. It must differ from the default password. Confirm new password Sav"}
+{"id":"UI.about.tabs","status":"PASS","ev":"CEO message:8 Timeline:4 Mission:4 Values:4"}
+{"id":"UI.about.leader-edit","status":"FAIL","ev":"exception locator.click: Timeout 30000ms exceeded."}
+{"id":"UI.homepage.editor","status":"PASS","ev":"Homepage 5 blocks. Hidden blocks stay in the list but do not show on the site. Save blocks 1. Hero carousel 2. Brands marquee 3. Image text 4. Videos grid 5. Services grid Choose a block type Hero car"}
+{"id":"UI.dialogs-xss","status":"PASS","ev":"ok"}
+{"id":"UI.page.create","status":"PASS","ev":"ok"}
+{"id":"UI.page.blocks","status":"FAIL","ev":"exception locator.click: Timeout 30000ms exceeded."}
+{"id":"UI.page.block-richtext+save","status":"FAIL","ev":"exception locator.click: Timeout 30000ms exceeded."}
+{"id":"UI.page.publish+public","status":"PASS","ev":"public 404 bodyHas=false | api errors: 422 POST /api/v1/admin/pages/01a22ce8-c288-7c03-a8fc-8c4221cc2a7d/publish"}
+{"id":"UI.page.delete","status":"PASS","ev":"deleted; public 404"}
+{"id":"UI.media.edit-alt","status":"PASS","ev":"alt saved"}
+{"id":"UI.redirect.delete","status":"PASS","ev":"deleted 1"}
+{"id":"UI.messages.open-marks-read+badge","status":"PASS","ev":"sidebar badge 14 -> 13; detail: QA Visitor Reference BT-261130-YLDU · 11/30/2026, 2:34:46 PM Email qa.visitor@example.com Phone +251911000111 Subject General enquiry Sent f"}
+{"id":"UI.messages.first-new-opens-marks-read","status":"PASS","ev":"NEW list 13 -> 12; badge 13 -> 12"}
+{"id":"UI.about.leader-edit","status":"FAIL","ev":"exception dlg(...).$$eval is not a function"}
+{"id":"UI.account.wrong-current","status":"PASS","ev":"rejected: Account Change password Change password Current password The current password is incorrect. | api errors: 401 POST /api/v1/auth/change-password"}
+{"id":"UI.signout","status":"FAIL","ev":"exception locator.click: Timeout 30000ms exceeded."}
+{"id":"UI.page.blocks-add-rich-save","status":"PASS","ev":"saved"}
+{"id":"UI.page.publish-with-block+public","status":"PASS","ev":"public 200 with block text"}
+{"id":"UI.page.unpublish-delete","status":"PASS","ev":"ok"}
+{"id":"UI.signout","status":"PASS","ev":"signed out -> http://localhost:3800/admin/login; /admin/products redirects to login"}
+{"id":"UI.admin390.dashboard","status":"PASS","ev":"no horizontal overflow (scrollWidth 390)"}
+{"id":"UI.admin390.products","status":"PASS","ev":"no horizontal overflow (scrollWidth 390)"}
+{"id":"UI.admin390.media","status":"PASS","ev":"no horizontal overflow (scrollWidth 390)"}
+{"id":"UI.admin390.messages","status":"PASS","ev":"no horizontal overflow (scrollWidth 390)"}
+{"id":"UI.admin390.settings","status":"PASS","ev":"no horizontal overflow (scrollWidth 390)"}
+{"id":"UI.admin390.homepage","status":"PASS","ev":"no horizontal overflow (scrollWidth 390)"}
+{"id":"UI.admin390.nav-drawer","status":"PASS","ev":"drawer opened"}
+{"id":"UI.admin.dark-mode","status":"PASS","ev":"body bg rgb(17, 24, 39)"}

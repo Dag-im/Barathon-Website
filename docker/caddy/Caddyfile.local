@@ -1,0 +1,16 @@
+# Local stack: plain HTTP on port 80 inside the container. Compose publishes it as
+# ${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080} on the host. Routes are in routes.caddy.
+{
+	auto_https off
+	admin localhost:2019
+}
+
+:80 {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	import routes.caddy
+}

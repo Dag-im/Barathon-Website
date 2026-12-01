@@ -1,0 +1,524 @@
+[
+ {
+  "vp": "desktop",
+  "p": "/",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 58,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"About the group\" 1x1"
+   ],
+   "under44": 2,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/about",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 29,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Home\" 38x20"
+   ],
+   "under44": 6,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/products",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 40,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Home\" 38x20"
+   ],
+   "under44": 10,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/products/furukawa-rock-drills",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 37,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Home\" 38x20",
+    "a \"Products\" 56x20",
+    "a \"Rock Drills\" 66x20",
+    "a \"Furukawa Rock Drill Co., \" 206x19",
+    "a \"+251 911 514558\" 110x20",
+    "a \"aboma.taye@gmail.com\" 152x20",
+    "a \"www.furukawa-rockdrill.co\" 203x19"
+   ],
+   "under44": 10,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/products/category/rock-drills",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 27,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Home\" 38x20",
+    "a \"Products\" 56x20"
+   ],
+   "under44": 4,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/brands",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 41,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Home\" 38x20"
+   ],
+   "under44": 16,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/brands/furukawa-rock-drill-co-ltd",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 29,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Home\" 38x20",
+    "a \"Brands\" 44x20"
+   ],
+   "under44": 4,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/services",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 30,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Home\" 38x20"
+   ],
+   "under44": 4,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/services/parts-and-accessories",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 27,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Home\" 38x20",
+    "a \"Services\" 53x20"
+   ],
+   "under44": 3,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/news",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 26,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Home\" 38x20"
+   ],
+   "under44": 3,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/news/qa-rc-a11y-1796110865578",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 27,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Home\" 38x20",
+    "a \"News\" 35x20"
+   ],
+   "under44": 3,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/faq",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 26,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Home\" 38x20"
+   ],
+   "under44": 2,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/contact",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 39,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Home\" 38x20",
+    "a \"+251 911 514558\" 125x19",
+    "a \"+251 911 175644\" 125x19",
+    "a \"+251 114 709133\" 125x19",
+    "a \"aboma.taye@gmail.com\" 173x19",
+    "input \"\" 20x20"
+   ],
+   "under44": 8,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/search?q=mont",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 30,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Home\" 38x20",
+    "a \"Montabert\" 84x21",
+    "a \"Monark\" 62x21",
+    "a \"Montabert\" 84x21"
+   ],
+   "under44": 5,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/thank-you",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 27,
+   "under24": [
+    "a \"Skip to main content\" 1x1"
+   ],
+   "under44": 2,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "desktop",
+  "p": "/zz-not-found",
+  "status": 404,
+  "violations": [],
+  "tap": {
+   "total": 10,
+   "under24": [],
+   "under44": 4,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 53,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"About the group\" 1x1"
+   ],
+   "under44": 3,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/about",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 24,
+   "under24": [
+    "a \"Skip to main content\" 1x1"
+   ],
+   "under44": 6,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/products",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 30,
+   "under24": [
+    "a \"Skip to main content\" 1x1"
+   ],
+   "under44": 10,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/products/furukawa-rock-drills",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 32,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Furukawa Rock Drill Co., \" 206x19",
+    "a \"+251 911 514558\" 110x20",
+    "a \"aboma.taye@gmail.com\" 152x20",
+    "a \"www.furukawa-rockdrill.co\" 203x19"
+   ],
+   "under44": 8,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/products/category/rock-drills",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 22,
+   "under24": [
+    "a \"Skip to main content\" 1x1"
+   ],
+   "under44": 3,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/brands",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 36,
+   "under24": [
+    "a \"Skip to main content\" 1x1"
+   ],
+   "under44": 11,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/brands/furukawa-rock-drill-co-ltd",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 24,
+   "under24": [
+    "a \"Skip to main content\" 1x1"
+   ],
+   "under44": 3,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/services",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 25,
+   "under24": [
+    "a \"Skip to main content\" 1x1"
+   ],
+   "under44": 6,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/services/parts-and-accessories",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 22,
+   "under24": [
+    "a \"Skip to main content\" 1x1"
+   ],
+   "under44": 2,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/news",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 21,
+   "under24": [
+    "a \"Skip to main content\" 1x1"
+   ],
+   "under44": 3,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/news/qa-rc-a11y-1796110865578",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 22,
+   "under24": [
+    "a \"Skip to main content\" 1x1"
+   ],
+   "under44": 2,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/faq",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 21,
+   "under24": [
+    "a \"Skip to main content\" 1x1"
+   ],
+   "under44": 2,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/contact",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 34,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"+251 911 514558\" 125x19",
+    "a \"+251 911 175644\" 125x19",
+    "a \"+251 114 709133\" 125x19",
+    "a \"aboma.taye@gmail.com\" 173x19",
+    "input \"\" 14x20"
+   ],
+   "under44": 8,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/search?q=mont",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 25,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"Montabert\" 84x21",
+    "a \"Monark\" 62x21",
+    "a \"Montabert\" 84x21"
+   ],
+   "under44": 5,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/thank-you",
+  "status": 200,
+  "violations": [],
+  "tap": {
+   "total": 22,
+   "under24": [
+    "a \"Skip to main content\" 1x1",
+    "a \"+251 911 514558\" 142x21"
+   ],
+   "under44": 3,
+   "hasMain": true,
+   "h1": 1
+  }
+ },
+ {
+  "vp": "mobile",
+  "p": "/zz-not-found",
+  "status": 404,
+  "violations": [],
+  "tap": {
+   "total": 10,
+   "under24": [],
+   "under44": 4,
+   "hasMain": true,
+   "h1": 1
+  }
+ }
+]

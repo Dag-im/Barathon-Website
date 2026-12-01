@@ -1,0 +1,568 @@
+{
+ "1440 home": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 2,
+  "smallSample": [
+   "Home 37x44",
+   "View FURUKAWA Rock Drills 224x24"
+  ],
+  "title": "Home | Baraton Group Co.",
+  "axe": [
+   "color-contrast(serious,1)"
+  ],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "1440 about": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 6,
+  "smallSample": [
+   "Home 37x44",
+   "Home 38x20",
+   "CEO Message 92x26",
+   "Philosophy 72x26",
+   "Baraton Trade LLC 122x26"
+  ],
+  "title": "About Us | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "1440 products": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 2,
+  "smallSample": [
+   "Home 37x44",
+   "Home 38x20"
+  ],
+  "title": "Products | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "1440 product-detail": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 8,
+  "smallSample": [
+   "Home 37x44",
+   "Home 38x20",
+   "Products 56x20",
+   "Rock Drills 66x20",
+   "+251 911 514558 110x20"
+  ],
+  "title": "FURUKAWA Rock Drills | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "1440 category": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 3,
+  "smallSample": [
+   "Home 37x44",
+   "Home 38x20",
+   "Products 56x20"
+  ],
+  "title": "Rock Drills | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "1440 brands": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 8,
+  "smallSample": [
+   "Home 37x44",
+   "Home 38x20",
+   "All 46x36",
+   "Japan 69x36",
+   "France 72x36"
+  ],
+  "title": "Brands We Work With | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "1440 brand-detail": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 3,
+  "smallSample": [
+   "Home 37x44",
+   "Home 38x20",
+   "Brands 44x20"
+  ],
+  "title": "Montabert | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "1440 services": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 4,
+  "smallSample": [
+   "Home 37x44",
+   "Home 38x20",
+   "Learn more about Parts an 291x24",
+   "Learn more about Maintena 311x24"
+  ],
+  "title": "Our Services | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "1440 service-detail": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 3,
+  "smallSample": [
+   "Home 37x44",
+   "Home 38x20",
+   "Services 53x20"
+  ],
+  "title": "Parts and Accessories | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "1440 contact": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 6,
+  "smallSample": [
+   "Home 37x44",
+   "Home 38x20",
+   "INPUT 20x20",
+   "privacy policy 90x18",
+   "INPUT 183x24"
+  ],
+  "title": "Contact Us | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "failed": [
+   "404 /privacy-policy?_rsc=f1aPkLvlUPCmtWwR"
+  ]
+ },
+ "1440 news": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 1,
+  "noAlt": 0,
+  "smallTargets": 2,
+  "smallSample": [
+   "Home 37x44",
+   "Home 38x20"
+  ],
+  "title": "News | Baraton Group Co.",
+  "axe": [
+   "heading-order(moderate,1)"
+  ],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "1440 news-article": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 3,
+  "smallSample": [
+   "Home 37x44",
+   "Home 38x20",
+   "News 35x20"
+  ],
+  "title": "QA Scheduled Post | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "1440 faq": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 2,
+  "smallSample": [
+   "Home 37x44",
+   "Home 38x20"
+  ],
+  "title": "Frequently Asked Questions | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "1440 search": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 2,
+  "smallSample": [
+   "Home 37x44",
+   "Home 38x20"
+  ],
+  "title": "Search | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "1440 not-found": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 0,
+  "smallSample": [],
+  "title": "Page not found | Baraton Group Co.",
+  "axe": [
+   "landmark-one-main(moderate,1)",
+   "region(moderate,4)"
+  ],
+  "consoleErrors": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "failed": [
+   "404 /does-not-exist"
+  ]
+ },
+ "1440 thank-you": {
+  "overflowX": false,
+  "scrollW": 1440,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 1,
+  "smallSample": [
+   "Home 37x44"
+  ],
+  "title": "Thank you | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 home": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 2,
+  "smallSample": [
+   "A 122x36",
+   "View FURUKAWA Rock Drills 224x24"
+  ],
+  "title": "Home | Baraton Group Co.",
+  "axe": [
+   "color-contrast(serious,1)"
+  ],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 about": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 6,
+  "smallSample": [
+   "A 122x36",
+   "Home 38x20",
+   "CEO Message 92x26",
+   "Philosophy 72x26",
+   "Baraton Trade LLC 122x26"
+  ],
+  "title": "About Us | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 products": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 2,
+  "smallSample": [
+   "A 122x36",
+   "Home 38x20"
+  ],
+  "title": "Products | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 product-detail": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 8,
+  "smallSample": [
+   "A 122x36",
+   "Home 38x20",
+   "Products 56x20",
+   "Rock Drills 66x20",
+   "+251 911 514558 110x20"
+  ],
+  "title": "FURUKAWA Rock Drills | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 category": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 3,
+  "smallSample": [
+   "A 122x36",
+   "Home 38x20",
+   "Products 56x20"
+  ],
+  "title": "Rock Drills | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 brands": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 8,
+  "smallSample": [
+   "A 122x36",
+   "Home 38x20",
+   "All 46x36",
+   "Japan 69x36",
+   "France 72x36"
+  ],
+  "title": "Brands We Work With | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 brand-detail": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 3,
+  "smallSample": [
+   "A 122x36",
+   "Home 38x20",
+   "Brands 44x20"
+  ],
+  "title": "Montabert | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 services": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 4,
+  "smallSample": [
+   "A 122x36",
+   "Home 38x20",
+   "Learn more about Parts an 291x24",
+   "Learn more about Maintena 311x24"
+  ],
+  "title": "Our Services | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 service-detail": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 3,
+  "smallSample": [
+   "A 122x36",
+   "Home 38x20",
+   "Services 53x20"
+  ],
+  "title": "Parts and Accessories | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 contact": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 6,
+  "smallSample": [
+   "A 122x36",
+   "Home 38x20",
+   "INPUT 13x20",
+   "privacy policy 237x41",
+   "INPUT 183x24"
+  ],
+  "title": "Contact Us | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 news": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 1,
+  "noAlt": 0,
+  "smallTargets": 2,
+  "smallSample": [
+   "A 122x36",
+   "Home 38x20"
+  ],
+  "title": "News | Baraton Group Co.",
+  "axe": [
+   "heading-order(moderate,1)"
+  ],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 news-article": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 3,
+  "smallSample": [
+   "A 122x36",
+   "Home 38x20",
+   "News 35x20"
+  ],
+  "title": "QA Scheduled Post | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 faq": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 2,
+  "smallSample": [
+   "A 122x36",
+   "Home 38x20"
+  ],
+  "title": "Frequently Asked Questions | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 search": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 2,
+  "smallSample": [
+   "A 122x36",
+   "Home 38x20"
+  ],
+  "title": "Search | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ },
+ "390 not-found": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 0,
+  "smallSample": [],
+  "title": "Page not found | Baraton Group Co.",
+  "axe": [
+   "landmark-one-main(moderate,1)",
+   "region(moderate,4)"
+  ],
+  "consoleErrors": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "failed": [
+   "404 /does-not-exist"
+  ]
+ },
+ "390 thank-you": {
+  "overflowX": false,
+  "scrollW": 390,
+  "h1": 1,
+  "headingSkips": 0,
+  "noAlt": 0,
+  "smallTargets": 1,
+  "smallSample": [
+   "A 122x36"
+  ],
+  "title": "Thank you | Baraton Group Co.",
+  "axe": [],
+  "consoleErrors": [],
+  "failed": []
+ }
+}

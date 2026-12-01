@@ -1,0 +1,10 @@
+const { Client, rec, sleep } = require('./rt-lib'); const { execSync } = require('child_process');
+(async () => {
+  const B = 'http://localhost:4410'; const out = [];
+  for (let i = 0; i < 7; i++) { const r = await new Client(B).call('POST', '/api/v1/public/contact', { name: 'Rate Test', email: 'rate' + i + '@example.com', message: 'Rate limit probe message number ' + i, consent: true, formStartedAt: Date.now() - 9000 }, { noCsrf: true, noCookie: true }); out.push(r.s + (r.s === 429 ? '(RA=' + r.h.get('retry-after') + ')' : '')); }
+  rec('B9.128', out.indexOf('429') === -1 ? 'FAIL' : (out.findIndex((x) => /^429/.test(x)) === 5 ? 'PASS' : 'FAIL'), 'same IP, 7 submissions in a row: ' + out.join(',') + ' (plan: 6th within an hour -> 429)');
+  const out2 = []; for (let i = 0; i < 5; i++) { const r = await new Client(B).call('POST', '/api/v1/public/contact', { name: 'Same Email', email: 'same@example.com', message: 'Same email probe number ' + i + ' padding', consent: true, formStartedAt: Date.now() - 9000 }, { noCsrf: true, noCookie: true, headers: { 'x-forwarded-for': '198.51.100.' + (20 + i) } }); out2.push(r.s); }
+  rec('B9.128b', 'INFO', 'same email from 5 distinct IPs: ' + out2.join(','));
+  const typo = execSync(`PGPASSWORD=barathon psql -h localhost -U barathon -d barathon -t -A -c "select title, substring(\\"contentHtml\\" from '(?i).{20}(Bussiness|FURKAWA|redictive|has resented|is was formed|Geratebou).{10}') from products where \\"contentHtml\\" ~* 'Bussiness|FURKAWA|redictive|has resented|is was formed|Geratebou'"`).toString().trim(); rec('B9.167b', 'INFO', 'typo rows: ' + typo);
+  const lg = execSync(`grep -ciE "eyJ[A-Za-z0-9_-]{20,}|Correct-Horse|Reset-Default-2026|Lock-Test|bt_rt=[A-Za-z0-9_-]{20}" /tmp/rt/api.log /tmp/rt/api2.log || true`).toString().trim().replace(/\n/g, ' '); rec('B9.46', /:0\s+.*:0|^0/.test(lg.replace(/\/tmp\/rt\//g, '')) || !/[1-9]/.test(lg.replace(/api2?\.log/g, '')) ? 'PASS' : 'FAIL', 'secret-like strings in captured API logs (api.log, api2.log counts): ' + lg);
+})().catch((e) => { console.error(e); process.exit(1); });

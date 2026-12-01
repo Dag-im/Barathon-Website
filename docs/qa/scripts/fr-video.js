@@ -1,0 +1,21 @@
+const { Client, rec, sleep, API, ORIGIN, WEB } = require('./fr-lib');
+const fs = require('fs');
+(async () => {
+  const a = new Client(); await a.login(); const P = '/api/v1';
+  const buf = fs.readFileSync('/tmp/rt/files/qa-video.mp4');
+  const fd = new FormData(); fd.append('file', new Blob([buf], { type: 'video/mp4' }), 'qa-video.mp4'); fd.append('title', 'QA Upload Video'); fd.append('isFeatured', 'true');
+  let r = await fetch(API + P + '/admin/videos/upload', { method: 'POST', headers: { origin: ORIGIN, cookie: a.cookie(), 'x-csrf-token': decodeURIComponent(a.jar.bt_csrf) }, body: fd });
+  const j = await r.json(); rec('VID.upload', r.status === 201 ? 'PASS' : 'FAIL', r.status + ' ' + JSON.stringify(j).slice(0, 400));
+  const id = j.id || j.data?.id; await a.call('POST', P + `/admin/videos/${id}/publish`, {});
+  const pubv = (await (await fetch(API + P + '/public/videos/' + id)).json());
+  rec('VID.public-dto', pubv.sourceType === 'UPLOAD' && pubv.mediaUrl && pubv.posterUrl ? 'PASS' : 'FAIL', JSON.stringify(pubv).slice(0, 450));
+  const s1 = await fetch(API + P + `/public/videos/${id}/stream`, { headers: { range: 'bytes=0-99' } });
+  rec('VID.range-stream-route', s1.status === 206 && /bytes 0-99\//.test(s1.headers.get('content-range') || '') && s1.headers.get('accept-ranges') === 'bytes' ? 'PASS' : 'FAIL', `${s1.status} ${s1.headers.get('content-range')} ${s1.headers.get('accept-ranges')} ct=${s1.headers.get('content-type')} cc=${s1.headers.get('cache-control')}`);
+  const mu = pubv.mediaUrl.replace(/^https?:\/\/[^/]+/, '');
+  const s2 = await fetch(WEB + mu, { headers: { range: 'bytes=100-199' } });
+  rec('VID.range-media-proxy', s2.status === 206 && /bytes 100-199\//.test(s2.headers.get('content-range') || '') ? 'PASS' : 'FAIL', `${WEB + mu} -> ${s2.status} ${s2.headers.get('content-range')} len=${(await s2.arrayBuffer()).byteLength}`);
+  const s3 = await fetch(WEB + mu, { headers: { range: 'bytes=99999999-' } }); rec('VID.range-416', s3.status === 416 ? 'PASS' : 'FAIL', 'out of range -> ' + s3.status);
+  const poster = await fetch(pubv.posterUrl.replace(/^https?:\/\/[^/]+/, WEB)); rec('VID.poster', poster.status === 200 ? 'PASS' : 'FAIL', `poster ${pubv.posterUrl} -> ${poster.status} ${poster.headers.get('content-type')} (ffmpeg frame)`);
+  console.log('ID', id);
+  fs.writeFileSync('/tmp/rt/uploadvideo.id', id);
+})().catch((e) => { console.error(e); process.exit(1); });
