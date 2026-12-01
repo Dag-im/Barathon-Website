@@ -20,9 +20,16 @@ ENV PNPM_HOME=/pnpm \
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 WORKDIR /repo
 
+# Prisma generates a platform-specific query engine during the build.
+# Install OpenSSL here so it detects the same ABI used by the runtime image.
+FROM base AS build-base
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openssl \
+ && rm -rf /var/lib/apt/lists/*
+
 # Install only the api workspace and what it depends on. The manifests of the other workspace
 # packages are needed so that --frozen-lockfile can validate the lockfile.
-FROM base AS deps
+FROM build-base AS deps
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json

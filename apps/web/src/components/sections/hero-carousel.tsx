@@ -82,7 +82,7 @@ export function HeroCarousel({ slides, headline, subheadline, autoplayMs, eyebro
                   data-testid={`hero-index-${i + 1}`}
                   className={cn("relative flex w-full min-h-11 items-center gap-4 border-b border-white/12 py-3 text-start transition-colors hover:bg-white/6 focus-visible:outline-2 focus-visible:outline-[#60A5FA]", i === index ? "text-white" : "text-[#9CA3AF]")}
                 >
-                  <span className="w-7 font-display text-base font-semibold">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="w-10 ps-3 font-display text-base font-semibold">{String(i + 1).padStart(2, "0")}</span>
                   <span className="flex-1 font-display text-lg font-semibold leading-6">{s.heading}</span>
                   {i === index ? <span aria-hidden className="absolute start-0 top-0 h-full w-0.5 bg-white" /> : null}
                   {i === index && playing ? <span aria-hidden className="absolute bottom-0 start-0 h-0.5 w-full origin-left bg-white/60" style={{ animation: `progress ${autoplayMs}ms linear forwards` }} key={`${index}-${autoplayMs}`} /> : null}
