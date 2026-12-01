@@ -30,6 +30,17 @@ import { SystemModule } from './system/system.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { AppThrottlerGuard } from './common/guards/throttle.guard';
 
+function prettyLogsEnabled(): boolean {
+  const wanted = process.env.LOG_PRETTY === 'true' || (process.env.NODE_ENV === 'development' && process.env.LOG_PRETTY !== 'false');
+  if (!wanted) return false;
+  try {
+    require.resolve('pino-pretty');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 @Module({
   imports: [
     LoggerModule.forRoot({
@@ -38,7 +49,7 @@ import { AppThrottlerGuard } from './common/guards/throttle.guard';
         genReqId: (req: any) => req.id ?? randomUUID(),
         redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]', '*.password', '*.currentPassword', '*.newPassword', '*.token', '*.code'],
         autoLogging: { ignore: (req: any) => String(req.url).startsWith('/api/v1/health') },
-        transport: process.env.NODE_ENV === 'development' ? { target: 'pino-pretty' } : undefined,
+        transport: prettyLogsEnabled() ? { target: 'pino-pretty' } : undefined,
       },
     }),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
