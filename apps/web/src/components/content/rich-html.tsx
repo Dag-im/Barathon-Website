@@ -1,6 +1,7 @@
 import { VideoPlayer } from "@/components/media/video-player";
 import type { VideoDto } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
+import { stripEmptyIframes } from "@/lib/utils/html";
 
 /**
  * Renders sanitised HTML from the API. Video embeds are shortcode paragraphs
@@ -29,7 +30,7 @@ export function RichHtml({ html, className }: { html: string; className?: string
     <div className={cn("prose-site", className)}>
       {parts.map((p, i) =>
         p.kind === "html" ? (
-          <div key={i} dangerouslySetInnerHTML={{ __html: p.html }} />
+          <div key={i} dangerouslySetInnerHTML={{ __html: stripEmptyIframes(p.html) }} />
         ) : (
           <figure key={i} className="my-8">
             <VideoPlayer video={{ ...p.video, title: p.video.title }} />

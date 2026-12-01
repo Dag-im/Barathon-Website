@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { getProducts } from "@/lib/api/public";
 import { ProductCard } from "@/components/products/product-card";
 import type { Metadata } from "next";
+import { fallbackAtBuild } from "@/lib/api/build";
 
 export const metadata: Metadata = { title: { absolute: "Page not found | Baraton Group Co." }, robots: { index: false, follow: true } };
 
@@ -13,8 +14,9 @@ export const metadata: Metadata = { title: { absolute: "Page not found | Baraton
  * headers and the rest of the site stays statically renderable.
  */
 export default async function NotFound() {
-  const popular = await getProducts({ featured: true, pageSize: 4 }).catch(() => null);
+  const popular = await getProducts({ featured: true, pageSize: 4 }).catch(fallbackAtBuild(null));
   return (
+    <main id="main" tabIndex={-1} className="outline-none">
     <section className="section-lg bg-[#F8F9FA] text-center">
       <div className="container-prose flex flex-col items-center gap-6 px-4">
         <p className="font-display text-[120px] leading-none font-bold text-[#2F447D] sm:text-[160px]" aria-hidden>404</p>
@@ -39,5 +41,6 @@ export default async function NotFound() {
         </div>
       ) : null}
     </section>
+    </main>
   );
 }

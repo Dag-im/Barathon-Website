@@ -27,6 +27,54 @@ interface SeoRow {
 
 type JsonLdObject = Record<string, unknown>;
 
+/** Longest meta description the public SEO object returns. */
+export const META_DESCRIPTION_MAX = 155;
+
+const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
+
+/** Plain text of an HTML or plain string: tags removed, entities decoded, whitespace collapsed. */
+export function plainTextOf(input: string | null | undefined): string {
+  return (input ?? '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (m) => ENTITIES[m] ?? m)
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Trims text to `max` characters at a word boundary. The result, ellipsis included, never exceeds `max`. */
+export function fitDescription(text: string, max = META_DESCRIPTION_MAX): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const at = cut.lastIndexOf(' ');
+  const kept = at > (max - 1) * 0.6 ? cut.slice(0, at) : cut;
+  return `${kept.replace(/[\s,;:-]+$/, '')}…`;
+}
+
+/**
+ * Meta description from the first sentence of a text, trimmed to 155 characters. A first sentence shorter
+ * than 50 characters takes the next sentences too. Null when the text has no words.
+ */
+export function metaDescriptionFrom(input: string | null | undefined): string | null {
+  const text = plainTextOf(input);
+  if (!text) return null;
+  const sentences = text.match(/[^.!?]*[.!?]+(?=\s|$)/g) ?? [text];
+  let picked = '';
+  for (const sentence of sentences) {
+    picked = `${picked} ${sentence.trim()}`.trim();
+    if (picked.length >= 50) break;
+  }
+  return fitDescription(picked.length >= 50 || picked === text ? picked : text);
+}
+
+/** First non-empty meta description among the candidates, each reduced to a page-specific summary. */
+export function descriptionFromCandidates(...candidates: Array<string | null | undefined>): string | null {
+  for (const candidate of candidates) {
+    const described = metaDescriptionFrom(candidate);
+    if (described) return described;
+  }
+  return null;
+}
+
 /** Keeps the first BreadcrumbList only. Entities supply theirs; a missing one is generated from the path. */
 function singleBreadcrumb(jsonLd: object[], base: string, path: string, title: string): object[] {
   const kept: object[] = [];
@@ -62,14 +110,17 @@ export async function buildSeo(
     type: 'website' | 'article' | 'product';
     image: MediaDto | null;
     jsonLd: object[];
+    /** The home page is titled with the site name alone, without the title template. */
+    siteTitle?: boolean;
   },
 ): Promise<SeoDtoPublic> {
   const settings = await prisma.client.siteSettings.findUnique({ where: { id: 'singleton' } });
   const defaults = (settings?.seoDefaults ?? {}) as { titleTemplate?: string; defaultDescription?: string | null; twitterHandle?: string; siteNoindex?: boolean };
   const siteName = settings?.siteName ?? 'Baraton Group Co.';
   const template = defaults.titleTemplate ?? '%s | Baraton Group Co.';
-  const title = (input.seo?.metaTitle ?? input.fallbackTitle).slice(0, 200);
-  const finalTitle = input.seo?.metaTitle ? title : template.replace('%s', title);
+  const explicitTitle = input.seo?.metaTitle;
+  const title = (explicitTitle ?? (input.siteTitle ? siteName : input.fallbackTitle)).slice(0, 200);
+  const finalTitle = explicitTitle || input.siteTitle ? title : template.replace('%s', title);
   // Description chain: explicit meta, entity summary, site default, site tagline, site name. Never empty.
   const description = input.seo?.metaDescription || input.fallbackDescription || defaults.defaultDescription || settings?.tagline || siteName;
   // Image chain: entity image, then the site default Open Graph image.

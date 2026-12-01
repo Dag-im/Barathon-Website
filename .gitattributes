@@ -1,0 +1,7 @@
+# Shell scripts, Caddy configs and the init script run inside Linux containers: keep LF endings
+# even when the repository is checked out on Windows (core.autocrlf=true).
+*.sh text eol=lf
+*.mjs text eol=lf
+*.caddy text eol=lf
+Caddyfile* text eol=lf
+docker/**/* text eol=lf

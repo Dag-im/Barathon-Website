@@ -13,6 +13,9 @@ import { MediaService } from '../media/media.service';
 import { AppConfig, APP_CONFIG } from '../config/config';
 import { ProductsReadService } from '../catalogue/products.read';
 
+/** Legal pages linked from the consent text and the footer, in display order (F5). */
+export const LEGAL_SLUGS = ['privacy-policy', 'terms-of-service'] as const;
+
 const contactHref = (type: string, value: string): string => {
   if (type === 'PHONE' || type === 'FAX') return `tel:${value}`;
   if (type === 'EMAIL') return `mailto:${value}`;
@@ -56,15 +59,22 @@ export class SiteService {
 
   async site() {
     const core = await this.settings.publicCore();
-    const [socials, channels, offices, menus, uiStrings] = await Promise.all([
+    const [socials, channels, offices, menus, uiStrings, legalPages] = await Promise.all([
       this.db.socialLink.findMany({ where: { visible: true, url: { not: null } }, orderBy: { sortOrder: 'asc' } }),
       this.db.contactChannel.findMany({ where: { visible: true }, orderBy: { sortOrder: 'asc' } }),
       this.db.office.findMany({ where: { visible: true }, orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }] }),
       this.nav.publicAll(),
       this.ui.merged(),
+      this.db.page.findMany({ where: { ...LIVE(), slug: { in: [...LEGAL_SLUGS] } }, select: { slug: true, title: true } }),
     ]);
+    // Only published legal pages are linked, so the web hides the consent link and footer legal links for drafts.
+    const legalLinks = LEGAL_SLUGS.flatMap((slug) => {
+      const page = (legalPages as Array<{ slug: string; title: string }>).find((p) => p.slug === slug);
+      return page ? [{ label: page.title, href: `/${slug}` }] : [];
+    });
     return {
       ...core,
+      legalLinks,
       social: socials.map((s) => ({ id: s.id, platform: s.platform, url: s.url, label: s.label, showInFooter: s.showInFooter, showOnContactPage: s.showOnContactPage })),
       channels: channels.map((c) => ({
         id: c.id,

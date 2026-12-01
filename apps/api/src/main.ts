@@ -7,6 +7,7 @@ import { AppModule } from './app.module';
 import { AppConfig } from './config/config';
 import { loadConfig } from './config/config';
 import { configureHttp } from './common/http/configure-http';
+import { StorageService } from './storage/storage.service';
 
 async function bootstrap(): Promise<void> {
   const config: AppConfig = loadConfig();
@@ -26,6 +27,8 @@ async function bootstrap(): Promise<void> {
 
   await app.listen(config.env.PORT, '0.0.0.0');
   app.get(Logger).log(`API listening on :${config.env.PORT}`);
+  // Buckets are created in the background so a MinIO that starts later does not stop the API (see /health/ready).
+  void app.get(StorageService).ensureBucketsWithRetry();
 }
 
 void bootstrap();

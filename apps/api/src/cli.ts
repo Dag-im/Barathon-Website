@@ -12,6 +12,9 @@ import { MediaService } from './media/media.service';
 import { AppConfig, APP_CONFIG } from './config/config';
 import { seedAll, newSeedReport, writeReport } from './seed/seed';
 import { seedAssets } from './seed/assets';
+import { StorageService } from './storage/storage.service';
+import { runBootstrap } from './bootstrap/bootstrap';
+import { cleanTestData } from './maintenance/clean-test-data';
 import { resolve } from 'path';
 
 type Args = Record<string, string | boolean>;
@@ -107,6 +110,7 @@ async function main(): Promise<void> {
           adminEmail: config.env.ADMIN_BOOTSTRAP_EMAIL || undefined,
           adminName: 'Administrator',
           adminPassword: config.env.ADMIN_BOOTSTRAP_PASSWORD || undefined,
+          demoContent: config.env.SEED_DEMO_CONTENT,
           report,
         });
         const path = writeReport(report);
@@ -136,8 +140,33 @@ async function main(): Promise<void> {
         console.log(JSON.stringify(counts, null, 2));
         break;
       }
+      case 'bootstrap': {
+        // Idempotent start-up: migrations, buckets, seed when empty, first admin when none exists. Safe on every start.
+        const summary = await runBootstrap(
+          {
+            prisma,
+            passwords,
+            audit,
+            settings: app.get(SettingsService),
+            nav: app.get(NavigationService),
+            storage: app.get(StorageService),
+            config: app.get<AppConfig>(APP_CONFIG),
+            log: (line) => console.log(line),
+          },
+          { migrate: !args['skip-migrate'] && process.env.DB_AUTO_MIGRATE !== 'false' },
+        );
+        console.log(`bootstrap complete: ${JSON.stringify(summary)}`);
+        break;
+      }
+      case 'db:clean-test-data': {
+        const config = app.get<AppConfig>(APP_CONFIG);
+        const result = await cleanTestData(prisma, { dryRun: args['dry-run'] === true, nodeEnv: config.env.NODE_ENV });
+        const lines = Object.entries(result.deleted).map(([name, n]) => `  ${name}: ${n}`);
+        console.log(`${result.dryRun ? 'would delete' : 'deleted'} test rows (prefixes E2E, QA, e2e-, qa-):\n${lines.join('\n')}`);
+        break;
+      }
       default:
-        console.log('usage: cli <admin:create|admin:reset-password|admin:unlock|admin:list|seed|seed:assets|db:check> [--email ...] [--name ...] [--password-stdin]');
+        console.log('usage: cli <admin:create|admin:reset-password|admin:unlock|admin:list|seed|seed:assets|db:check|bootstrap|db:clean-test-data> [--email ...] [--name ...] [--password-stdin] [--dry-run] [--skip-migrate]');
         process.exitCode = 1;
     }
   } finally {

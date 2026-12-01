@@ -4,6 +4,11 @@ const ACCESS = ["bt_at", "__Host-bt_at", "bt_rt", "__Secure-bt_rt"];
 const PUBLIC_ADMIN = ["/admin/login", "/admin/forgot-password"];
 const MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === "1" && (process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_ALLOW_MOCK_PRODUCTION === "1");
 const REDIRECT_TTL_MS = 60_000;
+/**
+ * Hubs whose filters and paging are read from the query string. The base pages stay static and cacheable (defect F8);
+ * a request with a query string is rewritten to the matching /filtered route, and the URL the visitor sees is unchanged.
+ */
+const FILTERED_HUBS = new Set(["/products", "/brands", "/news", "/contact"]);
 
 type RedirectRule = { source: string; target: string; type: "MOVED_301" | "FOUND_302" | "TEMP_307" | "PERM_308"; match: "EXACT" | "PREFIX" };
 const STATUS: Record<RedirectRule["type"], number> = { MOVED_301: 301, FOUND_302: 302, TEMP_307: 307, PERM_308: 308 };
@@ -91,11 +96,18 @@ export async function middleware(req: NextRequest) {
 
   const headers = new Headers(req.headers);
   headers.set("x-pathname", pathname);
+  if (FILTERED_HUBS.has(pathname) && search.length > 1) {
+    const url = req.nextUrl.clone();
+    url.pathname = `/filtered${pathname}`;
+    const rewritten = NextResponse.rewrite(url, { request: { headers } });
+    if (!indexing) rewritten.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return rewritten;
+  }
   const res = NextResponse.next({ request: { headers } });
   if (pathname.startsWith("/admin") || !indexing) res.headers.set("X-Robots-Tag", "noindex, nofollow");
   return res;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|placeholders/|mock/|.*\\.(?:svg|png|jpg|jpeg|webp|avif|mp4|woff2?|pdf|xml|txt|webmanifest|json)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|placeholders/|mock/|api/v1/|media/|.*\\.(?:svg|png|jpg|jpeg|webp|avif|mp4|woff2?|pdf|xml|txt|webmanifest|json)$).*)"],
 };

@@ -34,7 +34,7 @@ function FragmentGroup({ group, rows }: { group: string; rows: ProductDto["specs
           <th scope="row" className="w-[34%] text-sm font-medium text-[#4B5563]">{r.label}</th>
           <td className="font-medium tabular-nums text-foreground">
             {r.value}
-            {r.unit ? <span className="ms-1 text-[13px] text-[#6B7280]">{r.unit}</span> : null}
+            {r.unit ? <span className="ms-1 text-[13px] text-[#4B5563]">{r.unit}</span> : null}
           </td>
         </tr>
       ))}

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getBrands, getProducts, getSitemapEntries } from "@/lib/api/public";
 import { env } from "@/lib/env";
+import { fallbackAtBuild, rethrowAtBuild } from "@/lib/api/build";
 import type { MediaDto } from "@/lib/api/types";
 
 /**
@@ -14,19 +15,20 @@ async function imageIndex(): Promise<Map<string, string[]>> {
     out.set(path, [...(out.get(path) ?? []), media.url]);
   };
   for (let page = 1; page <= 20; page++) {
-    const res = await getProducts({ page, pageSize: 48 }).catch(() => null);
+    const res = await getProducts({ page, pageSize: 48 }).catch(fallbackAtBuild(null));
     if (!res) break;
     for (const p of res.data) add(p.href, p.image);
     if (page >= res.meta.totalPages) break;
   }
-  const brands = await getBrands({ pageSize: 100 }).catch(() => null);
+  const brands = await getBrands({ pageSize: 100 }).catch(fallbackAtBuild(null));
   for (const b of brands?.data ?? []) add(b.href, b.logo);
   return out;
 }
 
 /** sitemap.xml from the API composition (backend 6.2.5), with image entries. Excludes admin, search and noindex entities. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { data } = await getSitemapEntries().catch(() => ({ data: [] }));
+  // A sitemap is never empty because the API could not be read: the error propagates (or the route is deferred at build).
+  const { data } = await getSitemapEntries().catch(rethrowAtBuild);
   if (!env.enableIndexing) return [];
   const images = await imageIndex();
   const base = env.siteUrl.replace(/\/+$/, "");

@@ -18,7 +18,7 @@ import { MediaRefService } from '../media/media.refs';
 import { RedirectsService } from '../redirects/redirects.service';
 import { MediaService } from '../media/media.service';
 import { mediaOf } from './shared';
-import { buildSeo } from './seo-public';
+import { buildSeo, descriptionFromCandidates } from './seo-public';
 
 const id = z.string().uuid();
 export const categoryInput = z
@@ -148,7 +148,7 @@ export class CategoriesService extends PublishableCrud<any> {
     const seo = await buildSeo(this.prisma, this.media, {
       seo: seoRow as any,
       fallbackTitle: row.name,
-      fallbackDescription: row.description ? row.description.replace(/<[^>]+>/g, ' ').slice(0, 160) : null,
+      fallbackDescription: descriptionFromCandidates(row.description, `Browse our ${row.name} range from Baraton Group Co.`),
       path: `/products/category/${row.slug}`,
       type: 'website',
       image: mediaOf(media, row.imageMediaId),

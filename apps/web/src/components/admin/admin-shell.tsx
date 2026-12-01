@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileText, LayoutDashboard, Home as HomeIcon, Info, Package, Factory, Wrench, Video, Quote, HelpCircle, Newspaper, Image as ImageIcon, Mail, Settings, Menu as MenuIcon, Search, Link2, ScrollText, UserCog, LogOut, Sun, Moon, ArrowUpRight } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -92,7 +92,11 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
 /** Admin chrome: navy sidebar (both themes), top bar, sheet on small screens (design 8.2). */
 export function AdminShell({ children, userName }: { children: React.ReactNode; userName: string }) {
   const router = useRouter();
+  // The theme is chosen by the admin and kept in localStorage ("bt-theme"). The root layout applies it before paint.
   const [dark, setDark] = useState(false);
+  useEffect(() => {
+    setDark(document.documentElement.classList.contains("dark"));
+  }, []);
   const logout = async () => {
     try {
       await adminApi.logout();
@@ -106,6 +110,11 @@ export function AdminShell({ children, userName }: { children: React.ReactNode; 
     const next = !dark;
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
+    try {
+      localStorage.setItem("bt-theme", next ? "dark" : "light");
+    } catch {
+      /* storage unavailable (private window): the choice lasts for this page only */
+    }
   };
   return (
     <div data-admin className="min-h-dvh bg-[#F8F9FA] text-[14px] text-foreground lg:grid lg:grid-cols-[248px_1fr]">

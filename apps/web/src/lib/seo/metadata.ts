@@ -3,39 +3,56 @@ import type { SeoDto } from "@/lib/api/types";
 import { env } from "@/lib/env";
 import { absoluteUrl } from "./urls";
 
+type ToMetadataOptions = {
+  /** Replaces the API title and the og/twitter titles (home uses the site name only, defect F4). */
+  title?: string;
+  /** Used when the API gives no description: the first sentence of the page content. */
+  fallbackDescription?: string | null;
+  /** The nearest image route when the page has no image of its own. Defaults to the site default image. */
+  fallbackImagePath?: string;
+};
+
+const absolute = (url: string) => (/^https?:\/\//i.test(url) ? url : absoluteUrl(url.startsWith("/") ? url : `/${url}`));
+
 /**
  * Maps the API SeoDto (already templated and absolute) onto Next.js Metadata.
- * Every page gets one og:image: its own image, or the site default image served by the dynamic /opengraph-image route.
- * When the API has no description the key is left out so the root layout's site description applies (defect D12).
+ * Every page gets an og:image and a twitter:image: the page's own image, otherwise the nearest opengraph-image route
+ * (defect F3). The description is the API's, else the first sentence of the content, else left to the root default.
  */
-export function toMetadata(seo: SeoDto): Metadata {
+export function toMetadata(seo: SeoDto, opts: ToMetadataOptions = {}): Metadata {
   const indexable = !seo.robots.includes("noindex") && env.enableIndexing;
   const og = seo.openGraph;
-  // With no image from the API, the image is left to Next: the nearest opengraph-image route (the per-product
-  // card on product pages, the site default elsewhere) is then referenced automatically (defect N14).
-  const imageUrl = og.image?.url;
-  const images = imageUrl ? [{ url: imageUrl, width: og.image?.width ?? 1200, height: og.image?.height ?? 630, alt: og.image?.alt ?? og.title }] : undefined;
+  const title = opts.title ?? og.title ?? seo.title;
+  const description = seo.description ?? opts.fallbackDescription ?? null;
+  const ownImage = og.image?.url ? absolute(og.image.url) : null;
+  const imageUrl = ownImage ?? absoluteUrl(opts.fallbackImagePath ?? "/opengraph-image");
+  const imageMeta = {
+    url: imageUrl,
+    width: ownImage ? og.image?.width ?? 1200 : 1200,
+    height: ownImage ? og.image?.height ?? 630 : 630,
+    alt: (ownImage ? og.image?.alt : null) ?? og.siteName ?? title,
+  };
   return {
-    title: { absolute: seo.title },
-    ...(seo.description ? { description: seo.description } : {}),
+    title: { absolute: opts.title ?? seo.title },
+    ...(description ? { description } : {}),
     alternates: { canonical: seo.canonical },
     robots: indexable
       ? { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } }
       : { index: false, follow: seo.robots.includes("follow") },
     openGraph: {
-      title: og.title,
-      ...(og.description || seo.description ? { description: og.description ?? seo.description ?? undefined } : {}),
+      title,
+      ...(description ? { description } : {}),
       url: og.url,
       siteName: og.siteName,
       locale: og.locale,
       type: og.type === "product" ? "website" : og.type,
-      ...(images ? { images } : {}),
+      images: [imageMeta],
     },
     twitter: {
-      card: seo.twitter.card,
-      title: seo.twitter.title,
-      ...(seo.twitter.description || seo.description ? { description: seo.twitter.description ?? seo.description ?? undefined } : {}),
-      ...(imageUrl ? { images: [imageUrl] } : {}),
+      card: "summary_large_image",
+      title,
+      ...(description ? { description } : {}),
+      images: [imageUrl],
     },
   };
 }

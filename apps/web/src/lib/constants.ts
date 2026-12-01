@@ -8,7 +8,7 @@ export const DEVELOPER_CREDIT = {
 /** Slugs that generic CMS pages may never take (plan 4.8). */
 export const RESERVED_SLUGS = [
   "admin", "api", "about", "products", "brands", "services", "news", "contact",
-  "search", "faq", "thank-you", "sitemap", "robots", "manifest", "_next", "favicon",
+  "search", "faq", "thank-you", "filtered", "sitemap", "robots", "manifest", "_next", "favicon",
   "static", "login", "sitemap.xml", "robots.txt", "manifest.webmanifest",
 ] as const;
 

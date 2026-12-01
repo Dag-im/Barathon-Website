@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { env, USE_MOCKS } from "@/lib/env";
 import { CSRF_COOKIES } from "@/lib/constants";
 import { ApiError, toApiError } from "./errors";
@@ -67,9 +68,25 @@ function refreshSession(): Promise<boolean> {
 }
 
 /**
+ * Last successful public GET responses in this process. A cached public read that cannot reach the API (network error or
+ * 5xx) is answered from here, so an ISR regeneration during an API outage keeps the last good content instead of
+ * caching an error. Bounded: the oldest entry is dropped beyond LAST_GOOD_LIMIT.
+ */
+const LAST_GOOD_LIMIT = 500;
+const lastGood = new Map<string, unknown>();
+const rememberGood = (key: string, value: unknown) => {
+  lastGood.delete(key);
+  lastGood.set(key, value);
+  if (lastGood.size > LAST_GOOD_LIMIT) lastGood.delete(lastGood.keys().next().value as string);
+};
+
+/** True while `next build` collects data or prerenders pages (never at request time). */
+const isBuildPhase = () => process.env.NEXT_PHASE === "phase-production-build";
+
+/**
  * Typed request helper used by server components (public site, through
  * `next.fetch` tags) and by client components (admin, via TanStack Query).
- * Browser calls go to the same-origin `/api/v1` path rewritten by next.config.
+ * Browser calls go to the same-origin `/api/v1` path served by the runtime proxy route (src/app/api/v1).
  */
 export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   if (USE_MOCKS) {
@@ -80,6 +97,8 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
   const method = opts.method ?? "GET";
   const base = isServer ? `${env.apiInternalUrl}${env.apiBasePath}` : env.apiBasePath;
   const url = `${base}${buildPath(path, opts.query)}`;
+  // Only ISR-cached public reads use the last-good fallback (admin and search calls are never cached).
+  const publicRead = isServer && method === "GET" && !opts.cookie && Boolean(opts.next) && opts.cache !== "no-store";
 
   const send = async (): Promise<Response> => {
     const headers: Record<string, string> = { Accept: "application/json" };
@@ -102,13 +121,24 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
     return fetch(url, init);
   };
 
-  let res = await send();
-  if (res.status === 401 && !isServer && !opts.noRefresh && !path.startsWith("/auth/")) {
-    if (await refreshSession()) res = await send();
+  try {
+    let res = await send();
+    if (res.status === 401 && !isServer && !opts.noRefresh && !path.startsWith("/auth/")) {
+      if (await refreshSession()) res = await send();
+    }
+    if (!res.ok) throw await toApiError(res);
+    if (res.status === 204) return undefined as T;
+    const body = (await res.json()) as T;
+    if (publicRead) rememberGood(url, body);
+    return body;
+  } catch (e) {
+    const unreachable = !(e instanceof ApiError) || e.status >= 500;
+    if (publicRead && unreachable && lastGood.has(url)) return lastGood.get(url) as T;
+    // `next build` without a reachable API (the Docker image build): the route is rendered on request instead of being
+    // prerendered with an error. Its data is then cached by the fetch cache and the last-good map above.
+    if (publicRead && unreachable && isBuildPhase()) await connection();
+    throw e;
   }
-  if (!res.ok) throw await toApiError(res);
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
 }
 
 export { ApiError };

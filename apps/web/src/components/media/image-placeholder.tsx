@@ -20,7 +20,7 @@ export function ImagePlaceholder({ variant = "product", caption, tone = "light",
           <circle cx="110" cy="104" r="30" fill={navy ? "#D08A90" : "#E6B8BC"} />
         </svg>
       </div>
-      {caption ? <p className={cn("absolute bottom-3 left-3 text-xs", navy ? "text-[#9CA3AF]" : "text-[#6B7280]")}>{caption}</p> : null}
+      {caption ? <p className={cn("absolute bottom-3 left-3 text-xs", navy ? "text-[#9CA3AF]" : "text-[#4B5563]")}>{caption}</p> : null}
     </div>
   );
 }

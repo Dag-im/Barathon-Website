@@ -1,0 +1,24 @@
+# Default rules for `docker build` from the repository root when a Dockerfile has no
+# <Dockerfile>.dockerignore next to it. The per-image files apps/api/Dockerfile.dockerignore and
+# apps/web/Dockerfile.dockerignore are the ones the images actually use.
+**/.git
+.git
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+**/*.log
+**/.DS_Store
+**/.env
+**/.env.*
+!**/.env.example
+**/seed-report.json
+**/assets-manifest.json
+docs/*
+!docs/source
+backups
+docker-compose*.yml
+.github

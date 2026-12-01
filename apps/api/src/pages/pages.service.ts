@@ -18,7 +18,7 @@ import { MediaService } from '../media/media.service';
 import { mediaOf } from '../catalogue/shared';
 import { blockDefaults, blockSchemas, BLOCK_TYPES } from './block-schemas';
 import { BlocksResolver } from './blocks.resolver';
-import { buildSeo } from '../catalogue/seo-public';
+import { buildSeo, descriptionFromCandidates } from '../catalogue/seo-public';
 
 export const pageInput = z
   .object({
@@ -152,8 +152,9 @@ export class PagesService extends PublishableCrud<any> {
 
   protected async validatePublish(row: any): Promise<void> {
     const count = await this.prisma.client.pageBlock.count({ where: { pageId: row.id, visible: true } });
-    if (!count && row.slug !== 'home' && row.slug !== 'about') {
-      throw ApiError.validation([{ field: 'blocks', message: 'A page needs at least one visible block to publish' }]);
+    if (!count) {
+      const message = 'Add at least one visible section before publishing';
+      throw new ApiError(422, 'PAGE_EMPTY', message, [{ field: 'blocks', message, code: 'PAGE_EMPTY' }]);
     }
   }
 
@@ -321,7 +322,8 @@ export class PagesService extends PublishableCrud<any> {
     const seo = await buildSeo(this.prisma, this.media, {
       seo: seoRow as any,
       fallbackTitle: page.title,
-      fallbackDescription: page.heroSubtitle ?? introOf(resolved),
+      fallbackDescription: descriptionFromCandidates(page.heroSubtitle, ...introTexts(resolved)),
+      siteTitle: page.key === 'home',
       path: this.publicPath(page.slug),
       type: 'website',
       image: mediaOf(media, page.heroImageMediaId),
@@ -356,12 +358,23 @@ export class PagesService extends PublishableCrud<any> {
   }
 }
 
-/** First plain-text paragraph of the page's rich text or image-text blocks, used as the meta description fallback. */
-function introOf(resolved: unknown[]): string | null {
-  for (const block of resolved as Array<{ type?: string; html?: string; bodyHtml?: string }>) {
-    const html = block.type === 'RICH_TEXT' ? block.html : block.type === 'IMAGE_TEXT' ? block.bodyHtml : null;
-    const text = (html ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    if (text) return text.slice(0, 160);
-  }
-  return null;
+/**
+ * Body text of the page's blocks in order, used as the meta description fallback (F4). Rich text, image text,
+ * the leader message and the mission/vision text all count, so the About page gets its own summary.
+ */
+function introTexts(resolved: unknown[]): Array<string | null> {
+  return (resolved as Array<Record<string, any>>).map((block) => {
+    switch (block.type) {
+      case 'RICH_TEXT':
+        return block.html ?? null;
+      case 'IMAGE_TEXT':
+        return block.bodyHtml ?? null;
+      case 'LEADER_MESSAGE':
+        return block.leader?.messageHtml ?? null;
+      case 'MISSION_VISION':
+        return block.visionHtml ?? null;
+      default:
+        return null;
+    }
+  });
 }

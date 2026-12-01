@@ -1,3 +1,4 @@
+import { fallbackAtBuild } from "@/lib/api/build";
 import { ImageResponse } from "next/og";
 import { ogFontData } from "@/lib/og/afacad-700-font";
 import { getProduct } from "@/lib/api/public";
@@ -9,7 +10,7 @@ export const alt = "Product";
 /** Product OG image (plan 5.3): title, country and brand on the navy base. */
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const p = await getProduct(slug).catch(() => null);
+  const p = await getProduct(slug).catch(fallbackAtBuild(null));
   const title = p?.title ?? "Baraton Group Co.";
   return new ImageResponse(
     (

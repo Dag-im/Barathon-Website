@@ -1,0 +1,100 @@
+# Production overlay for a VPS. Use it with the values in .env.production (scripts/gen-env.sh writes it):
+#
+#   docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# What changes: Caddy serves HTTPS for DOMAIN and redirects www; only ports 80 and 443 are published;
+# secure cookies are forced on; demo content is off; every secret must come from the env file (the :?
+# checks stop the stack from starting with an empty value); resource limits and security options.
+# Limits are suggestions for a 4 GB VPS. Total is about 2.5 GB.
+name: barathon
+
+services:
+  init-secrets:
+    environment:
+      BARATHON_MODE: production
+
+  postgres:
+    entrypoint:
+      - /bin/sh
+      - -c
+      - ". /opt/barathon/load-secrets.sh && load_barathon_secrets && exec docker-entrypoint.sh postgres -c shared_buffers=256MB -c max_connections=50"
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  minio:
+    # In production the keys come from .env.production, not from the (unused) secrets volume.
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?set MINIO_ACCESS_KEY in .env.production}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?set MINIO_SECRET_KEY in .env.production}
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+
+  minio-client:
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?set MINIO_ACCESS_KEY in .env.production}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?set MINIO_SECRET_KEY in .env.production}
+
+  api:
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: info
+      COOKIE_SECURE: "true"
+      SEED_DEMO_CONTENT: "false"
+      SWAGGER_ENABLED: "false"
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:?set PUBLIC_SITE_URL in .env.production}
+      ADMIN_URL: ${PUBLIC_SITE_URL:?set PUBLIC_SITE_URL in .env.production}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?set ALLOWED_ORIGINS in .env.production}
+      API_PUBLIC_URL: ${PUBLIC_SITE_URL:?set PUBLIC_SITE_URL in .env.production}/api/v1
+      PUBLIC_MEDIA_BASE_URL: ${PUBLIC_SITE_URL:?set PUBLIC_SITE_URL in .env.production}/media
+      REDIRECT_ALLOWED_HOSTS: ${REDIRECT_ALLOWED_HOSTS:?set REDIRECT_ALLOWED_HOSTS in .env.production}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?set MINIO_ACCESS_KEY in .env.production}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?set MINIO_SECRET_KEY in .env.production}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env.production}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER:?set PASSWORD_PEPPER in .env.production}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env.production}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env.production}
+      ADMIN_RESET_PASSWORD: ${ADMIN_RESET_PASSWORD:?set ADMIN_RESET_PASSWORD in .env.production}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?set REVALIDATE_SECRET in .env.production}
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+
+  web:
+    environment:
+      NODE_ENV: production
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?set REVALIDATE_SECRET in .env.production}
+      PREVIEW_SECRET: ${PREVIEW_SECRET:?set PREVIEW_SECRET in .env.production}
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+
+  proxy:
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env.production}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env.production}
+    # Replaces the local port mapping from docker-compose.yml.
+    ports: !override
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/caddy/Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      - ./docker/caddy/routes.caddy:/etc/caddy/routes.caddy:ro
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits:
+          memory: 128M

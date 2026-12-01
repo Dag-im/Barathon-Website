@@ -1,4 +1,10 @@
 import { test, expect } from "@playwright/test";
+import { purgeE2ERows } from "./cleanup";
+
+// Every row this file creates is named "E2E ..." and is purged after the tests (defect F11).
+test.afterAll(async () => {
+  await purgeE2ERows();
+});
 
 test.describe("contact form", () => {
   test("a valid message is sent and the visitor reaches the thank-you page", async ({ page }) => {

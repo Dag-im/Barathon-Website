@@ -33,7 +33,7 @@ export function FeaturedVideos({ videos }: { videos: VideoDto[] }) {
               </span>
               <span className="min-w-0">
                 <span className="block font-display text-base font-semibold leading-snug">{v.title}</span>
-                <span className="text-xs text-[#6B7280]">{v.sourceType === "YOUTUBE" ? "YouTube" : "Video file"}{v.brand ? ` · ${v.brand.name}` : ""}</span>
+                <span className="text-xs text-[#4B5563]">{v.sourceType === "YOUTUBE" ? "YouTube" : "Video file"}{v.brand ? ` · ${v.brand.name}` : ""}</span>
               </span>
             </button>
           </li>

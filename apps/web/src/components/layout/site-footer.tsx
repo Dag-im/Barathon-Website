@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { legalLinksOf } from "@/lib/site-legal";
 import { Phone, Mail, MapPin, ArrowRight } from "lucide-react";
 import { Logo } from "./logo";
 import { SocialIcon } from "@/components/icons/social";
@@ -18,6 +19,8 @@ export function SiteFooter({ site }: { site: SiteDto }) {
   const phones = site.channels.filter((c) => c.type === "PHONE" && c.showInFooter);
   const email = site.channels.find((c) => c.type === "EMAIL" && c.showInFooter);
   const socials = site.social.filter((s) => s.showInFooter);
+  // Published legal pages from the API (legalLinks). Nothing is rendered when the list is empty.
+  const legal = legalLinksOf(site);
   const productParent = site.menus.FOOTER_PRODUCTS.find((m) => m.children.length > 0) ?? site.menus.FOOTER_PRODUCTS[0];
   const productLinks = (productParent?.children ?? []).slice(0, 5);
   const allProducts = productParent?.viewAll ?? { label: "All products", href: "/products" };
@@ -87,11 +90,13 @@ export function SiteFooter({ site }: { site: SiteDto }) {
       <div className="border-t border-white/12">
         <div className="container-site flex flex-col gap-4 py-6 text-[13px] text-[#9CA3AF] md:flex-row md:items-center md:justify-between">
           <p>{copyright}</p>
-          <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
-            {site.menus.FOOTER_LEGAL.map((l) => (
-              <Link key={l.id} href={l.href} className="inline-flex min-h-11 items-center hover:text-white">{l.label}</Link>
-            ))}
-          </nav>
+          {legal.length ? (
+            <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
+              {legal.map((l) => (
+                <Link key={l.href} href={l.href} className="inline-flex min-h-11 items-center hover:text-white">{l.label}</Link>
+              ))}
+            </nav>
+          ) : null}
           <p className="text-[13px]">{DEVELOPER_CREDIT.text} {DEVELOPER_CREDIT.name}</p>
         </div>
       </div>

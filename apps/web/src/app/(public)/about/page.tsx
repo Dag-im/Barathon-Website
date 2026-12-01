@@ -6,10 +6,11 @@ import { PageHeader } from "@/components/layout/page-header";
 import { JsonLd } from "@/components/seo-jsonld";
 import { aboutPage, seoJsonLd } from "@/lib/seo/jsonld";
 import { absoluteUrl } from "@/lib/seo/urls";
+import { contentText, firstSentence } from "@/lib/seo/text";
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPage("about");
-  return toMetadata(page.seo);
+  return toMetadata(page.seo, { fallbackDescription: firstSentence(page.heroSubtitle) ?? firstSentence(contentText(page.blocks)) });
 }
 
 export default async function AboutPage() {

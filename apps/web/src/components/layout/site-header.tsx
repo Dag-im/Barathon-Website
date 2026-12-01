@@ -91,7 +91,7 @@ export function SiteHeader({ site }: { site: SiteDto }) {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="hidden h-11 w-60 items-center gap-2 border border-[#878F9D] bg-white px-3.5 text-start text-[#6B7280] hover:border-[#4B5563] xl:flex"
+              className="hidden h-11 w-60 items-center gap-2 border border-[#878F9D] bg-white px-3.5 text-start text-[#4B5563] hover:border-[#4B5563] xl:flex"
               aria-label="Search the site (press slash)"
             >
               <Search aria-hidden className="size-5" />

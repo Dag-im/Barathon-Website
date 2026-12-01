@@ -7,7 +7,7 @@ import { Public } from '../common/decorators/access.decorators';
 import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { CrudAdminController, crudContext } from '../common/content/crud.controller';
 import { PublishableCrud, CrudContext } from '../common/content/content-crud';
-import { assertMedia, LIVE } from '../common/content/refs';
+import { assertMedia } from '../common/content/refs';
 import { plainText, sanitizeRichText } from '../common/utils/sanitize';
 import { ApiError } from '../common/utils/errors';
 import { TagSet } from '../common/constants/revalidation-map';
@@ -19,6 +19,7 @@ import { MediaRefService } from '../media/media.refs';
 import { RedirectsService } from '../redirects/redirects.service';
 import { MediaService } from '../media/media.service';
 import { mediaOf } from '../catalogue/shared';
+import { resolveLeader } from './leader';
 
 /** Tags and paths that show the About page. Every About write revalidates them. */
 const ABOUT_TAGS: TagSet = { tags: ['pages', 'page:about', 'leadership', 'timeline'], paths: ['/about'] };
@@ -304,8 +305,7 @@ export class AboutPublicController {
   @Public()
   @Get('leadership')
   async leadership() {
-    const now = new Date();
-    const row = await this.prisma.client.leaderMessage.findFirst({ where: { isPrimary: true, ...LIVE(now) }, orderBy: { updatedAt: 'desc' } });
+    const row = await resolveLeader(this.prisma);
     const teamRows = await this.prisma.client.teamMember.findMany({ where: { status: 'PUBLISHED' }, orderBy: { sortOrder: 'asc' } });
     const media = await this.media.resolveMany([row?.photoMediaId, row?.signatureMediaId, ...teamRows.map((t) => t.photoMediaId)]);
     return {

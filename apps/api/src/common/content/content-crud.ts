@@ -13,6 +13,12 @@ import { RedirectsService } from '../../redirects/redirects.service';
 
 export type Action = 'publish' | 'unpublish' | 'schedule' | 'archive';
 
+/** 409 SLUG_TAKEN. A slug held by a trashed item is named as such so the admin knows where to look (F6). */
+export function slugTakenError(slug: string, inTrash: boolean): ApiError {
+  const message = inTrash ? 'This slug is already used by another item (possibly in the trash)' : `The slug "${slug}" is already in use`;
+  return new ApiError(409, 'SLUG_TAKEN', message);
+}
+
 /** Number of revision snapshots kept per record (backend-plan 6.4, revisions). */
 export const REVISION_LIMIT = 20;
 
@@ -196,8 +202,9 @@ export abstract class PublishableCrud<Row extends BaseRow = BaseRow> {
     if (provided) {
       if (!SLUG_PATTERN.test(provided)) throw ApiError.validation([{ field: 'slug', message: 'Slug may contain lowercase letters, digits and hyphens only' }]);
       if (RESERVED_SLUGS.has(provided)) throw new ApiError(409, 'SLUG_RESERVED', `The slug "${provided}" is reserved`);
-      const clash = await this.db.findFirst({ where: { slug: provided, deletedAt: undefined, ...(existing ? { NOT: { id: existing.id } } : {}) }, select: { id: true } });
-      if (clash) throw new ApiError(409, 'SLUG_TAKEN', `The slug "${provided}" is already in use`);
+      // deletedAt: undefined includes trashed rows: a slug held by a trashed item is still taken (F6).
+      const clash = await this.db.findFirst({ where: { slug: provided, deletedAt: undefined, ...(existing ? { NOT: { id: existing.id } } : {}) }, select: { id: true, deletedAt: true } });
+      if (clash) throw slugTakenError(provided, clash.deletedAt != null);
       return provided;
     }
     if (existing) return undefined;

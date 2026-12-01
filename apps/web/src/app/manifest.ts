@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
 import { getSite } from "@/lib/api/public";
+import { fallbackAtBuild } from "@/lib/api/build";
 
 /** Web app manifest for icons and theme colour only (plan 4 / design 10.4). */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const site = await getSite().catch(() => null);
+  const site = await getSite().catch(fallbackAtBuild(null));
   return {
     name: site?.siteName ?? "Baraton Group Co.",
     short_name: "Baraton",

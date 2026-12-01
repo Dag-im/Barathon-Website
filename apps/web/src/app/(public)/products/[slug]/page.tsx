@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getProduct, getSite, getSlugs } from "@/lib/api/public";
 import { ApiError } from "@/lib/api/errors";
 import { toMetadata } from "@/lib/seo/metadata";
+import { firstSentence, htmlToText } from "@/lib/seo/text";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { RichHtml } from "@/components/content/rich-html";
 import { SpecTable } from "@/components/content/spec-table";
@@ -21,7 +22,14 @@ import { primaryEmail, primaryPhone } from "@/lib/site-contact";
 import { formatBytes } from "@/lib/utils/format";
 import { Download, Phone, MessageCircle, FileText } from "lucide-react";
 
-/** Prerender the known slugs at build time; unknown slugs render on demand and are cached (ISR). */
+/**
+ * Known slugs are prerendered when the API is reachable at build time. When it is not (the Docker image build),
+ * generateStaticParams returns [] and every slug renders on its first request, then stays cached for `revalidate` seconds.
+ * A failed regeneration keeps serving the last good page (see lib/api/client.ts).
+ */
+export const dynamicParams = true;
+export const revalidate = 3600;
+
 export async function generateStaticParams() {
   const list = await getSlugs("products").catch(() => null);
   return (list?.data ?? []).map((x) => ({ slug: x.slug }));
@@ -33,7 +41,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const p = await getProduct(slug).catch(() => null);
-  return p ? toMetadata(p.seo) : { title: "Product not found" };
+  return p ? toMetadata(p.seo, { fallbackImagePath: `/products/${encodeURIComponent(slug)}/opengraph-image`, fallbackDescription: firstSentence(p.shortDescription) ?? firstSentence(htmlToText(p.contentHtml)) }) : { title: "Product not found" };
 }
 
 export default async function ProductPage({ params }: Props) {
@@ -135,10 +143,10 @@ export default async function ProductPage({ params }: Props) {
               <h2 className="t-h2 text-foreground">Overview</h2>
               {p.contentHtml ? <RichHtml html={p.contentHtml} className="mt-6" /> : <p className="mt-6 text-[#4B5563]">{p.shortDescription}</p>}
               <dl className="mt-10 grid grid-cols-2 gap-4 border-t-2 border-[#111827] pt-6 text-[15px] sm:grid-cols-4">
-                {p.brand ? <div><dt className="eyebrow !text-[11px] !text-[#6B7280]">Brand</dt><dd className="mt-1 font-semibold">{p.brand.name}</dd></div> : null}
-                {p.country?.name ? <div><dt className="eyebrow !text-[11px] !text-[#6B7280]">Origin</dt><dd className="mt-1 font-semibold">{p.country.name}</dd></div> : null}
-                {p.category ? <div><dt className="eyebrow !text-[11px] !text-[#6B7280]">Category</dt><dd className="mt-1 font-semibold">{p.category.name}</dd></div> : null}
-                {p.partNumber ? <div><dt className="eyebrow !text-[11px] !text-[#6B7280]">Part number</dt><dd className="mt-1 font-semibold">{p.partNumber}</dd></div> : null}
+                {p.brand ? <div><dt className="eyebrow !text-[11px] !text-[#4B5563]">Brand</dt><dd className="mt-1 font-semibold">{p.brand.name}</dd></div> : null}
+                {p.country?.name ? <div><dt className="eyebrow !text-[11px] !text-[#4B5563]">Origin</dt><dd className="mt-1 font-semibold">{p.country.name}</dd></div> : null}
+                {p.category ? <div><dt className="eyebrow !text-[11px] !text-[#4B5563]">Category</dt><dd className="mt-1 font-semibold">{p.category.name}</dd></div> : null}
+                {p.partNumber ? <div><dt className="eyebrow !text-[11px] !text-[#4B5563]">Part number</dt><dd className="mt-1 font-semibold">{p.partNumber}</dd></div> : null}
               </dl>
             </div>
             {p.specs.length ? (
@@ -153,7 +161,7 @@ export default async function ProductPage({ params }: Props) {
                 <ul className="mt-6 divide-y divide-[#E5E7EB] border border-[#E5E7EB] bg-white">
                   {documents.map((d) => (
                     <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                      <span className="flex items-center gap-3 font-medium"><FileText aria-hidden className="size-5 text-[#843C40]" />{d.title}{d.sizeBytes ? <span className="text-sm font-normal text-[#6B7280]">{formatBytes(d.sizeBytes)}</span> : null}</span>
+                      <span className="flex items-center gap-3 font-medium"><FileText aria-hidden className="size-5 text-[#843C40]" />{d.title}{d.sizeBytes ? <span className="text-sm font-normal text-[#4B5563]">{formatBytes(d.sizeBytes)}</span> : null}</span>
                       <a href={d.downloadUrl} className="inline-flex items-center gap-2 text-[#0D5380] hover:underline" download>
                         <Download aria-hidden className="size-4" />Download PDF<span className="sr-only"> {d.title}</span>
                       </a>

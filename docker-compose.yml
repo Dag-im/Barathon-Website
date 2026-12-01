@@ -1,0 +1,224 @@
+# Barathon Trading: local stack.
+#
+#   docker compose up --build          (works with no .env file)
+#   http://localhost:8080              public site
+#   http://localhost:8080/admin        admin (credentials: sh scripts/show-credentials.sh)
+#
+# Production adds docker-compose.prod.yml (see docs/deployment/vps.md).
+# Port 8080 is the only published port. Database and MinIO are on the internal "backend" network.
+name: barathon
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  # One-shot. Creates the generated secrets in the "secrets" volume on the first run.
+  init-secrets:
+    image: node:22-slim
+    network_mode: none
+    restart: "no"
+    logging: *logging
+    command: ["node", "/init/init-secrets.mjs"]
+    environment:
+      BARATHON_MODE: local
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@barathon.local}
+    volumes:
+      - secrets:/secrets
+      - ./docker/init/init-secrets.mjs:/init/init-secrets.mjs:ro
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      init-secrets:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-barathon}
+      POSTGRES_DB: ${POSTGRES_DB:-barathon}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - ". /opt/barathon/load-secrets.sh && load_barathon_secrets && exec docker-entrypoint.sh postgres"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - secrets:/secrets:ro
+      - ./docker/init/load-secrets.sh:/opt/barathon/load-secrets.sh:ro
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  minio:
+    image: ${MINIO_IMAGE:-bitnamilegacy/minio:2025.7.23-debian-12-r0}
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      init-secrets:
+        condition: service_completed_successfully
+    environment:
+      MINIO_DEFAULT_BUCKETS: ${MINIO_BUCKET_PUBLIC:-public-media},${MINIO_BUCKET_PRIVATE:-private-docs}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - ". /opt/barathon/load-secrets.sh && load_barathon_secrets && export MINIO_ROOT_USER=$${MINIO_ROOT_USER:-$$MINIO_ACCESS_KEY} MINIO_ROOT_PASSWORD=$${MINIO_ROOT_PASSWORD:-$$MINIO_SECRET_KEY} && exec /opt/bitnami/scripts/minio/entrypoint.sh /opt/bitnami/scripts/minio/run.sh"
+    volumes:
+      - minio-data:/bitnami/minio/data
+      - secrets:/secrets:ro
+      - ./docker/init/load-secrets.sh:/opt/barathon/load-secrets.sh:ro
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: barathon-api:${BARATHON_TAG:-local}
+    init: true
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      init-secrets:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      TRUST_PROXY: "1"
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SEED_DEMO_CONTENT: ${SEED_DEMO_CONTENT:-true}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:${HTTP_PORT:-8080}}
+      ADMIN_URL: ${PUBLIC_SITE_URL:-http://localhost:${HTTP_PORT:-8080}}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-${PUBLIC_SITE_URL:-http://localhost:${HTTP_PORT:-8080}}}
+      API_PUBLIC_URL: ${PUBLIC_SITE_URL:-http://localhost:${HTTP_PORT:-8080}}/api/v1
+      PUBLIC_MEDIA_BASE_URL: ${PUBLIC_SITE_URL:-http://localhost:${HTTP_PORT:-8080}}/media
+      REDIRECT_ALLOWED_HOSTS: ${REDIRECT_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DATABASE_URL: ${DATABASE_URL:-}
+      POSTGRES_USER: ${POSTGRES_USER:-barathon}
+      POSTGRES_DB: ${POSTGRES_DB:-barathon}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      STORAGE_DRIVER: minio
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: "9000"
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-}
+      MINIO_BUCKET_PUBLIC: ${MINIO_BUCKET_PUBLIC:-public-media}
+      MINIO_BUCKET_PRIVATE: ${MINIO_BUCKET_PRIVATE:-private-docs}
+      FFMPEG_PATH: /usr/bin/ffmpeg
+      SEED_SOURCE_DIR: /app/docs/source
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER:-}
+      ADMIN_RESET_PASSWORD: ${ADMIN_RESET_PASSWORD:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@barathon.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      WEB_REVALIDATE_URL: http://web:3000/api/revalidate
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:-}
+    volumes:
+      - secrets:/secrets:ro
+    networks: [edge, backend]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:${HTTP_PORT:-8080}}
+        NEXT_PUBLIC_MEDIA_BASE_URL: ${PUBLIC_SITE_URL:-http://localhost:${HTTP_PORT:-8080}}/media
+        NEXT_PUBLIC_ENABLE_INDEXING: ${ENABLE_INDEXING:-false}
+    image: barathon-web:${BARATHON_TAG:-local}
+    init: true
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      init-secrets:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    environment:
+      API_INTERNAL_URL: http://api:4000
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:-}
+      PREVIEW_SECRET: ${PREVIEW_SECRET:-}
+    volumes:
+      - secrets:/secrets:ro
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  # The only service with a published port. Serves everything on HTTP_PORT.
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    ports:
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./docker/caddy/Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - ./docker/caddy/routes.caddy:/etc/caddy/routes.caddy:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:2019/config/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+  # Backup and restore helper. Not started by "up"; scripts run it with --profile tools.
+  minio-client:
+    image: ${MINIO_CLIENT_IMAGE:-bitnamilegacy/minio-client:2025.7.21-debian-12-r2}
+    profiles: [tools]
+    restart: "no"
+    networks: [backend]
+    environment:
+      MINIO_BUCKET_PUBLIC: ${MINIO_BUCKET_PUBLIC:-public-media}
+      MINIO_BUCKET_PRIVATE: ${MINIO_BUCKET_PRIVATE:-private-docs}
+    volumes:
+      - secrets:/secrets:ro
+      - ./docker/init/load-secrets.sh:/opt/barathon/load-secrets.sh:ro
+
+networks:
+  # Reachable from the host only through proxy. Web and API talk over "edge".
+  edge: {}
+  # No route to the internet. Holds the database, MinIO and the backup helper.
+  backend:
+    internal: true
+
+volumes:
+  secrets:
+  postgres-data:
+  minio-data:
+  caddy-data:
+  caddy-config:

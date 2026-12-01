@@ -13,8 +13,16 @@ import { formatDate } from "@/lib/utils/format";
 import { JsonLd } from "@/components/seo-jsonld";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { seoJsonLd } from "@/lib/seo/jsonld";
+import { firstSentence, htmlToText } from "@/lib/seo/text";
 
-/** Prerender the known slugs at build time; unknown slugs render on demand and are cached (ISR). */
+/**
+ * Known slugs are prerendered when the API is reachable at build time. When it is not (the Docker image build),
+ * generateStaticParams returns [] and every slug renders on its first request, then stays cached for `revalidate` seconds.
+ * A failed regeneration keeps serving the last good page (see lib/api/client.ts).
+ */
+export const dynamicParams = true;
+export const revalidate = 600;
+
 export async function generateStaticParams() {
   const list = await getSlugs("posts").catch(() => null);
   return (list?.data ?? []).map((x) => ({ slug: x.slug }));
@@ -26,7 +34,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const p = await getPost(slug).catch(() => null);
-  return p ? toMetadata(p.seo) : { title: "Article not found" };
+  return p ? toMetadata(p.seo, { fallbackDescription: firstSentence(p.excerpt) ?? firstSentence(htmlToText(p.bodyHtml)) }) : { title: "Article not found" };
 }
 
 export default async function PostPage({ params }: Props) {

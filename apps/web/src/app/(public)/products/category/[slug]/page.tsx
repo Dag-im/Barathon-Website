@@ -9,6 +9,8 @@ import { Pagination } from "@/components/content/pagination";
 import { StatusEmpty } from "@/components/content/status-empty";
 import { PAGE_SIZES } from "@/lib/constants";
 import { toMetadata } from "@/lib/seo/metadata";
+import { firstSentence } from "@/lib/seo/text";
+import { absoluteUrl } from "@/lib/seo/urls";
 import { JsonLd } from "@/components/seo-jsonld";
 import { seoJsonLd } from "@/lib/seo/jsonld";
 import { pageParam, type SearchParams } from "@/lib/query-params";
@@ -26,8 +28,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const cat = await getCategory(slug).catch(() => null);
   if (!cat) return { title: "Category not found" };
-  if (cat.seo) return toMetadata(cat.seo);
-  return { title: { absolute: `${cat.name} | Products | Baraton Group Co.` }, description: cat.description ?? undefined, alternates: { canonical: `/products/category/${slug}` } };
+  const fallbackDescription = firstSentence(cat.description ?? null);
+  if (cat.seo) return toMetadata(cat.seo, { fallbackDescription });
+  const title = `${cat.name} | Products | Baraton Group Co.`;
+  const image = absoluteUrl("/opengraph-image");
+  return {
+    title: { absolute: title },
+    description: cat.description ?? undefined,
+    alternates: { canonical: `/products/category/${slug}` },
+    openGraph: { title, description: cat.description ?? undefined, type: "website", images: [{ url: image, width: 1200, height: 630, alt: cat.name }] },
+    twitter: { card: "summary_large_image", title, description: cat.description ?? undefined, images: [image] },
+  };
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {

@@ -16,8 +16,16 @@ import { videoObject } from "@/lib/seo/jsonld";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { Check, ArrowUpRight } from "lucide-react";
 import { seoJsonLd } from "@/lib/seo/jsonld";
+import { firstSentence, htmlToText } from "@/lib/seo/text";
 
-/** Prerender the known slugs at build time; unknown slugs render on demand and are cached (ISR). */
+/**
+ * Known slugs are prerendered when the API is reachable at build time. When it is not (the Docker image build),
+ * generateStaticParams returns [] and every slug renders on its first request, then stays cached for `revalidate` seconds.
+ * A failed regeneration keeps serving the last good page (see lib/api/client.ts).
+ */
+export const dynamicParams = true;
+export const revalidate = 3600;
+
 export async function generateStaticParams() {
   const list = await getSlugs("brands").catch(() => null);
   return (list?.data ?? []).map((x) => ({ slug: x.slug }));
@@ -29,7 +37,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const b = await getBrand(slug).catch(() => null);
-  return b ? toMetadata(b.seo) : { title: "Brand not found" };
+  return b ? toMetadata(b.seo, { fallbackDescription: firstSentence(htmlToText(b.descriptionHtml)) ?? firstSentence(b.shortDescription) }) : { title: "Brand not found" };
 }
 
 export default async function BrandPage({ params }: Props) {

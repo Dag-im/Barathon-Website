@@ -38,16 +38,60 @@ Swagger UI at `/api/docs` (when `SWAGGER_ENABLED=true`), OpenAPI JSON at `/api/v
 | `seed` | Imports the legacy content from `docs/source` (idempotent, see below). Writes `apps/api/seed-report.json`. |
 | `seed:assets` | Downloads the legacy images from allow-listed hosts and stores them in MinIO. Failures are recorded in the report and the command still exits 0. |
 | `db:check` | Row counts for the main tables. |
+| `bootstrap` | Idempotent start-up for every container start: migrations, MinIO buckets, seed when the database is empty, primary leader message and legal pages, first administrator when none exists. See "Start-up and bootstrap". Flags: `--skip-migrate`. |
+| `db:clean-test-data` | Deletes rows created by the E2E and QA runs (names, titles, slugs or emails starting with `E2E`, `QA`, `e2e-` or `qa-`). Refuses `NODE_ENV=production`. `--dry-run` only counts. |
 
 Bootstrap without the CLI: set `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD`, then run
 `seed`. The account is created only when no user exists, with `mustChangePassword=true`. Remove
 both variables after the first start.
 
+## Start-up and bootstrap
+
+`node dist/cli.js bootstrap` (`pnpm --filter api bootstrap`) is the start-up contract for the Docker
+local mode and production containers. It is safe on every start and does, in order:
+
+1. Runs `prisma migrate deploy` (the Prisma CLI shipped with the API, schema `prisma/schema.prisma`).
+   Skipped with `--skip-migrate` or `DB_AUTO_MIGRATE=false`. A failed migration stops the command with exit 1.
+2. With `STORAGE_DRIVER=minio`, creates `MINIO_BUCKET_PUBLIC` and `MINIO_BUCKET_PRIVATE` and the public-read
+   policy for `media/*`, retrying for up to about 2 minutes while MinIO starts. If MinIO is still unreachable,
+   it warns and continues; the API keeps retrying in the background.
+3. Seeds the legacy content when the database is empty (no page, product, brand, service or post). The seed
+   honours `SEED_DEMO_CONTENT`.
+4. Restores the primary leader message when no published primary exists (see "About content"). Only the flag
+   moves; edited text is kept.
+5. Creates the first administrator when no user exists, from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Without
+   `ADMIN_PASSWORD` a 24-character password is generated and printed ONCE to stdout, between two rule lines,
+   and the account must change it at first sign-in. An existing administrator is never changed.
+
+It ends with one line, `bootstrap complete: {...}`, showing what happened (`migrations`, `storage`, `seeded`,
+`admin`). A second run on the same database changes nothing.
+
+Docker Compose or the container entrypoint should run `node dist/cli.js bootstrap` before `node dist/main.js`.
+`docker-entrypoint.sh` runs `prisma migrate deploy` itself when `DB_AUTO_MIGRATE` is not `false`; running it
+again inside `bootstrap` is harmless.
+
+### Local Docker mode
+
+Local containers serve the site on `http://localhost:<port>` with `NODE_ENV=production`. Set:
+
+- `PUBLIC_SITE_URL`, `ADMIN_URL` and `ALLOWED_ORIGINS` to that origin (or a list). The CORS and CSRF origin checks accept
+  `ALLOWED_ORIGINS` plus `PUBLIC_SITE_URL` and `ADMIN_URL`.
+- `COOKIE_SECURE=false`. Cookies are then set without `Secure` and without the `__Host-`/`__Secure-` prefixes, so
+  they work over plain http. An explicit `COOKIE_SECURE=false` is refused when `PUBLIC_SITE_URL` starts with `https`.
+- `STORAGE_DRIVER=minio` (the memory driver is refused in production).
+- `SEED_DEMO_CONTENT=true` for a complete demo (published Privacy Policy and Terms of Service templates, footer legal
+  menu). Without it the legal pages stay drafts and the site hides the consent link and footer legal links.
+
+`GET /api/v1/health/ready` answers 200 only when the database answers and the MinIO buckets exist. The `info` object
+reports `database` and `storage` (`up` or `down`). It is 503 while MinIO is unreachable, and the readiness probe
+retries bucket creation each time it runs.
+
 ## Environment variables
 
 All variables are validated at boot (zod). Missing or invalid values stop the process with a list
 of problems. In `NODE_ENV=production` the process also refuses placeholder secrets
-(`change-me`, `placeholder`, `example.com`), `COOKIE_SECURE=false` and `ALLOW_BEARER=true`.
+(`change-me`, `placeholder`, `example.com`), `ALLOW_BEARER=true` and the memory driver. `COOKIE_SECURE=false`
+is refused for an https `PUBLIC_SITE_URL` in every mode; over plain http (local Docker mode) it is allowed.
 The full list with comments is in `.env.example`. The important ones:
 
 | Variable | Notes |
@@ -55,11 +99,13 @@ The full list with comments is in `.env.example`. The important ones:
 | `DATABASE_URL` | PostgreSQL connection string. |
 | `JWT_ACCESS_SECRET`, `PASSWORD_PEPPER` | At least 32 characters. Rotating the pepper invalidates existing password hashes. |
 | `ADMIN_RESET_PASSWORD` | The constant that forgot-password resets to. At least 12 characters. See below. |
-| `ALLOWED_ORIGINS` | Exact origins allowed by CORS and by the CSRF origin check. |
+| `ALLOWED_ORIGINS` | Exact origins allowed by CORS and by the CSRF origin check. `PUBLIC_SITE_URL` and `ADMIN_URL` are always accepted as well. |
 | `TRUST_PROXY` | Number of reverse proxies in front of the API (default 1). See "Production proxy requirements". |
-| `COOKIE_SECURE` | `true` in production. Enables the `__Host-bt_at` and `__Secure-` cookie prefixes. |
+| `COOKIE_SECURE` | Unset: `true` when `PUBLIC_SITE_URL` is https, otherwise `false`. `false` is refused for an https site. `true` enables the `__Host-bt_at` and `__Secure-` cookie prefixes. |
+| `SEED_DEMO_CONTENT` | `true` publishes the legal template pages and adds them to the footer legal menu when seeding (default `false`: drafts). |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First administrator for `bootstrap`, used only when no user exists. An empty password is generated and printed once. |
 | `STORAGE_DRIVER` | `minio` (default) or `memory`. `memory` keeps uploads in process memory, so the API runs without MinIO for local work. Uploads are lost on restart. Refused when `NODE_ENV=production`. `/health/ready` reports the store as up. |
-| `MINIO_*`, `MINIO_BUCKET_PUBLIC`, `MINIO_BUCKET_PRIVATE` | Object storage (used when `STORAGE_DRIVER=minio`). Buckets and the anonymous-read policy for `media/*` are created at boot. |
+| `MINIO_*`, `MINIO_BUCKET_PUBLIC`, `MINIO_BUCKET_PRIVATE` | Object storage (used when `STORAGE_DRIVER=minio`). Buckets and the anonymous-read policy for `media/*` are created at boot, retrying while MinIO starts. `/health/ready` is 503 until they exist. |
 | `PUBLIC_MEDIA_BASE_URL` | Public base for media URLs (the proxy maps `/media/*` to the public bucket, see "Media"). |
 | `MESSAGE_RETENTION_DAYS` | Contact messages and their notes older than this are purged once a day (default 365). Each purge writes one audit entry. |
 | `MAX_IMAGE_UPLOAD_MB`, `MAX_VIDEO_UPLOAD_MB` (200), `MAX_DOCUMENT_UPLOAD_MB` | Upload limits per kind. |
@@ -106,6 +152,9 @@ and `totpLastStep` columns exist so it can be added later without a migration.
 
 Every resource is documented in `docs/plan/backend-plan.md`. Summary:
 
+- `GET /public/site` includes `legalLinks: [{ label, href }]`, in the order Privacy Policy, Terms of Service. It lists
+  only pages whose status is PUBLISHED and due (`href` is `/privacy-policy` or `/terms-of-service`). The web hides
+  the consent link and the footer legal links when a page is not in this array.
 - Public: `/public/site`, `/public/ui-strings`, `/public/menus[/:location]`, `/public/pages[/:slug]`,
   `/public/leadership` (primary leader message and team), `/public/timeline`
   (`home`, `about` and custom pages with resolved blocks and `tabNav`), `/public/products`
@@ -140,7 +189,10 @@ Every resource is documented in `docs/plan/backend-plan.md`. Summary:
 - Slugs are optional on create and update for categories, brands, services, FAQ groups, posts,
   post categories, products, pages and subsidiaries. A slug that is omitted, `null` or empty is
   generated from the title or name and suffixed (`-2`, `-3`) on collision. A slug typed by hand that is
-  taken is `409 SLUG_TAKEN`.
+  taken is `409 SLUG_TAKEN`. A slug held by a trashed item is `409 SLUG_TAKEN` too, with the message "This slug
+  is already used by another item (possibly in the trash)". A unique-index race on a slug is the same error.
+- Publishing a page with no visible block is `422 PAGE_EMPTY` with the message "Add at least one visible section
+  before publishing" and a `details` entry on `blocks` carrying `code: PAGE_EMPTY`.
 - Revisions: every create and every change that alters the DTO stores a snapshot. The last 20 are
   kept per record. `GET /admin/{resource}/:id/revisions` lists them and
   `POST /admin/{resource}/:id/revisions/:revisionId/restore` writes a snapshot back as a new
@@ -306,6 +358,15 @@ from the limiter when it knows the window, and is 60 otherwise.
 Choosing the reset constant as the new password returns `422 PASSWORD_IS_DEFAULT` with the message
 "Choose a password different from the default password". This applies to every password change.
 
+## Test data cleanup
+
+`pnpm --filter api db:clean-test-data -- --dry-run` lists the rows the cleanup would delete. Without the flag it
+deletes them in one transaction: videos, products (with their images), brands, categories, services, news posts,
+FAQ groups, testimonials, leader messages, subsidiaries, pages, redirects, contact messages, media and users, whose
+name, title, slug, email or original file name starts with `E2E`, `QA`, `e2e-` or `qa-` (case-sensitive). Trashed rows
+are included. Media still attached to a real product is detached first. The command refuses `NODE_ENV=production` and
+never removes the last administrator.
+
 ## Lint and types
 
 `pnpm --filter api lint` runs ESLint 9 with typescript-eslint (flat config in `eslint.config.mjs`,
@@ -320,7 +381,8 @@ TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/barathon_test \
   pnpm --filter api test:e2e                  # e2e suites; applies migrations, truncates between files
 ```
 
-The e2e suites use an in-memory object store in place of MinIO. They cover authentication
+The e2e suites use an in-memory object store in place of MinIO. `test/bootstrap-and-content.e2e-spec.ts` covers the
+leader fallback, SEO descriptions, legal pages, PAGE_EMPTY, SLUG_TAKEN in the trash, the cleanup and `bootstrap`. They cover authentication
 (login, lockout, refresh rotation, race and reuse, CSRF, origin, the constant-password reset and
 forced change, logout), catalogue CRUD and slug rules, the YouTube parser, image and video
 upload with range streaming, the contact pipeline, the site bootstrap and sitemap, page blocks, and
@@ -330,12 +392,18 @@ the legacy seed with idempotency.
 
 `apps/api/Dockerfile` builds from the repository root (`docker build -f apps/api/Dockerfile .`).
 It runs as the non-root `node` user and applies migrations before starting, unless
-`DB_AUTO_MIGRATE=false`. The image was not built in this environment, so it is untested.
+`DB_AUTO_MIGRATE=false`. See "Start-up and bootstrap" for the `bootstrap` command that the container should
+run on every start, and "Local Docker mode" for the environment it needs.
 
 ## Known differences from the plan
 
 - Timeline entries use a visibility flag (`visible`) instead of the publish workflow. The admin
   publish and unpublish routes set that flag. `schedule` and `archive` answer `409`.
+- The About leader message (`GET /public/leadership` and the LEADER_MESSAGE block): the published primary wins;
+  without one the first published message by `sortOrder` is used, so the section is not blank.
+- SEO descriptions without an explicit meta description come from the first sentence of the entity text, trimmed to 155
+  characters: the About leader message and mission/vision text, the category description (or "Browse our <name> range
+  from Baraton Group Co."), the news excerpt. The home page title is the site name alone; other pages use the title template.
 - Stats, hero slides and team members have no admin CRUD in this build. `GET /public/leadership`
   returns the published team members, which are seeded or written directly in the database.
 

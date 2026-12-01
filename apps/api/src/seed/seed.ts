@@ -11,6 +11,7 @@ import { parseYouTube } from '../catalogue/youtube';
 import { PasswordService } from '../auth/password.service';
 import { AuditService } from '../audit/audit.service';
 import { clean, country, paragraphsToHtml, TextFix, escapeHtml } from './text';
+import { ensureLegalPages, restoreLeaderPrimary } from './leader-and-legal';
 
 const SOURCE = process.env.SEED_SOURCE_DIR ?? resolve(__dirname, '..', '..', '..', '..', 'docs', 'source');
 const REPORT_PATH = resolve(process.cwd(), 'seed-report.json');
@@ -75,7 +76,17 @@ const PRINCIPAL = new Set(['67e8f5735d8bb94eec4cdf2e', '67e8f5735d8bb94eec4cdf2f
 
 const SIX_YOUTUBE_IDS = ['AJSPVh_fCoY', 'C8uXNLChKuo', 'gnwQx7AC2ws', 'pyoNPfUgJJo', 'q9M_eFAnwPs', 'uQlNhObyLu8'];
 
-export async function seedAll(prisma: PrismaService, settings: SettingsService, nav: NavigationService, password: PasswordService, audit: AuditService, opts: { adminEmail?: string; adminName?: string; adminPassword?: string; report?: SeedReport }) {
+/** Page-specific description of the About page (under 155 characters), used when no SEO row exists. */
+export const ABOUT_META_DESCRIPTION = 'Since 2007, Baraton Group Co. has supplied rock drilling, compressed air, filtration and construction equipment in Ethiopia.';
+
+export async function seedAll(
+  prisma: PrismaService,
+  settings: SettingsService,
+  nav: NavigationService,
+  password: PasswordService,
+  audit: AuditService,
+  opts: { adminEmail?: string; adminName?: string; adminPassword?: string; demoContent?: boolean; report?: SeedReport },
+) {
   const db = prisma.client;
   const report = opts.report ?? newReport();
   const fixes = report.typoFixes;
@@ -336,6 +347,8 @@ export async function seedAll(prisma: PrismaService, settings: SettingsService, 
     bump(report, 'leaderMessages');
     report.notes.push('CEO name and photo are not in the source; left empty for the admin.');
   }
+  // Keeps the About page populated when the flagged primary was cleared or unpublished (F1). Idempotent.
+  if (await restoreLeaderPrimary(prisma)) report.notes.push('No published primary leader message existed; the primary flag was restored.');
   if (!(await db.coreValue.count())) {
     for (const [i, t] of MISSION.entries()) await db.coreValue.create({ data: { group: CoreValueGroup.MISSION, title: t, sortOrder: i, status: ContentStatus.PUBLISHED } });
     for (const [i, t] of ['Excellence', 'Integrity and business ethics', 'Customer satisfaction', 'Trust, openness and respect'].entries()) {
@@ -419,18 +432,18 @@ export async function seedAll(prisma: PrismaService, settings: SettingsService, 
     });
     bump(report, 'pages');
   }
-  for (const [slug, title] of [['privacy-policy', 'Privacy Policy'], ['terms-of-service', 'Terms of Service']] as const) {
-    if (await db.page.findFirst({ where: { slug } })) continue;
-    await db.page.create({
-      data: {
-        slug,
-        title,
-        status: ContentStatus.DRAFT,
-        blocks: { create: [{ type: 'RICH_TEXT', sortOrder: 0, data: { html: '<p>Placeholder text. Replace with the approved wording before publishing.</p>' } }] },
-      },
+  const aboutRow = await db.page.findFirst({ where: { key: 'about' }, select: { id: true } });
+  if (aboutRow) {
+    await db.seoMeta.upsert({
+      where: { entityType_entityId: { entityType: EntityType.PAGE, entityId: aboutRow.id } },
+      create: { entityType: EntityType.PAGE, entityId: aboutRow.id, metaDescription: ABOUT_META_DESCRIPTION },
+      update: {},
     });
-    bump(report, 'pages');
   }
+  // Legal pages: drafts with placeholder text, or published templates when SEED_DEMO_CONTENT is on (F5).
+  const legal = await ensureLegalPages(prisma, nav, !!opts.demoContent);
+  for (let n = 0; n < legal.created; n += 1) bump(report, 'pages');
+  if (legal.published.length) report.notes.push(`Legal template pages published for the demo: ${legal.published.join(', ')}.`);
 
   // --- navigation ---------------------------------------------------------------------
   const menuEmpty = async (loc: MenuLocation) => (await db.menuItem.count({ where: { menu: { location: loc } } })) === 0;

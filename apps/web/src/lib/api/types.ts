@@ -76,6 +76,8 @@ export interface SiteDto {
   channels: { id: UUID; type: "PHONE" | "EMAIL" | "WHATSAPP" | "FAX"; label: string | null; value: string; displayValue: string; href: string; showOnContactPage: boolean; showInFooter: boolean; showInHeader: boolean }[];
   offices: { id: UUID; name: string; isPrimary: boolean; lines: string[]; city: string; countryName: string; latitude: number | null; longitude: number | null; mapEmbedUrl: string | null; openingHours: { days: string; open: string; close: string }[] | null }[];
   menus: Record<"HEADER" | "FOOTER_QUICK" | "FOOTER_PRODUCTS" | "FOOTER_LEGAL", MenuItemDto[]>;
+  /** Published legal pages only (API). Optional so the site renders while an older API is still deployed. */
+  legalLinks?: { label: string; href: string }[];
   uiStrings: Record<string, string>;
 }
 
@@ -106,6 +108,7 @@ export interface VideoDto {
   sizeBytes?: number | null;
   /** Publication date when the API provides it (used for VideoObject uploadDate). */
   publishedAt?: ISODate | null;
+  createdAt?: ISODate | null;
   /** The API's own VideoObject node, when present. */
   jsonLd?: Record<string, unknown> | null;
   updatedAt?: ISODate | null;

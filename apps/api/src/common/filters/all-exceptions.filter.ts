@@ -87,9 +87,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
         code = 'NOT_FOUND';
         message = 'Resource not found';
       } else if (exception.code === 'P2002') {
+        // A unique slug that another request took between the check and the write is the same conflict as SLUG_TAKEN.
+        const target = (exception.meta as { target?: unknown } | undefined)?.target;
+        const onSlug = Array.isArray(target) ? target.includes('slug') : typeof target === 'string' && target.includes('slug');
         status = 409;
-        code = 'CONFLICT';
-        message = 'A unique value already exists';
+        code = onSlug ? 'SLUG_TAKEN' : 'CONFLICT';
+        message = onSlug ? 'This slug is already used by another item (possibly in the trash)' : 'A unique value already exists';
       } else if (exception.code === 'P2023') {
         // Malformed identifier in the path (for example a non-UUID id): nothing can match it.
         status = 404;

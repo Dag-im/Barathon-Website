@@ -19,8 +19,8 @@ import { SeoService } from '../seo/seo.service';
 import { MediaRefService } from '../media/media.refs';
 import { RedirectsService } from '../redirects/redirects.service';
 import { MediaService } from '../media/media.service';
-import { mediaOf, trimText } from '../catalogue/shared';
-import { buildSeo } from '../catalogue/seo-public';
+import { mediaOf } from '../catalogue/shared';
+import { buildSeo, descriptionFromCandidates } from '../catalogue/seo-public';
 import { postCards, readingMinutes } from './posts.read';
 
 // ---------------------------------------------------------------- posts
@@ -181,7 +181,7 @@ export class PostsService extends PublishableCrud<any> {
     const seo = await buildSeo(this.prisma, this.media, {
       seo: seoRow as any,
       fallbackTitle: row.title,
-      fallbackDescription: trimText(row.excerpt, 160),
+      fallbackDescription: descriptionFromCandidates(row.excerpt, row.bodyHtml),
       path: `/news/${row.slug}`,
       type: 'article',
       image: mediaOf(media, row.coverMediaId),

@@ -1,0 +1,28 @@
+# Build context rules for apps/api/Dockerfile (context = repository root).
+# BuildKit reads this file because it sits next to the Dockerfile. Keep it a denylist of the root.
+**/.git
+.git
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+**/*.log
+**/.DS_Store
+**/.env
+**/.env.*
+!**/.env.example
+**/seed-report.json
+**/assets-manifest.json
+apps/web/*
+!apps/web/package.json
+apps/api/test
+apps/api/.dockerignore
+docs/*
+!docs/source
+backups
+scripts
+docker-compose*.yml
+.github

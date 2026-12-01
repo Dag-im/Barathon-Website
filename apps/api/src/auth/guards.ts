@@ -82,7 +82,7 @@ export class SecurityGuard implements CanActivate {
     } catch {
       throw new ApiError(403, 'FORBIDDEN', 'Origin is not allowed');
     }
-    if (!this.config.env.ALLOWED_ORIGINS.includes(host)) {
+    if (!this.config.allowedOrigins.includes(host)) {
       throw new ApiError(403, 'FORBIDDEN', 'Origin is not allowed');
     }
   }

@@ -1,0 +1,47 @@
+# Production: automatic HTTPS for DOMAIN (Let's Encrypt), www redirects to the apex, HSTS and
+# security headers, JSON access logs on stdout. Routes are in routes.caddy.
+# Requires DNS A (and AAAA if used) records for DOMAIN and www.DOMAIN pointing at this server,
+# and ports 80 and 443 open to the internet.
+{
+	email {$ACME_EMAIL}
+	admin localhost:2019
+}
+
+{$DOMAIN} {
+	log {
+		output stdout
+		format json
+	}
+	encode zstd gzip {
+		match {
+			header Content-Type text/*
+			header Content-Type application/json
+			header Content-Type application/javascript
+			header Content-Type application/xml
+			header Content-Type image/svg+xml
+		}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+
+	# The OpenAPI document and Swagger UI are not published on the internet.
+	@docs path /api/docs /api/docs/* /api/v1/openapi.json
+	respond @docs 404
+
+	import routes.caddy
+}
+
+www.{$DOMAIN} {
+	log {
+		output stdout
+		format json
+	}
+	header Strict-Transport-Security "max-age=31536000"
+	redir https://{$DOMAIN}{uri} permanent
+}

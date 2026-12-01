@@ -10,6 +10,7 @@ import { VideosReadService } from '../catalogue/videos.read';
 import { ServicesService } from '../catalogue/services';
 import { SubsidiariesService } from '../catalogue/subsidiaries';
 import { SettingsService } from '../settings/settings.service';
+import { resolveLeader } from '../about/leader';
 
 /** Turns stored block data into the public block shape (backend-plan 6.2 / 10.5). */
 @Injectable()
@@ -139,7 +140,9 @@ export class BlocksResolver {
         return { orientation: d.orientation ?? 'VERTICAL', entries: rows.map((r: any) => ({ id: r.id, yearLabel: r.yearLabel, title: r.title, descriptionHtml: r.description ?? '', image: mediaOf(media, r.imageMediaId), icon: r.icon })) };
       }
       case 'LEADER_MESSAGE': {
-        const row = d.leaderMessageId ? await this.db.leaderMessage.findFirst({ where: { id: d.leaderMessageId, status: 'PUBLISHED' } }) : await this.db.leaderMessage.findFirst({ where: { isPrimary: true, status: 'PUBLISHED' } });
+        // A chosen message wins when it is published; otherwise the primary, or the first published message (F1).
+        const chosen = d.leaderMessageId ? await this.db.leaderMessage.findFirst({ where: { id: d.leaderMessageId, ...LIVE() } }) : null;
+        const row = chosen ?? (await resolveLeader(this.prisma));
         if (!row) return { leader: null };
         const media = await this.media.resolveMany([row.photoMediaId, row.signatureMediaId]);
         return { leader: { id: row.id, heading: row.heading, name: row.name, jobTitle: row.jobTitle, photo: mediaOf(media, row.photoMediaId), signature: mediaOf(media, row.signatureMediaId), messageHtml: row.messageHtml } };

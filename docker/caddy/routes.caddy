@@ -1,0 +1,39 @@
+# Routing shared by Caddyfile.local and Caddyfile.prod (imported inside the site block).
+#
+#   /api/v1/*      -> api      (JSON API; the web app calls it server to server on the same network)
+#   /media/*       -> api      (public media served from MinIO by the API, Range requests pass through)
+#   everything else -> web     (pages, Next.js assets, and the web app's own /api/contact, /api/preview
+#                               and /api/health routes)
+#
+# Upload limits: 210 MB for the video upload (MAX_VIDEO_UPLOAD_MB defaults to 200), 30 MB for other API calls.
+
+@video_upload path /api/v1/admin/videos/upload
+@api path /api/v1/*
+@media path /media/*
+
+handle @video_upload {
+	request_body {
+		max_size 210MB
+	}
+	reverse_proxy api:4000
+}
+
+handle @api {
+	request_body {
+		max_size 30MB
+	}
+	reverse_proxy api:4000
+}
+
+handle @media {
+	reverse_proxy api:4000 {
+		@cacheable status 200 206
+		handle_response @cacheable {
+			header Cache-Control "public, max-age=31536000, immutable"
+		}
+	}
+}
+
+handle {
+	reverse_proxy web:3000
+}

@@ -78,7 +78,7 @@ export function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenCha
             {hits.products.map((p) => (
               <CommandItem key={p.id} value={`product ${p.title}`} onSelect={() => go(p.href, q)}>
                 <span className="flex-1 truncate">{p.title}</span>
-                {p.brand ? <span className="text-xs text-[#6B7280]">{p.brand.name}</span> : null}
+                {p.brand ? <span className="text-xs text-[#4B5563]">{p.brand.name}</span> : null}
               </CommandItem>
             ))}
           </CommandGroup>

@@ -27,7 +27,7 @@ export function Pagination({ page, totalPages, total, pageSize, basePath, params
         <li>{page > 1 ? <Link href={href(page - 1)} rel="prev" className={cn(item, "w-auto gap-1 px-3")}><ChevronLeft aria-hidden className="size-4" /><span className="hidden sm:inline">Previous</span></Link> : <span className="inline-flex h-11 items-center px-3 opacity-50"><ChevronLeft aria-hidden className="size-4" /></span>}</li>
         {nums.map((n, i) => (
           <li key={`${n}-${i}`}>
-            {n === "…" ? <span className="inline-flex size-11 items-center justify-center text-[#6B7280]">&hellip;</span> : (
+            {n === "…" ? <span className="inline-flex size-11 items-center justify-center text-[#4B5563]">&hellip;</span> : (
               <Link href={href(n)} aria-current={n === page ? "page" : undefined} className={cn(item, n === page && "bg-[#2F447D] text-white hover:bg-[#3A5188]")}>
                 <span className="sr-only">Page </span>{n}
               </Link>

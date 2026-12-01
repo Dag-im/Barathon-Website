@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { getPage, getSite } from "@/lib/api/public";
 import { toMetadata } from "@/lib/seo/metadata";
+import { contentText } from "@/lib/seo/text";
 import { SectionRenderer } from "@/components/sections/section-renderer";
 import { JsonLd } from "@/components/seo-jsonld";
 import { localBusiness, seoJsonLd, videoObject } from "@/lib/seo/jsonld";
 import { absoluteUrl } from "@/lib/seo/urls";
 import type { BlockDto, VideoDto } from "@/lib/api/types";
 
+/** The home title is the site name only (defect F4): no "Home |" prefix, and og:title and twitter:title match. */
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getPage("home");
-  return toMetadata(page.seo);
+  const [page, site] = await Promise.all([getPage("home"), getSite()]);
+  return toMetadata(page.seo, { title: site.siteName, fallbackDescription: site.tagline ?? contentText(page.blocks) });
 }
 
 /**

@@ -4,10 +4,12 @@ import { roboto } from "./fonts";
 import { getSite } from "@/lib/api/public";
 import { toMetadata } from "@/lib/seo/metadata";
 import { env } from "@/lib/env";
+import { absoluteUrl } from "@/lib/seo/urls";
+import { fallbackAtBuild } from "@/lib/api/build";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await getSite().catch(() => null);
+  const site = await getSite().catch(fallbackAtBuild(null));
   const siteName = site?.siteName || "Baraton Group Co.";
   const defaults = site?.seoDefaults;
   return {
@@ -16,8 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
     description: defaults?.defaultDescription ?? site?.tagline ?? "Importer and distributor of rock drilling, compressed air and construction equipment in Ethiopia.",
     applicationName: siteName,
     formatDetection: { telephone: true, email: true, address: false },
-    openGraph: { siteName, locale: "en_US", type: "website" },
-    twitter: { card: "summary_large_image", site: defaults?.twitterHandle ?? undefined },
+    openGraph: { siteName, locale: "en_US", type: "website", images: [{ url: absoluteUrl("/opengraph-image"), width: 1200, height: 630, alt: siteName }] },
+    twitter: { card: "summary_large_image", site: defaults?.twitterHandle ?? undefined, images: [absoluteUrl("/opengraph-image")] },
     verification: site?.analytics.searchConsoleVerification ? { google: site.analytics.searchConsoleVerification } : undefined,
     icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }], apple: [{ url: "/apple-icon.png" }] },
     manifest: "/manifest.webmanifest",
@@ -30,8 +32,14 @@ export const viewport = { themeColor: "#2F447D", width: "device-width", initialS
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={env.defaultLocale} className={roboto.variable}>
+    <html lang={env.defaultLocale} className={roboto.variable} suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(location.pathname.indexOf('/admin')===0&&localStorage.getItem('bt-theme')==='dark'){document.documentElement.classList.add('dark')}}catch(e){}",
+          }}
+        />
         <link rel="preload" href="/fonts/afacad-flux-latin-700.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">

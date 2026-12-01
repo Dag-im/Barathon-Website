@@ -1,5 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 import { loginAsAdmin } from "./helpers";
+import { purgeE2ERows } from "./cleanup";
+
+// Every row this file creates is named "E2E ..." and is purged after the tests (defect F11).
+test.afterAll(async () => {
+  await purgeE2ERows();
+});
 
 const tag = () => `E2E ${Date.now()}`;
 

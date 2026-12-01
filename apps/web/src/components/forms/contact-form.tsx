@@ -21,7 +21,7 @@ type Prefill = { subject: string; productSlug: string; productName?: string; ser
  * Contact form (plan 6.8, design 6.3). Honeypot and time trap; API errors map to fields.
  * Progressive enhancement: the form posts to /api/contact when JavaScript is unavailable (defect gap).
  */
-export function ContactForm({ prefill, captchaProvider }: { prefill: Prefill; captchaProvider?: string | null }) {
+export function ContactForm({ prefill, captchaProvider, privacyHref }: { prefill: Prefill; captchaProvider?: string | null; privacyHref?: string | null }) {
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState<{ reference: string | null; message: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -138,7 +138,10 @@ export function ContactForm({ prefill, captchaProvider }: { prefill: Prefill; ca
       <div>
         <label className="flex cursor-pointer items-start gap-3 text-[15px] text-[#374151]">
           <input type="checkbox" className="mt-1 size-5 accent-[#2F447D]" {...register("consent")} aria-invalid={Boolean(errors.consent) || undefined} />
-          <span>I agree to the processing of my data to answer this enquiry. See the <Link href="/privacy-policy" className="underline">privacy policy</Link>.</span>
+          <span>
+            I agree to the processing of my data to answer this enquiry.
+            {privacyHref ? <> See the <Link href={privacyHref} className="inline-flex min-h-11 items-center underline">privacy policy</Link>.</> : null}
+          </span>
         </label>
         {err("consent")}
       </div>

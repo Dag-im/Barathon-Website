@@ -24,6 +24,10 @@ import { cn } from "@/lib/utils";
 import { SeoPanel, seoBody, seoDefaults, type SeoValues } from "@/components/admin/seo-panel";
 import { RESTORABLE, RevisionsButton } from "@/components/admin/revisions-drawer";
 
+
+export const SLUG_TAKEN_MESSAGE = "This slug is already used by another item (possibly in the trash)";
+export const PAGE_EMPTY_MESSAGE = "This page has no sections yet. Add at least one section, then publish.";
+
 export interface FieldDef {
   key: string;
   label: string;
@@ -94,7 +98,7 @@ export function ResourceScreen({
   const transition = useMutation({
     mutationFn: ({ id, action }: { id: string; action: "publish" | "unpublish" }) => adminApi.transition(resource, id, action),
     onSuccess: (_d, v) => { toast.success(v.action === "publish" ? "Published" : "Unpublished"); invalidate(); },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : "Could not change status"),
+    onError: (e) => toast.error(e instanceof ApiError && e.code === "PAGE_EMPTY" ? e.message || PAGE_EMPTY_MESSAGE : e instanceof ApiError ? e.message : "Could not change status"),
   });
   const remove = useMutation({
     mutationFn: (id: string) => adminApi.remove(resource, id),
@@ -267,6 +271,12 @@ function ResourceForm({ resource, singular, fields, row, toForm, fromForm, onClo
         for (const [k, m] of Object.entries(mapped)) setError(k, { message: m });
         setIssues(problems);
         toast.error(Object.keys(mapped).length ? "Check the highlighted fields" : problems[0] ?? "Please correct the form");
+      } else if (e instanceof ApiError && e.status === 409 && e.code === "SLUG_TAKEN") {
+        // The slug belongs to another item, possibly one in the trash (defect F6). Shown on the slug field.
+        const message = SLUG_TAKEN_MESSAGE;
+        if (fieldNames.includes("slug")) setError("slug", { message });
+        setIssues([message]);
+        toast.error(message);
       } else if (e instanceof ApiError && e.status === 409) {
         setIssues(["This item was changed elsewhere. Close the form, reload and try again."]);
         toast.error("This item was changed elsewhere. Reload and try again.");

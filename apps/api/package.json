@@ -21,6 +21,8 @@
     "seed": "node dist/cli.js seed",
     "seed:assets": "node dist/cli.js seed:assets",
     "db:migrate": "prisma migrate deploy",
+    "db:clean-test-data": "node dist/cli.js db:clean-test-data",
+    "bootstrap": "node dist/cli.js bootstrap",
     "test": "jest",
     "test:e2e": "jest --config test/jest-e2e.json --runInBand"
   },

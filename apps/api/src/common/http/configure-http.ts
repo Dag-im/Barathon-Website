@@ -47,7 +47,7 @@ export function configureHttp(app: INestApplication, config: AppConfig): void {
     next();
   });
   app.enableCors({
-    origin: config.env.ALLOWED_ORIGINS,
+    origin: config.allowedOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
     allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'X-Request-Id'],

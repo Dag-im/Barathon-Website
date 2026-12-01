@@ -80,7 +80,7 @@ export function HeroCarousel({ slides, headline, subheadline, autoplayMs, eyebro
                   onClick={() => setIndex(i)}
                   aria-current={i === index}
                   data-testid={`hero-index-${i + 1}`}
-                  className={cn("relative flex w-full items-center gap-4 border-b border-white/12 py-3 text-start transition-colors hover:bg-white/6 focus-visible:outline-2 focus-visible:outline-[#60A5FA]", i === index ? "text-white" : "text-[#9CA3AF]")}
+                  className={cn("relative flex w-full min-h-11 items-center gap-4 border-b border-white/12 py-3 text-start transition-colors hover:bg-white/6 focus-visible:outline-2 focus-visible:outline-[#60A5FA]", i === index ? "text-white" : "text-[#9CA3AF]")}
                 >
                   <span className="w-7 font-display text-base font-semibold">{String(i + 1).padStart(2, "0")}</span>
                   <span className="flex-1 font-display text-lg font-semibold leading-6">{s.heading}</span>
@@ -94,7 +94,7 @@ export function HeroCarousel({ slides, headline, subheadline, autoplayMs, eyebro
             <div className="mt-5 min-h-[88px]">
               <p className="text-[15px] leading-[22px] text-[#D1D5DB] line-clamp-3">{active.subheading}</p>
               {active.href ? (
-                <Link href={active.href} className="mt-3 inline-flex items-center gap-1 font-medium text-[#60A5FA] underline underline-offset-[3px] hover:text-white">
+                <Link href={active.href} className="mt-3 inline-flex min-h-11 items-center gap-1 font-medium text-[#60A5FA] underline underline-offset-[3px] hover:text-white">
                   View {active.heading}<ArrowRight aria-hidden className="size-4" />
                 </Link>
               ) : null}
