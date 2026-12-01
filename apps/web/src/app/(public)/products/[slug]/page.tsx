@@ -41,7 +41,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const p = await getProduct(slug).catch(() => null);
-  return p ? toMetadata(p.seo, { fallbackImagePath: `/products/${encodeURIComponent(slug)}/opengraph-image`, fallbackDescription: firstSentence(p.shortDescription) ?? firstSentence(htmlToText(p.contentHtml)) }) : { title: "Product not found" };
+  return p ? toMetadata(p.seo, { fallbackImagePath: null, fallbackDescription: firstSentence(p.shortDescription) ?? firstSentence(htmlToText(p.contentHtml)) }) : { title: "Product not found" };
 }
 
 export default async function ProductPage({ params }: Props) {

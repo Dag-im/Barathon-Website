@@ -1,28 +1,25 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { getCategory, getProducts, getSlugs } from "@/lib/api/public";
-import { ApiError } from "@/lib/api/errors";
-import { PageHeader } from "@/components/layout/page-header";
-import { ProductCard } from "@/components/products/product-card";
-import { Pagination } from "@/components/content/pagination";
-import { StatusEmpty } from "@/components/content/status-empty";
-import { PAGE_SIZES } from "@/lib/constants";
+import { getSlugs } from "@/lib/api/public";
 import { toMetadata } from "@/lib/seo/metadata";
 import { firstSentence } from "@/lib/seo/text";
 import { absoluteUrl } from "@/lib/seo/urls";
-import { JsonLd } from "@/components/seo-jsonld";
-import { seoJsonLd } from "@/lib/seo/jsonld";
-import { pageParam, type SearchParams } from "@/lib/query-params";
+import { getCategory } from "@/lib/api/public";
+import { CategoryListing } from "@/components/hubs/category-listing";
 
-/** Prerender the known slugs at build time; unknown slugs render on demand and are cached (ISR). */
+/**
+ * Known categories are prerendered when the API is reachable at build time. Otherwise the slugs render on their first
+ * request and stay cached for `revalidate` seconds. The page never reads searchParams: a filtered or paged URL is served
+ * by /filtered/products/category/[slug] through the middleware rewrite, so this route stays cacheable (defect F8).
+ */
+export const dynamicParams = true;
+export const revalidate = 600;
+
 export async function generateStaticParams() {
   const list = await getSlugs("categories").catch(() => null);
   return (list?.data ?? []).map((x) => ({ slug: x.slug }));
 }
 
-
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<SearchParams> };
+type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -41,32 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function CategoryPage({ params, searchParams }: Props) {
+export default async function CategoryPage({ params }: Props) {
   const { slug } = await params;
-  const sp = await searchParams;
-  const page = pageParam(sp.page);
-  const cat = await getCategory(slug).catch((e) => {
-    if (e instanceof ApiError && e.status === 404) return null;
-    throw e;
-  });
-  if (!cat) notFound();
-  const data = await getProducts({ category: slug, page, pageSize: PAGE_SIZES.products });
-  return (
-    <>
-      <PageHeader eyebrow="Product category" title={cat.name} intro={cat.description} crumbs={[{ label: "Products", href: "/products" }, { label: cat.name }]} />
-      <section className="section-md bg-[#F8F9FA]">
-        <div className="container-site">
-          {data.data.length ? (
-            <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-              {data.data.map((p) => <li key={p.id}><ProductCard product={p} headingLevel={2} /></li>)}
-            </ul>
-          ) : (
-            <StatusEmpty title="No products in this category yet" action={<Link href="/products" className="underline">All products</Link>} />
-          )}
-          <Pagination page={data.meta.page} totalPages={data.meta.totalPages} total={data.meta.total} pageSize={data.meta.pageSize} basePath={`/products/category/${slug}`} params={{}} />
-        </div>
-      </section>
-      {cat.seo ? <JsonLd data={seoJsonLd(cat.seo.jsonLd)} /> : null}
-    </>
-  );
+  return <CategoryListing slug={slug} sp={{}} />;
 }

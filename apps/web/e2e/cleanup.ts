@@ -33,10 +33,12 @@ export async function purgeE2ERows(): Promise<number> {
   const ctx = await playwrightRequest.newContext({ baseURL: API });
   let removed = 0;
   try {
-    const login = await ctx.post("/api/v1/auth/login", { data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } });
+    // The API requires an Origin header on unsafe requests (CSRF and origin checks), so the web origin is sent.
+    const origin = { Origin: process.env.E2E_BASE_URL ?? "http://localhost:3000" };
+    const login = await ctx.post("/api/v1/auth/login", { headers: origin, data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } });
     if (!login.ok()) throw new Error(`e2e cleanup: admin sign-in failed with HTTP ${login.status()}`);
     const { csrfToken } = (await login.json()) as { csrfToken: string };
-    const headers = { "X-CSRF-Token": csrfToken };
+    const headers = { ...origin, "X-CSRF-Token": csrfToken };
 
     for (const resource of RESOURCES) {
       const live = (await listAll(ctx, resource, "&deleted=false")).filter(isE2ERow);

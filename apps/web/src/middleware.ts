@@ -96,7 +96,8 @@ export async function middleware(req: NextRequest) {
 
   const headers = new Headers(req.headers);
   headers.set("x-pathname", pathname);
-  if (FILTERED_HUBS.has(pathname) && search.length > 1) {
+  const filteredTarget = search.length > 1 && (FILTERED_HUBS.has(pathname) || /^\/products\/category\/[^/]+$/.test(pathname));
+  if (filteredTarget) {
     const url = req.nextUrl.clone();
     url.pathname = `/filtered${pathname}`;
     const rewritten = NextResponse.rewrite(url, { request: { headers } });

@@ -23,31 +23,57 @@ The build uses `output: standalone`. Do not run `next start` for this build (Nex
 standalone server). Run the standalone server instead:
 
 ```bash
-# The API must be reachable at API_INTERNAL_URL while the build runs (ISR pages are prerendered at build time).
 NEXT_PUBLIC_SITE_URL=https://www.example.com \
 NEXT_PUBLIC_MEDIA_BASE_URL=https://www.example.com/media \
-API_INTERNAL_URL=http://localhost:3001 \
-MEDIA_PROXY_TARGET=http://localhost:3001/media \
 REVALIDATE_SECRET=... PREVIEW_SECRET=... \
+API_INTERNAL_URL=http://localhost:3001 \
 pnpm --filter web build          # next build, then scripts/prepare-standalone.mjs copies static assets
 
 pnpm --filter web start          # = node .next/standalone/apps/web/server.js (PORT, HOSTNAME honoured)
 ```
 
-Equivalent by hand: `node .next/standalone/apps/web/server.js` after `scripts/prepare-standalone.mjs`.
+The API does not have to be reachable while the build runs. Two build modes follow from that:
 
-Rewrites (`/api/v1/*` to `API_INTERNAL_URL`, and `/media/*` to `MEDIA_PROXY_TARGET`) are fixed at build time, so pass the
-same values at build and run time. `MEDIA_PROXY_TARGET` is the origin plus the path prefix that serves media, for example
-`http://localhost:3001/media` for the API's local media route or `https://bucket.example.com/barathon/media` for MinIO.
-Leave it empty to serve media from another origin.
+- **API reachable at build time** (a local or staging build): known slugs and the public pages are prerendered, and
+  they are served as static pages revalidated every 10 minutes (`s-maxage=600`) or by tag.
+- **API unreachable at build time** (the Docker image build): the build still exits 0. Pages whose data cannot be read
+  are not prerendered at all (`generateStaticParams` returns `[]`, and the pages call `connection()` so Next renders
+  them on request). The first request for each page reads the API and fills the fetch cache; detail routes are then
+  cached as ISR pages (`dynamicParams = true`, `revalidate` set). Nothing is baked into the image as an error or an empty
+  state.
 
-The Dockerfile builds the same standalone output and runs `node apps/web/server.js`.
+Runtime behaviour when the API later stops (`lib/api/client.ts`):
+
+- A public read that cannot reach the API, or gets a 5xx, is answered from the last good response held in this process.
+  An ISR regeneration during an outage therefore re-renders the last good content and is cached; it never caches an error.
+- A page that has never been read successfully still fails with a server error, which is not cached.
+- A 4xx from the API is never masked: a refused filter shows the empty state, an unknown slug is a real 404.
+
+`API_INTERNAL_URL`, `MEDIA_PROXY_TARGET`, `REVALIDATE_SECRET` and `PREVIEW_SECRET` are read at runtime. Only the
+`NEXT_PUBLIC_*` values are inlined into the build (see Environment), so one image runs in any compose network.
 
 ## Environment
 
-See `.env.example`. Required for production: `NEXT_PUBLIC_SITE_URL`, `API_INTERNAL_URL`, `REVALIDATE_SECRET` (32+ chars,
-must match the API), `PREVIEW_SECRET`, `NEXT_PUBLIC_MEDIA_BASE_URL`, `MEDIA_PROXY_TARGET` (when media is proxied).
-Optional: `NEXT_PUBLIC_CAPTCHA_SITE_KEY` (shows the captcha widget when the site settings choose Turnstile or hCaptcha).
+See `.env.example`, which lists each variable as build-time or runtime.
+
+Build-time (inlined by `next build`, so they must be set when the image is built):
+
+- `NEXT_PUBLIC_SITE_URL`: canonical origin (metadata, sitemaps, JSON-LD).
+- `NEXT_PUBLIC_MEDIA_BASE_URL`: public media base used for `next/image` remote patterns (media is served at `/media`).
+- `NEXT_PUBLIC_API_BASE_PATH`, `NEXT_PUBLIC_DEFAULT_LOCALE`, `NEXT_PUBLIC_ENABLE_INDEXING`, `NEXT_PUBLIC_DEVELOPER_URL`,
+  `NEXT_PUBLIC_CAPTCHA_SITE_KEY` (optional).
+
+Runtime (read on every request by the route handlers and the server code, never baked in):
+
+- `API_INTERNAL_URL`: origin of the API, for example `http://api:3001`. Used by the `/api/v1/*` route handler, the page
+  data and the middleware redirect lookup.
+- `MEDIA_PROXY_TARGET`: origin plus path that serves media (`http://api:3001/media` or the MinIO bucket). Empty means
+  `/media` answers 404.
+- `REVALIDATE_SECRET` (32+ characters, identical on the API) and `PREVIEW_SECRET`.
+
+The browser calls `/api/v1/*` on the web origin. `src/app/api/v1/[...path]/route.ts` and `src/app/media/[...path]/route.ts`
+forward the method, headers, cookies, bodies and `Range` requests to the upstream at request time, so no upstream address
+is fixed in `next.config.ts` (no build-time rewrites).
 
 ## Tests
 
@@ -59,9 +85,10 @@ CHROME_PATH=/usr/bin/google-chrome \
 pnpm --filter web test:e2e
 ```
 
-Specs live in `e2e/`: public pages, admin sign-in, contact form, and admin product editing. The forced password
-change test is skipped unless `E2E_ALLOW_PASSWORD_RESET=1` (it changes the admin password; restore it afterwards with
-`pnpm --filter api admin:reset-password`).
+Specs live in `e2e/`. Every spec that creates content names it with the prefix `E2E ` and purges those rows through the
+admin API in `test.afterAll` (`e2e/cleanup.ts`), so repeated runs leave the database as they found it. Seeded rows are
+never touched. The forced password change test is skipped unless `E2E_ALLOW_PASSWORD_RESET=1` (it changes the admin
+password; restore it afterwards with `pnpm --filter api admin:reset-password`).
 
 | Script | What it does |
 |---|---|
@@ -82,9 +109,14 @@ change test is skipped unless `E2E_ALLOW_PASSWORD_RESET=1` (it changes the admin
 - **Rendering and caching**: public pages are statically rendered with ISR (`s-maxage` from the fetch `revalidate`). Tagged
   fetches are refreshed by `POST /api/revalidate`, which verifies `X-Revalidate-Signature` = `sha256=HMAC(secret,
   "${X-Revalidate-Timestamp}.${rawBody}")` and rejects timestamps more than five minutes away (401 for bad or stale
-  signatures). Detail routes prerender the slugs known at build time (`generateStaticParams`) and render others on demand.
-  Pages that read query strings (`/products`, `/brands`, `/news`, `/search`, `/contact`) are server-rendered per request;
-  their API data is still cached by tag. Nothing public calls `headers()` or `cookies()`; the global 404 page does not either.
+  signatures). Detail routes prerender the slugs known at build time (`generateStaticParams`, `[]` when the API is
+  unreachable) and render others on demand, cached as ISR. Base hub pages (`/products`, `/brands`, `/news`, `/contact`,
+  `/about`, `/services`, `/faq`, `/`) never read `searchParams`, so they stay cacheable. Their edge cache header
+  (`public, s-maxage=600`) is set in `next.config.ts`, which also covers the build-without-API case.
+- **Query strings**: a request to `/products`, `/brands`, `/news`, `/contact` or `/products/category/<slug>` with a query
+  string is rewritten by `src/middleware.ts` to the matching `src/app/(public)/filtered/...` route, which reads the filters
+  and paging. The URL the visitor sees is unchanged. Filtered views are `noindex,follow` (canonical to the base page).
+  `/filtered/...` without a query string is a 404.
 - **Redirects**: static legacy rules in `next.config.ts`. CMS redirects (including `/product/<id>`, `/company/<id>` and the
   `/comapny/<id>` typo) are resolved in `src/middleware.ts` from the API redirect list, cached for 60 seconds, with the
   stored status code (301, 302, 307 or 308).
@@ -92,8 +124,15 @@ change test is skipped unless `E2E_ALLOW_PASSWORD_RESET=1` (it changes the admin
   uploads use a native `<video controls preload="metadata">`.
 - **Images**: `CmsImage` renders next/image, or the ring placeholder when no media exists.
 - **SEO**: one `BreadcrumbList` (from `Breadcrumbs`), one `Product`/`Service`/`FAQPage` block from the API data, and
-  `VideoObject` where videos appear. API JSON-LD is filtered so a second breadcrumb is never emitted. Every page gets
-  an `og:image` (its own, or `/opengraph-image`).
+  `VideoObject` where videos appear. API JSON-LD is filtered so a second breadcrumb is never emitted. Every page gets an
+  `og:image` and `twitter:image`: its own, else `/opengraph-image`, and on product pages the product's own generated
+  image route. The home title is the site name. A missing description falls back to the first sentence of the content.
+- **Video sitemap** (`/video-sitemap.xml`): one `<url>` per published video with the required `video:` children. The
+  `publication_date` comes from `publishedAt`, `createdAt`, then the VideoObject `uploadDate`, and is omitted when none
+  exists. A failed API read returns 503, never an empty file.
+- **Legal links**: the consent text links to the privacy page only when `/public/site` `legalLinks` lists it. The footer
+  legal row renders `legalLinks` and nothing when the list is empty.
+- **Theme**: the admin dark theme is stored in `localStorage` (`bt-theme`) and applied before paint on `/admin` only.
 - **Contact**: phone and email come from the site channels, never hard-coded. The form posts to `/api/contact` when
   JavaScript is unavailable. The captcha widget renders only when a provider and site key are configured.
 

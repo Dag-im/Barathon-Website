@@ -8,8 +8,11 @@ type ToMetadataOptions = {
   title?: string;
   /** Used when the API gives no description: the first sentence of the page content. */
   fallbackDescription?: string | null;
-  /** The nearest image route when the page has no image of its own. Defaults to the site default image. */
-  fallbackImagePath?: string;
+  /**
+   * The image used when the page has none of its own: a path such as /opengraph-image (the default). `null` leaves the
+   * choice to Next, which then references the nearest opengraph-image file of the route (the hashed product image route).
+   */
+  fallbackImagePath?: string | null;
 };
 
 const absolute = (url: string) => (/^https?:\/\//i.test(url) ? url : absoluteUrl(url.startsWith("/") ? url : `/${url}`));
@@ -25,9 +28,10 @@ export function toMetadata(seo: SeoDto, opts: ToMetadataOptions = {}): Metadata 
   const title = opts.title ?? og.title ?? seo.title;
   const description = seo.description ?? opts.fallbackDescription ?? null;
   const ownImage = og.image?.url ? absolute(og.image.url) : null;
-  const imageUrl = ownImage ?? absoluteUrl(opts.fallbackImagePath ?? "/opengraph-image");
+  const fallbackUrl = opts.fallbackImagePath === null ? null : absoluteUrl(opts.fallbackImagePath ?? "/opengraph-image");
+  const imageUrl = ownImage ?? fallbackUrl;
   const imageMeta = {
-    url: imageUrl,
+    url: imageUrl ?? "",
     width: ownImage ? og.image?.width ?? 1200 : 1200,
     height: ownImage ? og.image?.height ?? 630 : 630,
     alt: (ownImage ? og.image?.alt : null) ?? og.siteName ?? title,
@@ -46,13 +50,13 @@ export function toMetadata(seo: SeoDto, opts: ToMetadataOptions = {}): Metadata 
       siteName: og.siteName,
       locale: og.locale,
       type: og.type === "product" ? "website" : og.type,
-      images: [imageMeta],
+      ...(imageUrl ? { images: [imageMeta] } : {}),
     },
     twitter: {
       card: "summary_large_image",
       title,
       ...(description ? { description } : {}),
-      images: [imageUrl],
+      ...(imageUrl ? { images: [imageUrl] } : {}),
     },
   };
 }
