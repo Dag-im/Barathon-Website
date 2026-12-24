@@ -1,0 +1,154 @@
+# Barathon Trading: standalone stack for Coolify (https://coolify.io).
+#
+# Use this file as the "Docker Compose" build pack of a Coolify application. It does not need the other
+# compose files. Setup steps: docs/deployment/coolify.md.
+#
+# Differences from docker-compose.yml:
+#   - No Caddy. Coolify's own proxy (Traefik) terminates HTTPS and routes by domain and path.
+#   - No init-secrets service or secrets volume. Every secret is a variable in Coolify's Environment
+#     Variables page; the ":?" checks stop the deploy when one is missing.
+#   - No published ports and no custom networks, so Coolify can attach its proxy network to the services.
+#     Postgres and MinIO are reachable only by the other services of this stack.
+#
+# Domains (set in Coolify, on the application's configuration page):
+#   web  ->  https://example.com
+#   api  ->  https://example.com/api/v1,https://example.com/media
+# The longer paths win over the plain domain, so everything that is not /api/v1 or /media goes to web.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-barathon}
+      POSTGRES_DB: ${POSTGRES_DB:-barathon}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=50"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  minio:
+    image: ${MINIO_IMAGE:-bitnamilegacy/minio:2025.7.23-debian-12-r0}
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?set MINIO_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?set MINIO_SECRET_KEY}
+      MINIO_DEFAULT_BUCKETS: ${MINIO_BUCKET_PUBLIC:-public-media},${MINIO_BUCKET_PRIVATE:-private-docs}
+    volumes:
+      - minio-data:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: barathon-api:${BARATHON_TAG:-coolify}
+    init: true
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    expose:
+      - "4000"
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # One proxy hop (Coolify's Traefik). Use "2" when Cloudflare or another proxy sits in front of it.
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      COOKIE_SECURE: "true"
+      SEED_DEMO_CONTENT: ${SEED_DEMO_CONTENT:-false}
+      SWAGGER_ENABLED: "false"
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:?set PUBLIC_SITE_URL, for example https://example.com}
+      ADMIN_URL: ${PUBLIC_SITE_URL}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-${PUBLIC_SITE_URL}}
+      API_PUBLIC_URL: ${PUBLIC_SITE_URL}/api/v1
+      PUBLIC_MEDIA_BASE_URL: ${PUBLIC_SITE_URL}/media
+      REDIRECT_ALLOWED_HOSTS: ${REDIRECT_ALLOWED_HOSTS:?set REDIRECT_ALLOWED_HOSTS, for example example.com,www.example.com}
+      # Leave BARATHON_DATABASE_URL empty to use the bundled Postgres (built from the POSTGRES_* values).
+      DATABASE_URL: ${BARATHON_DATABASE_URL:-}
+      POSTGRES_USER: ${POSTGRES_USER:-barathon}
+      POSTGRES_DB: ${POSTGRES_DB:-barathon}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      STORAGE_DRIVER: minio
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: "9000"
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?set MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?set MINIO_SECRET_KEY}
+      MINIO_BUCKET_PUBLIC: ${MINIO_BUCKET_PUBLIC:-public-media}
+      MINIO_BUCKET_PRIVATE: ${MINIO_BUCKET_PRIVATE:-private-docs}
+      FFMPEG_PATH: /usr/bin/ffmpeg
+      SEED_SOURCE_DIR: /app/docs/source
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER:?set PASSWORD_PEPPER}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      ADMIN_RESET_PASSWORD: ${ADMIN_RESET_PASSWORD:?set ADMIN_RESET_PASSWORD}
+      WEB_REVALIDATE_URL: http://web:3000/api/revalidate
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?set REVALIDATE_SECRET}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      # Baked into the image: after changing the domain or ENABLE_INDEXING, redeploy so the web image is rebuilt.
+      args:
+        NEXT_PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:?set PUBLIC_SITE_URL}
+        NEXT_PUBLIC_MEDIA_BASE_URL: ${PUBLIC_SITE_URL}/media
+        NEXT_PUBLIC_ENABLE_INDEXING: ${ENABLE_INDEXING:-false}
+    image: barathon-web:${BARATHON_TAG:-coolify}
+    init: true
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      api:
+        condition: service_healthy
+    expose:
+      - "3000"
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: http://api:4000
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?set REVALIDATE_SECRET}
+      PREVIEW_SECRET: ${PREVIEW_SECRET:?set PREVIEW_SECRET}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  postgres-data:
+  minio-data:
