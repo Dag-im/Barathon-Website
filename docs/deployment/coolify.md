@@ -63,3 +63,16 @@ To read or rotate the reset password later, open the application's **Environment
 - **Backups.** `scripts/backup.sh` and `restore.sh` expect the other compose files and do not work here. Schedule a `pg_dump` of the `postgres` service and a copy of the MinIO data volume yourself, store them off the server, and do a restore drill before launch.
 - **Updates.** Pushing to the deployed branch (with auto-deploy on) or pressing Redeploy rebuilds the images. Run a backup first when a release contains migrations.
 - **External database.** Set `BARATHON_DATABASE_URL` to use a managed Postgres, and remove the `postgres` service from the file.
+
+## 5. Admin commands
+
+Run them in the server terminal, against the `api` container:
+
+```bash
+API=$(docker ps --format '{{.Names}}' | grep '^api-' | head -1)
+docker exec $API /app/cli admin:list
+docker exec $API /app/cli admin:unlock --email admin@example.com
+docker exec $API /app/cli admin:reset-password --email admin@example.com
+```
+
+Use `/app/cli`, not `node dist/cli.js`: `docker exec` skips the container entrypoint, so the database URL is only set up by the wrapper. (This wrapper is in images built from commit after `0f25cd4`; redeploy to get it.)

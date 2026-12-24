@@ -257,7 +257,7 @@ The public URL is inlined into the web image at build time. Changing `PUBLIC_SIT
 - [ ] `unattended-upgrades` enabled; `apt-get upgrade` run within the last week.
 - [ ] `.env.production` mode 600, owned by `deploy`, never committed, never pasted into chat or tickets.
 - [ ] `ADMIN_RESET_PASSWORD` is a secret. **Anyone who knows it can sign in as the administrator.** The forgot-password page resets the admin password to this value and forces a new one. Keep it out of e-mail, chat and screenshots. To rotate it, edit `.env.production`, then run `docker compose ... up -d` (the API reads it at start-up; existing passwords do not change until a reset).
-- [ ] Administrator password changed from the generated one; a second administrator for backup access, if you have one (`docker compose ... exec api node dist/cli.js admin:create --email ... --name ... --password-stdin`).
+- [ ] Administrator password changed from the generated one; a second administrator for backup access, if you have one (`docker compose ... exec api /app/cli admin:create --email ... --name ... --password-stdin`).
 - [ ] Backups encrypted, a copy off the server, a restore tested.
 - [ ] Database and MinIO ports not published (step 9 check).
 - [ ] HSTS active (`Strict-Transport-Security` on https responses). The header uses `max-age=31536000` without `includeSubDomains`. Add `includeSubDomains` and preload only when every subdomain serves HTTPS.

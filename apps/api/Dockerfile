@@ -65,7 +65,8 @@ COPY --from=build --chown=node:node /repo/apps/api/prisma ./prisma
 COPY --chown=node:node docs/source ./docs/source
 COPY docker/init/load-secrets.sh ./bin/load-secrets.sh
 COPY apps/api/docker-entrypoint.sh ./docker-entrypoint.sh
-RUN chmod 0755 ./bin/load-secrets.sh ./docker-entrypoint.sh \
+COPY apps/api/docker-cli.sh ./cli
+RUN chmod 0755 ./bin/load-secrets.sh ./docker-entrypoint.sh ./cli \
  && chown node:node /app
 USER node
 EXPOSE 4000

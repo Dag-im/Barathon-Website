@@ -57,7 +57,7 @@ Sign in at http://localhost:8080/admin. The administrator is created with the ge
 | Rebuild after changing code | `docker compose up -d --build` |
 | Full health check | `sh scripts/healthcheck.sh` |
 | Open a shell in the API | `docker compose exec api sh` |
-| Run an admin command | `docker compose exec api node dist/cli.js admin:list` |
+| Run an admin command | `docker compose exec api /app/cli admin:list` |
 | Database backup | `sh scripts/backup.sh` (writes `backups/`, see vps.md) |
 
 ### Reset to a fresh site
